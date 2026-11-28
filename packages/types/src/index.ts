@@ -143,6 +143,10 @@ export type NavItemDto = {
   label: string;
   href: string;
   children: NavItemDto[];
+  imageUrl?: string | null;
+  imageHref?: string | null;
+  imageUrl2?: string | null;
+  imageHref2?: string | null;
 };
 
 export type MediaAssetDto = {

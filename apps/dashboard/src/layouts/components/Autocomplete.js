@@ -34,99 +34,69 @@ const defaultSuggestionsData = [
     category: 'Popular Searches',
     suggestions: [
       {
-        icon: 'mdi:chart-donut',
-        suggestion: 'CRM',
-        link: '/dashboards/crm'
-      },
-      {
-        icon: 'mdi:poll',
-        suggestion: 'Analytics',
-        link: '/dashboards/analytics'
-      },
-      {
         icon: 'mdi:chart-bubble',
-        suggestion: 'eCommerce',
+        suggestion: 'Dashboard',
         link: '/dashboards/ecommerce'
       },
       {
-        icon: 'mdi:account-group',
-        suggestion: 'User List',
-        link: '/customers'
-      }
-    ]
-  },
-  {
-    category: 'Apps & Pages',
-    suggestions: [
-      {
-        icon: 'mdi:calendar-blank',
-        suggestion: 'Calendar',
-        link: '/apps/calendar'
-      },
-      {
-        icon: 'mdi:format-list-numbered',
-        suggestion: 'Invoice List',
+        icon: 'mdi:cart-outline',
+        suggestion: 'Orders',
         link: '/sales/orders'
       },
       {
-        icon: 'mdi:currency-usd',
-        suggestion: 'Pricing',
-        link: '/pages/pricing'
+        icon: 'mdi:account-group',
+        suggestion: 'Customers',
+        link: '/customers'
       },
       {
-        icon: 'mdi:account-cog-outline',
-        suggestion: 'Account Settings',
-        link: '/pages/account-settings/account'
+        icon: 'mdi:shape-outline',
+        suggestion: 'Products',
+        link: '/catalog/products'
       }
     ]
   },
   {
-    category: 'User Interface',
+    category: 'Store Management',
     suggestions: [
       {
-        icon: 'mdi:format-text-variant-outline',
-        suggestion: 'Typography',
-        link: '/ui/typography'
+        icon: 'mdi:warehouse',
+        suggestion: 'Inventory',
+        link: '/inventory/overview'
       },
       {
-        icon: 'mdi:tab',
-        suggestion: 'Tabs',
-        link: '/components/tabs'
+        icon: 'mdi:cash-multiple',
+        suggestion: 'Payments',
+        link: '/payments/overview'
       },
       {
-        icon: 'mdi:gesture-tap-button',
-        suggestion: 'Buttons',
-        link: '/components/buttons'
+        icon: 'mdi:truck-outline',
+        suggestion: 'Shipping',
+        link: '/shipping/overview'
       },
       {
-        icon: 'mdi:card-bulleted-settings-outline',
-        suggestion: 'Advanced Cards',
-        link: '/ui/cards/advanced'
+        icon: 'mdi:bullhorn-outline',
+        suggestion: 'Marketing',
+        link: '/marketing/coupons'
       }
     ]
   },
   {
-    category: 'Forms & Tables',
+    category: 'Settings',
     suggestions: [
       {
-        icon: 'mdi:format-list-checkbox',
-        suggestion: 'Select',
-        link: '/forms/form-elements/select'
+        icon: 'mdi:cog-outline',
+        suggestion: 'General Settings',
+        link: '/settings/general'
       },
       {
-        icon: 'mdi:lastpass',
-        suggestion: 'Autocomplete',
-        link: '/forms/form-elements/autocomplete'
+        icon: 'mdi:storefront-outline',
+        suggestion: 'Storefront',
+        link: '/settings/storefront/home'
       },
       {
-        icon: 'mdi:view-grid-outline',
-        suggestion: 'Table',
-        link: '/tables/mui'
-      },
-      {
-        icon: 'mdi:calendar-range',
-        suggestion: 'Date Pickers',
-        link: '/forms/form-elements/pickers'
+        icon: 'mdi:account-group-outline',
+        suggestion: 'Team',
+        link: '/team/staff'
       }
     ]
   }
@@ -237,7 +207,26 @@ const NoResult = ({ value, setOpenDialog }) => {
         <ListItem sx={{ py: 2 }} disablePadding onClick={() => setOpenDialog(false)}>
           <Box
             component={Link}
-            href='/dashboards/crm'
+            href='/dashboards/ecommerce'
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              textDecoration: 'none',
+              '&:hover > *': { color: 'primary.main' }
+            }}
+          >
+            <Box sx={{ mr: 2.5, display: 'flex', color: 'text.primary' }}>
+              <Icon icon='mdi:chart-bubble' fontSize={20} />
+            </Box>
+            <Typography variant='body2' sx={{ color: 'text.primary' }}>
+              Dashboard
+            </Typography>
+          </Box>
+        </ListItem>
+        <ListItem sx={{ py: 2 }} disablePadding onClick={() => setOpenDialog(false)}>
+          <Box
+            component={Link}
+            href='/sales/orders'
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -249,14 +238,14 @@ const NoResult = ({ value, setOpenDialog }) => {
               <Icon icon='mdi:cart-outline' fontSize={20} />
             </Box>
             <Typography variant='body2' sx={{ color: 'text.primary' }}>
-              CRM Dashboard
+              Orders
             </Typography>
           </Box>
         </ListItem>
         <ListItem sx={{ py: 2 }} disablePadding onClick={() => setOpenDialog(false)}>
           <Box
             component={Link}
-            href='/pages/user-profile/profile'
+            href='/catalog/products'
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -265,29 +254,10 @@ const NoResult = ({ value, setOpenDialog }) => {
             }}
           >
             <Box sx={{ mr: 2.5, display: 'flex', color: 'text.primary' }}>
-              <Icon icon='mdi:account-outline' fontSize={20} />
+              <Icon icon='mdi:shape-outline' fontSize={20} />
             </Box>
             <Typography variant='body2' sx={{ color: 'text.primary' }}>
-              User Profile
-            </Typography>
-          </Box>
-        </ListItem>
-        <ListItem sx={{ py: 2 }} disablePadding onClick={() => setOpenDialog(false)}>
-          <Box
-            component={Link}
-            href='/pages/account-settings/account'
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              textDecoration: 'none',
-              '&:hover > *': { color: 'primary.main' }
-            }}
-          >
-            <Box sx={{ mr: 2.5, display: 'flex', color: 'text.primary' }}>
-              <Icon icon='mdi:account-cog-outline' fontSize={20} />
-            </Box>
-            <Typography variant='body2' sx={{ color: 'text.primary' }}>
-              Account Settings
+              Products
             </Typography>
           </Box>
         </ListItem>

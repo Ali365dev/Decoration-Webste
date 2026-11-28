@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { NavItemDto } from "@dec-walls/types";
 
-export type NavRow = { id: string; parentId: string | null; label: string; href: string; sortOrder: number };
+export type NavRow = { id: string; parentId: string | null; label: string; href: string; sortOrder: number; imageUrl?: string | null; imageHref?: string | null; imageUrl2?: string | null; imageHref2?: string | null };
 
 /** Builds the nested menu from flat `navigation_items` rows. Rows whose parent is missing are dropped. */
 export function rowsToNavTree(rows: NavRow[]): NavItemDto[] {
@@ -14,7 +14,7 @@ export function rowsToNavTree(rows: NavRow[]): NavItemDto[] {
   const build = (parentId: string | null): NavItemDto[] =>
     [...(byParent.get(parentId) ?? [])]
       .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((row) => ({ id: row.id, label: row.label, href: row.href, children: build(row.id) }));
+      .map((row) => ({ id: row.id, label: row.label, href: row.href, imageUrl: row.imageUrl ?? null, imageHref: row.imageHref ?? null, imageUrl2: row.imageUrl2 ?? null, imageHref2: row.imageHref2 ?? null, children: build(row.id) }));
   return build(null);
 }
 
@@ -28,7 +28,7 @@ export function navTreeToRows(
   const walk = (list: NavItemDto[], parentId: string | null) => {
     list.forEach((item, index) => {
       const id = newId();
-      rows.push({ id, menuId, parentId, label: item.label, href: item.href, sortOrder: index * 10 });
+      rows.push({ id, menuId, parentId, label: item.label, href: item.href, sortOrder: index * 10, imageUrl: item.imageUrl ?? null, imageHref: item.imageHref ?? null, imageUrl2: item.imageUrl2 ?? null, imageHref2: item.imageHref2 ?? null });
       walk(item.children ?? [], id);
     });
   };

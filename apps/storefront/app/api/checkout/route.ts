@@ -147,6 +147,7 @@ export async function POST(req: NextRequest) {
       method: input.paymentMethod,
       amount: String(total),
       currency: "PKR",
+      receiptPath: input.receiptPath ?? null,
     }),
   ];
 

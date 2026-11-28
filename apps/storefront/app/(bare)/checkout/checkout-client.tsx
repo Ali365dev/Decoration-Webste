@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Copy, Lock, Shield, Truck, Upload } from "lucide-react";
 import { useCart } from "@/app/cart-context";
 import s from "./checkout.module.css";
 
 type PaymentMethod = "cod" | "bank" | "jazzcash" | "easypaisa";
+const PAYMENT_LABELS: Record<PaymentMethod, string> = { cod: "Cash on delivery", bank: "Bank Transfer", jazzcash: "JazzCash", easypaisa: "Easypaisa" };
 
 interface ContactForm { email: string; phone: string; whatsapp: string; }
 interface ShippingForm { fullName: string; phone: string; province: string; city: string; area: string; address: string; instructions: string; }
@@ -31,27 +32,22 @@ const CITIES: Record<string, string[]> = {
   ict: ["Islamabad"],
 };
 
-const PAYMENT_CONFIG = {
-  bank: {
-    label: "Bank Transfer",
-    bankName: "Meezan Bank",
-    accountTitle: "Dec Walls Pvt Ltd",
-    accountNumber: "02601-0101010-7",
-    iban: "PK36MEZN0001260101010107",
-    instructions: "Transfer the exact order amount and upload the receipt below.",
-  },
-  jazzcash: {
-    label: "JazzCash",
-    accountTitle: "Dec Walls",
-    mobileNumber: "0300-1234567",
-    instructions: "Send the exact amount to this number and upload the payment screenshot.",
-  },
-  easypaisa: {
-    label: "Easypaisa",
-    accountTitle: "Dec Walls",
-    mobileNumber: "0345-7654321",
-    instructions: "Send the exact amount to this number and upload the payment screenshot.",
-  },
+type PaymentMethodCfg = {
+  enabled?: boolean;
+  bankName?: string;
+  accountTitle?: string;
+  accountNumber?: string;
+  iban?: string;
+  mobileNumber?: string;
+  instructions?: string;
+};
+type LivePaymentConfig = { bank: PaymentMethodCfg; jazzcash: PaymentMethodCfg; easypaisa: PaymentMethodCfg; cod: PaymentMethodCfg };
+
+const DEFAULT_PAYMENT_CONFIG: LivePaymentConfig = {
+  bank: { enabled: true, bankName: "Meezan Bank", accountTitle: "Dec Walls Pvt Ltd", accountNumber: "02601-0101010-7", iban: "PK36MEZN0001260101010107", instructions: "Transfer the exact order amount and upload the receipt below." },
+  jazzcash: { enabled: true, accountTitle: "Dec Walls", mobileNumber: "0300-1234567", instructions: "Send the exact amount to this number and upload the payment screenshot." },
+  easypaisa: { enabled: true, accountTitle: "Dec Walls", mobileNumber: "0345-7654321", instructions: "Send the exact amount to this number and upload the payment screenshot." },
+  cod: { enabled: true },
 };
 
 function fmt(n: number) {
@@ -98,8 +94,8 @@ function CopyBtn({ value }: { value: string }) {
   );
 }
 
-function BankInstructions({ method }: { method: "bank" | "jazzcash" | "easypaisa" }) {
-  const cfg = PAYMENT_CONFIG[method];
+function BankInstructions({ method, config }: { method: "bank" | "jazzcash" | "easypaisa"; config: LivePaymentConfig }) {
+  const cfg = config[method];
   return (
     <div className={s.paymentInstructions}>
       <p className={s.instructionsTitle}>Payment details</p>
@@ -188,7 +184,7 @@ function Confirmation({ orderId, method, total }: { orderId: string; method: Pay
       </p>
       <div className={s.confirmCard}>
         <div className={s.confirmDetailRow}><span className={s.confirmDetailLabel}>Order number</span><span className={s.confirmDetailValue}>{orderId}</span></div>
-        <div className={s.confirmDetailRow}><span className={s.confirmDetailLabel}>Payment</span><span className={s.confirmDetailValue}>{method === "cod" ? "Cash on delivery" : PAYMENT_CONFIG[method as "bank" | "jazzcash" | "easypaisa"].label}</span></div>
+        <div className={s.confirmDetailRow}><span className={s.confirmDetailLabel}>Payment</span><span className={s.confirmDetailValue}>{PAYMENT_LABELS[method]}</span></div>
         <div className={s.confirmDetailRow}><span className={s.confirmDetailLabel}>Total</span><span className={s.confirmDetailValue}>{fmt(total)}</span></div>
         <div className={s.confirmDetailRow}><span className={s.confirmDetailLabel}>Delivery</span><span className={s.confirmDetailValue}>3–5 business days</span></div>
       </div>
@@ -203,6 +199,14 @@ function Confirmation({ orderId, method, total }: { orderId: string; method: Pay
 
 export function CheckoutClient() {
   const { items, subtotal, clearCart } = useCart();
+  const [paymentConfig, setPaymentConfig] = useState<LivePaymentConfig>(DEFAULT_PAYMENT_CONFIG);
+
+  useEffect(() => {
+    fetch("/api/payments/config")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (data) setPaymentConfig(data); })
+      .catch(() => {});
+  }, []);
 
   const [contact, setContact] = useState<ContactForm>({ email: "", phone: "", whatsapp: "" });
   const [shipping, setShipping] = useState<ShippingForm>({ fullName: "", phone: "", province: "", city: "", area: "", address: "", instructions: "" });
@@ -237,6 +241,21 @@ export function CheckoutClient() {
     if (Object.keys(e).length) { setErrors(e); return; }
     setLoading(true);
     try {
+      // Upload receipt first if provided
+      let receiptPath: string | null = null;
+      if (uploadedFile) {
+        const form = new FormData();
+        form.append("file", uploadedFile);
+        const upRes = await fetch("/api/upload/receipt", { method: "POST", body: form });
+        if (!upRes.ok) {
+          const upData = await upRes.json().catch(() => ({}));
+          setErrors((p) => ({ ...p, upload: upData?.error ?? "Receipt upload failed" }));
+          return;
+        }
+        const upData = await upRes.json();
+        receiptPath = upData.url;
+      }
+
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -247,6 +266,7 @@ export function CheckoutClient() {
           items: items.map((i) => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, imageUrl: i.imageUrl ?? null, size: i.size })),
           couponCode: couponApplied ? coupon.trim().toUpperCase() : "",
           discount,
+          receiptPath,
         }),
       });
       const data = await res.json();
@@ -399,11 +419,11 @@ export function CheckoutClient() {
           <div className={s.section}>
             <p className={s.sectionTitle}>Payment method</p>
             <div className={s.paymentGrid}>
-              {(["cod", "bank", "jazzcash", "easypaisa"] as PaymentMethod[]).map((m) => (
+              {(["cod", "bank", "jazzcash", "easypaisa"] as PaymentMethod[]).filter((m) => paymentConfig[m]?.enabled !== false).map((m) => (
                 <div key={m} className={`${s.paymentCard} ${paymentMethod === m ? s.active : ""}`} onClick={() => setPaymentMethod(m)}>
                   <RadioDot active={paymentMethod === m} />
                   <div className={s.paymentCardBody}>
-                    <div className={s.paymentCardName}>{m === "cod" ? "Cash on delivery" : PAYMENT_CONFIG[m as "bank" | "jazzcash" | "easypaisa"].label}</div>
+                    <div className={s.paymentCardName}>{PAYMENT_LABELS[m]}</div>
                     <div className={s.paymentCardDesc}>{m === "cod" ? "Pay on arrival" : "Manual transfer"}</div>
                   </div>
                 </div>
@@ -418,7 +438,7 @@ export function CheckoutClient() {
 
             {paymentMethod !== "cod" && (
               <>
-                <BankInstructions method={paymentMethod} />
+                <BankInstructions method={paymentMethod} config={paymentConfig} />
                 <UploadProof file={uploadedFile} onFile={setUploadedFile} txnId={txnId} onTxnId={setTxnId} />
                 {errors.upload && <span className={s.errorText} style={{ display: "block", marginTop: 8 }}>{errors.upload}</span>}
               </>

@@ -22,6 +22,7 @@ export const checkoutSchema = z.object({
   })).min(1).max(50),
   couponCode: z.string(),
   discount: z.number().min(0),
+  receiptPath: z.string().optional().nullable(),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

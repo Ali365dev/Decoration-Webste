@@ -1,10 +1,88 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { CmsBlockDto, CmsBlockType, CmsPageDto, NavItemDto } from "@dec-walls/types";
 import { getDb } from "@dec-walls/db/client";
-import { contentBlocks, navigationItems, navigationMenus, pageSections, pages } from "@dec-walls/db/schema";
+import { contentBlocks, navigationItems, navigationMenus, pageSections, pages, reviews as reviewsTable, customers as customersTable } from "@dec-walls/db/schema";
 import { contactSchema, menuSchema, parseSection, type MenuKey } from "@dec-walls/validation/cms";
 import { defaultContact, defaultHomePage, defaultMenus, type SiteContact } from "./defaults";
 import { rowsToNavTree } from "./rows";
+
+const COLLECTION_HREF_RE = /^\/collections\/([^/?#]+)/;
+
+function collectMissingSlugs(items: NavItemDto[], acc = new Set<string>()): Set<string> {
+  for (const item of items) {
+    if (!item.imageUrl || !item.imageUrl2) {
+      const m = item.href.match(COLLECTION_HREF_RE);
+      if (m) acc.add(m[1]);
+    }
+    collectMissingSlugs(item.children, acc);
+  }
+  return acc;
+}
+
+type CollectionEntry = { url: string; href: string };
+type CollectionSlots = [CollectionEntry | null, CollectionEntry | null];
+
+function applyImageMap(items: NavItemDto[], map: Map<string, CollectionSlots>): NavItemDto[] {
+  return items.map((item) => {
+    const children = applyImageMap(item.children, map);
+    const m = item.href.match(COLLECTION_HREF_RE);
+    const slots = m ? map.get(m[1]) : undefined;
+    if (!slots) return { ...item, children };
+    const enriched: NavItemDto = { ...item, children };
+    if (!item.imageUrl && slots[0]) { enriched.imageUrl = slots[0].url; enriched.imageHref = slots[0].href; }
+    if (!item.imageUrl2 && slots[1]) { enriched.imageUrl2 = slots[1].url; enriched.imageHref2 = slots[1].href; }
+    return enriched;
+  });
+}
+
+/** For nav items without imageUrl/imageUrl2, auto-derive from the first 2 published products of their /collections/{slug} href. */
+async function enrichNavItems(items: NavItemDto[]): Promise<NavItemDto[]> {
+  const db = getDb();
+  if (!db) return items;
+  const slugs = [...collectMissingSlugs(items)];
+  if (!slugs.length) return items;
+  try {
+    const rows = await db.execute<{ collection_slug: string; product_slug: string; image_url: string; rn: number }>(sql`
+      WITH ranked AS (
+        SELECT
+          c.slug AS collection_slug,
+          p.slug AS product_slug,
+          pi.url AS image_url,
+          ROW_NUMBER() OVER (
+            PARTITION BY c.id
+            ORDER BY cp.sort_order ASC NULLS LAST, p.created_at ASC
+          ) AS rn
+        FROM collections c
+        JOIN collection_products cp ON cp.collection_id = c.id
+        JOIN products p ON p.id = cp.product_id
+        CROSS JOIN LATERAL (
+          SELECT url FROM product_images
+          WHERE product_id = p.id
+          ORDER BY is_primary DESC, sort_order ASC
+          LIMIT 1
+        ) pi
+        WHERE c.slug = ANY(ARRAY[${sql.join(slugs.map((s) => sql`${s}`), sql`, `)}])
+          AND p.status = 'published'
+      )
+      SELECT collection_slug, product_slug, image_url, rn FROM ranked WHERE rn <= 2
+    `);
+    const map = new Map<string, CollectionSlots>();
+    for (const row of rows) {
+      const entry: CollectionEntry = {
+        url: row.image_url,
+        href: `/collections/${row.collection_slug}/products/${row.product_slug}`,
+      };
+      const existing = map.get(row.collection_slug) ?? [null, null];
+      if (Number(row.rn) === 1) existing[0] = entry;
+      else existing[1] = entry;
+      map.set(row.collection_slug, existing);
+    }
+    return applyImageMap(items, map);
+  } catch (err) {
+    console.error("[cms] nav image enrichment failed", err);
+    return items;
+  }
+}
 
 export const HOME_SLUG = "home";
 export const CONTACT_KEY = "site.contact";
@@ -45,21 +123,66 @@ async function fallback<T>(what: string, fallbackValue: T, read: () => Promise<T
   }
 }
 
-export function loadHomePage(): Promise<CmsPageDto> {
-  return fallback("home page", defaultHomePage, async () => {
+/** Fetch up to `limit` approved reviews from the DB and shape them for the customer_reviews block. */
+async function fetchApprovedReviewsForHome(limit = 6): Promise<{ name: string; location: string; rating: number; quote: string }[]> {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = await db
+      .select({
+        rating: reviewsTable.rating,
+        title: reviewsTable.title,
+        body: reviewsTable.body,
+        customerName: customersTable.fullName,
+      })
+      .from(reviewsTable)
+      .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
+      .where(eq(reviewsTable.isApproved, 1))
+      .orderBy(desc(reviewsTable.createdAt))
+      .limit(limit);
+    return rows
+      .filter((r) => r.body || r.title)
+      .map((r) => ({
+        name: r.customerName ?? "Verified customer",
+        location: "",
+        rating: r.rating,
+        quote: (r.body ?? r.title ?? "").trim(),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/** Inject real approved reviews into the customer_reviews block; fall back to defaults if none. */
+async function injectReviews(page: CmsPageDto): Promise<CmsPageDto> {
+  const liveReviews = await fetchApprovedReviewsForHome(6);
+  if (!liveReviews.length) return page;
+  return {
+    ...page,
+    blocks: page.blocks.map((block) =>
+      block.type === "customer_reviews"
+        ? { ...block, data: { ...block.data, reviews: liveReviews } }
+        : block,
+    ),
+  };
+}
+
+export async function loadHomePage(): Promise<CmsPageDto> {
+  const page = await fallback("home page", defaultHomePage, async () => {
     const db = getDb()!;
-    const [page] = await db
+    const [row] = await db
       .select({ id: pages.id, slug: pages.slug, title: pages.title, seoTitle: pages.seoTitle, seoDescription: pages.seoDescription })
       .from(pages)
       .where(and(eq(pages.slug, HOME_SLUG), eq(pages.status, "published")));
-    if (!page) return null;
+    if (!row) return null;
     const sections = await db
       .select({ id: pageSections.id, type: pageSections.type, sortOrder: pageSections.sortOrder, data: pageSections.data })
       .from(pageSections)
-      .where(eq(pageSections.pageId, page.id))
+      .where(eq(pageSections.pageId, row.id))
       .orderBy(asc(pageSections.sortOrder));
-    return buildHomePage(page, sections);
+    return buildHomePage(row, sections);
   });
+  return injectReviews(page);
 }
 
 /** A stored menu (name + nested items), or null when that menu was never saved. */
@@ -69,7 +192,7 @@ export async function readMenu(key: MenuKey): Promise<{ name: string; items: Nav
   const [menu] = await db.select({ id: navigationMenus.id, name: navigationMenus.name }).from(navigationMenus).where(eq(navigationMenus.key, key));
   if (!menu) return null;
   const rows = await db
-    .select({ id: navigationItems.id, parentId: navigationItems.parentId, label: navigationItems.label, href: navigationItems.href, sortOrder: navigationItems.sortOrder })
+    .select({ id: navigationItems.id, parentId: navigationItems.parentId, label: navigationItems.label, href: navigationItems.href, sortOrder: navigationItems.sortOrder, imageUrl: navigationItems.imageUrl, imageHref: navigationItems.imageHref, imageUrl2: navigationItems.imageUrl2, imageHref2: navigationItems.imageHref2 })
     .from(navigationItems)
     .where(eq(navigationItems.menuId, menu.id));
   const items = rowsToNavTree(rows);
@@ -80,8 +203,17 @@ export async function readMenu(key: MenuKey): Promise<{ name: string; items: Nav
   return { name: menu.name, items };
 }
 
-export function loadMenu(key: MenuKey): Promise<{ name: string; items: NavItemDto[] }> {
-  return fallback(`menu ${key}`, defaultMenus[key], () => readMenu(key));
+export async function loadMenu(key: MenuKey): Promise<{ name: string; items: NavItemDto[] }> {
+  const base = await fallback(`menu ${key}`, defaultMenus[key], async () => {
+    const menu = await readMenu(key);
+    if (!menu) return null;
+    return { ...menu, items: await enrichNavItems(menu.items) };
+  });
+  // If we got here via the fallback path (DB error or no saved menu), enrich the defaults too.
+  if (base === defaultMenus[key]) {
+    return { ...base, items: await enrichNavItems(base.items) };
+  }
+  return base;
 }
 
 export async function readContact(): Promise<SiteContact | null> {

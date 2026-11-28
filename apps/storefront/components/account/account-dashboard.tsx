@@ -1,4 +1,4 @@
-import { ChevronDown, Heart, MapPin, Package, UserRound } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, Heart, MapPin, Package, Truck, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { AccountData, AccountOrder } from "@/lib/account-data";
 import { PasswordForm, ProfileForm, SignOutButton } from "./account-dashboard-client";
@@ -57,12 +57,17 @@ export function AccountDashboard({ data, tab }: { data: AccountData; tab: Accoun
       </nav>
 
       <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>{profile.fullName || "My account"}</h1>
-          <p className={styles.meta}>
-            <span>{profile.email}</span>
-            <span>Customer since {monthYear(profile.memberSince)}</span>
-          </p>
+        <div className={styles.headerLeft}>
+          <div className={styles.monogram} aria-hidden="true">
+            {(profile.fullName || profile.email || "A")[0].toUpperCase()}
+          </div>
+          <div>
+            <h1 className={styles.title}>{profile.fullName || "My account"}</h1>
+            <p className={styles.meta}>
+              <span>{profile.email}</span>
+              <span>Customer since {monthYear(profile.memberSince)}</span>
+            </p>
+          </div>
         </div>
         <SignOutButton className={styles.signOut} />
       </header>
@@ -128,83 +133,105 @@ function OrdersPanel({ orders }: { orders: AccountOrder[] }) {
       </>
     );
   }
+
+  const counts = {
+    total: orders.length,
+    active: orders.filter(o => ["pending", "paid", "processing"].includes(o.status)).length,
+    shipped: orders.filter(o => ["shipped", "fulfilled"].includes(o.status)).length,
+    delivered: orders.filter(o => o.status === "delivered").length,
+  };
+
   return (
     <>
-      <PanelHead title="Orders" note={`${orders.length} ${orders.length === 1 ? "order" : "orders"}`} />
-      <ol className={styles.orders}>
-        {orders.map((order) => <OrderCard key={order.id} order={order} />)}
-      </ol>
+      <div className={styles.statRow}>
+        <StatCard label="Total orders" count={counts.total} Icon={Package} />
+        <StatCard label="In progress" count={counts.active} Icon={Clock} />
+        <StatCard label="Shipped" count={counts.shipped} Icon={Truck} />
+        <StatCard label="Delivered" count={counts.delivered} Icon={CheckCircle2} />
+      </div>
+
+      <div className={styles.tableWrap}>
+        <div className={styles.tableHead}>
+          <span>Order</span>
+          <span>Date</span>
+          <span>Items</span>
+          <span>Total</span>
+          <span>Status</span>
+          <span />
+        </div>
+        <ol className={styles.tableBody}>
+          {orders.map((order) => <OrderRow key={order.id} order={order} />)}
+        </ol>
+      </div>
     </>
   );
 }
 
-function OrderCard({ order }: { order: AccountOrder }) {
+function StatCard({ label, count, Icon }: { label: string; count: number; Icon: typeof Package }) {
+  return (
+    <div className={styles.statCard}>
+      <div>
+        <p className={styles.statLabel}>{label}</p>
+        <p className={styles.statCount}>{count}</p>
+      </div>
+      <div className={styles.statIcon} aria-hidden="true">
+        <Icon size={20} strokeWidth={1.5} />
+      </div>
+    </div>
+  );
+}
+
+function OrderRow({ order }: { order: AccountOrder }) {
   const status = STATUS[order.status] ?? { label: order.status, step: 0 };
-  const shown = order.items.slice(0, 4);
-  const extra = order.items.length - shown.length;
+
+  const badgeClass =
+    ["cancelled", "refunded", "returned"].includes(order.status) ? styles.badgeCancelled :
+    order.status === "delivered" ? styles.badgeDelivered :
+    ["shipped", "fulfilled"].includes(order.status) ? styles.badgeShipped :
+    ["paid", "processing"].includes(order.status) ? styles.badgeActive :
+    styles.badgePending;
 
   return (
-    <li className={styles.order}>
-      <div className={styles.orderTop}>
-        <div>
-          <p className={styles.orderNumber}>{order.number}</p>
-          <p className={styles.orderDate}>{longDate(order.createdAt)}</p>
-        </div>
-        <div>
-          <p className={styles.orderTotal}>{money(order.total, order.currency)}</p>
-          <p className={styles.orderCount}>{order.itemCount} {order.itemCount === 1 ? "item" : "items"}</p>
-        </div>
-      </div>
-
-      <p className={`${styles.status} ${status.step === null ? styles.statusClosed : ""}`}>{status.label}</p>
-      {status.step !== null ? (
-        <ol className={styles.rail} aria-label={`Delivery progress: ${RAIL[status.step]}`}>
-          {RAIL.map((label, i) => (
-            <li
-              key={label}
-              className={`${styles.railStep} ${i < status.step! ? styles.railDone : ""} ${i === status.step ? styles.railCurrent : ""}`}
-              aria-current={i === status.step ? "step" : undefined}
-            >
-              {label}
-            </li>
-          ))}
-        </ol>
-      ) : null}
-
-      {shown.length ? (
-        <div className={styles.thumbs}>
-          {shown.map((item, i) => (
-            <div key={`${item.title}-${i}`} className={styles.thumb}>
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- order snapshots can come from any image host
-                <img src={item.imageUrl} alt={item.title} loading="lazy" />
-              ) : null}
-            </div>
-          ))}
-          {extra > 0 ? <div className={styles.thumbMore}>+{extra}</div> : null}
-        </div>
-      ) : null}
-
-      {order.items.length ? (
-        <details className={styles.details}>
-          <summary>
-            Order details
-            <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
-          </summary>
-          <ul className={styles.lines}>
-            {order.items.map((item, i) => (
-              <li key={`${item.title}-${i}`} className={styles.line}>
-                <span>
-                  {item.title}
-                  {item.variant && item.variant !== item.title ? <span className={styles.lineVariant}> · {item.variant}</span> : null}
-                  {" "}× {item.quantity}
-                </span>
-                <span>{money(item.unitPrice * item.quantity, order.currency)}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+    <li>
+      <details className={styles.orderDetails}>
+        <summary className={styles.tableRow}>
+          <span className={styles.tableOrderNum}>{order.number}</span>
+          <span className={styles.tableDate}>{longDate(order.createdAt)}</span>
+          <span className={styles.tableItems}>{order.itemCount}</span>
+          <span className={styles.tableTotal}>{money(order.total, order.currency)}</span>
+          <span className={`${styles.badge} ${badgeClass}`}>{status.label}</span>
+          <ChevronDown size={16} strokeWidth={1.5} className={styles.rowChevron} aria-hidden="true" />
+        </summary>
+        {order.items.length ? (
+          <div className={styles.expandDetail}>
+            {status.step !== null ? (
+              <ol className={styles.rail} aria-label={`Delivery progress: ${RAIL[status.step]}`}>
+                {RAIL.map((label, i) => (
+                  <li
+                    key={label}
+                    className={`${styles.railStep} ${i < status.step! ? styles.railDone : ""} ${i === status.step ? styles.railCurrent : ""}`}
+                    aria-current={i === status.step ? "step" : undefined}
+                  >
+                    {label}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <ul className={styles.lines}>
+              {order.items.map((item, i) => (
+                <li key={`${item.title}-${i}`} className={styles.line}>
+                  <span>
+                    {item.title}
+                    {item.variant && item.variant !== item.title ? <span className={styles.lineVariant}> · {item.variant}</span> : null}
+                    {" "}× {item.quantity}
+                  </span>
+                  <span>{money(item.unitPrice * item.quantity, order.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </details>
     </li>
   );
 }

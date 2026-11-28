@@ -27,7 +27,7 @@ export const getOrders = async (params = {}) => {
  * @returns {Promise<import('./types').Order>}
  */
 export const getOrderById = async id => {
-  const response = await axios.get('/apps/orders/single-order', { params: { id } })
+  const response = await axios.get(`/api/admin/orders/${id}`)
 
   return response.data.order
 }
@@ -55,9 +55,9 @@ export const createOrder = async data => {
  * @param {Partial<import('./types').Order>} data
  */
 export const updateOrder = async (id, data) => {
-  const response = await axios.put(`/apps/orders/update-order/${id}`, { data })
+  const response = await axios.put(`/api/admin/orders/${id}`, data)
 
-  return response.data.order
+  return response.data
 }
 
 /**
@@ -72,7 +72,18 @@ export const updateOrderStatus = async (id, status) => {
  * @param {number|string} id
  */
 export const deleteOrder = async id => {
-  const response = await axios.delete('/apps/orders/delete', { data: id })
+  const response = await axios.delete(`/api/admin/orders/${id}`)
+
+  return response.data
+}
+
+/**
+ * Update the payment status of a specific payment record.
+ * @param {string} paymentId
+ * @param {'pending'|'paid'|'failed'|'refunded'} paymentStatus
+ */
+export const updatePaymentStatus = async (paymentId, paymentStatus) => {
+  const response = await axios.patch('/api/admin/orders', { paymentId, paymentStatus })
 
   return response.data
 }

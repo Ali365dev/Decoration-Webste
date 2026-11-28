@@ -21,7 +21,6 @@ import PreviewActions from 'src/views/apps/invoice/preview/PreviewActions'
 import CreateShipmentDrawer from 'src/views/shipping/CreateShipmentDrawer'
 
 const OrderPreview = ({ id }) => {
-  // ** State
   const [error, setError] = useState(false)
   const [order, setOrder] = useState(null)
   const [shipment, setShipment] = useState(null)
@@ -29,20 +28,12 @@ const OrderPreview = ({ id }) => {
 
   const fetchOrder = useCallback(() => {
     getOrderById(id)
-      .then(data => {
-        setOrder(data)
-        setError(false)
-      })
-      .catch(() => {
-        setOrder(null)
-        setError(true)
-      })
+      .then(data => { setOrder(data); setError(false) })
+      .catch(() => { setOrder(null); setError(true) })
   }, [id])
 
   const fetchShipment = useCallback(() => {
-    getShipmentByOrderId(id)
-      .then(setShipment)
-      .catch(() => setShipment(null))
+    getShipmentByOrderId(id).then(setShipment).catch(() => setShipment(null))
   }, [id])
 
   useEffect(() => {
@@ -52,11 +43,11 @@ const OrderPreview = ({ id }) => {
 
   const handleStatusChange = status => {
     updateOrderStatus(id, status)
-      .then(() => {
-        toast.success(`Order marked as ${status}`)
-        fetchOrder()
+      .then(() => { toast.success(`Order marked as ${status}`); fetchOrder() })
+      .catch(err => {
+        const msg = err?.response?.data?.error ?? 'Unable to update order status'
+        toast.error(msg)
       })
-      .catch(() => toast.error('Unable to update order status'))
   }
 
   if (order) {
@@ -71,6 +62,7 @@ const OrderPreview = ({ id }) => {
             order={order}
             shipment={shipment}
             onStatusChange={handleStatusChange}
+            onRefresh={fetchOrder}
             onCreateShipment={() => setShipmentDrawerOpen(true)}
           />
         </Grid>
@@ -87,8 +79,8 @@ const OrderPreview = ({ id }) => {
       <Grid container spacing={6}>
         <Grid item xs={12}>
           <Alert severity='error'>
-            Order with the id: {id} does not exist. Please check the list of orders:{' '}
-            <Link href='/sales/orders'>Order List</Link>
+            Order {id} not found.{' '}
+            <Link href='/sales/orders'>Back to orders</Link>
           </Alert>
         </Grid>
       </Grid>

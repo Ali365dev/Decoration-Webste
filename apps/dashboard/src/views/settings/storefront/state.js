@@ -34,6 +34,10 @@ export const SHOWCASE_TYPE = 'category_showcase'
 
 export const MAX_SHOWCASES = 8
 
+export const ANNOUNCEMENT_TYPE = 'announcement'
+
+export const MAX_ANNOUNCEMENTS = 5
+
 /** A new, empty category showcase, placed right after the last one (or at the end). */
 export const addShowcase = (working, id) => {
   const section = {
@@ -58,6 +62,21 @@ export const addShowcase = (working, id) => {
 }
 
 export const removeSection = (working, id) => ({ ...working, sections: working.sections.filter(s => s.id !== id) })
+
+/** A new announcement bar placed right after the last existing one (or at position 0). */
+export const addAnnouncement = (working, id) => {
+  const section = {
+    id,
+    type: ANNOUNCEMENT_TYPE,
+    hidden: false,
+    isNew: true,
+    data: { messages: ['NEW ARRIVAL'] }
+  }
+  const lastIdx = working.sections.map(s => s.type).lastIndexOf(ANNOUNCEMENT_TYPE)
+  const at = lastIdx === -1 ? 0 : lastIdx + 1
+
+  return { ...working, sections: [...working.sections.slice(0, at), section, ...working.sections.slice(at)] }
+}
 
 const PLAIN_NAMES = { 'new-in': 'New in', sale: 'Sale' }
 

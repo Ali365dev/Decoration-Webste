@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@dec-walls/db/client";
-import { productImages, products } from "@dec-walls/db/schema";
-import { asc, desc, eq } from "drizzle-orm";
+import { collectionProducts, productImages, products } from "@dec-walls/db/schema";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { guardAdmin } from "../_guard";
 import { errorResponse } from "../_respond";
 import { productInputSchema } from "./_product-input";
@@ -13,6 +13,30 @@ export async function GET(req: NextRequest) {
 
   const db = getDb();
   if (!db) return NextResponse.json({ error: "Database not configured" }, { status: 503 });
+
+  const collectionId = req.nextUrl.searchParams.get("collectionId");
+  if (collectionId) {
+    const links = await db
+      .select({ productId: collectionProducts.productId })
+      .from(collectionProducts)
+      .where(eq(collectionProducts.collectionId, collectionId));
+    if (!links.length) return NextResponse.json({ data: [] });
+    const productIds = links.map((l) => l.productId);
+    const firstImage = db.$with("first_image").as(
+      db
+        .selectDistinctOn([productImages.productId], { productId: productImages.productId, url: productImages.url })
+        .from(productImages)
+        .orderBy(productImages.productId, desc(productImages.isPrimary), asc(productImages.sortOrder)),
+    );
+    const rows = await db
+      .with(firstImage)
+      .select({ id: products.id, slug: products.slug, name: products.name, status: products.status, primaryImageUrl: firstImage.url })
+      .from(products)
+      .leftJoin(firstImage, eq(firstImage.productId, products.id))
+      .where(inArray(products.id, productIds))
+      .orderBy(asc(products.name));
+    return NextResponse.json({ data: rows });
+  }
 
   // Get products with one primary image URL per product using a CTE.
   const firstImage = db.$with("first_image").as(

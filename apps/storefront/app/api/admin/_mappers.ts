@@ -6,6 +6,10 @@ export interface OrderRow {
   createdAt: Date;
   customerEmail: string | null;
   customerName: string | null;
+  paymentStatus?: string | null;
+  paymentMethod?: string | null;
+  receiptPath?: string | null;
+  paymentId?: string | null;
 }
 
 export interface CustomerRow {
@@ -37,10 +41,12 @@ export function mapOrderRow(row: OrderRow) {
     status: row.status,
     total: Number(row.total),
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
-    customer: {
-      email: row.customerEmail ?? "",
-      name: row.customerName ?? "Guest",
-    },
+    customerName: row.customerName ?? "Guest",
+    customerEmail: row.customerEmail ?? "",
+    paymentStatus: row.paymentStatus ?? "pending",
+    paymentMethod: row.paymentMethod ?? "cod",
+    receiptPath: row.receiptPath ?? null,
+    paymentId: row.paymentId ?? null,
   };
 }
 

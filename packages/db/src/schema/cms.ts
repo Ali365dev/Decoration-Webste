@@ -77,6 +77,10 @@ export const navigationItems = pgTable("navigation_items", {
   label: text("label").notNull(),
   href: text("href").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+  imageUrl: text("image_url"),
+  imageHref: text("image_href"),
+  imageUrl2: text("image_url_2"),
+  imageHref2: text("image_href_2"),
 });
 
 export const banners = pgTable("banners", {

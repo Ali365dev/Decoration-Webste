@@ -168,7 +168,7 @@ export const MENU_KEYS = ["main", "footer-information", "footer-customer-service
 export type MenuKey = (typeof MENU_KEYS)[number];
 export const MENU_DEPTH: Record<MenuKey, number> = { main: 3, "footer-information": 1, "footer-customer-service": 1 };
 
-export type NavItemInput = { label: string; href: string; children: NavItemInput[] };
+export type NavItemInput = { label: string; href: string; children: NavItemInput[]; imageUrl?: string | null; imageHref?: string | null; imageUrl2?: string | null; imageHref2?: string | null };
 
 function navItemsSchema(depth: number): z.ZodType<NavItemInput[]> {
   const children = depth > 1 ? navItemsSchema(depth - 1) : z.array(z.never(), "Links at this level can't have sub-links.").max(0);
@@ -178,6 +178,10 @@ function navItemsSchema(depth: number): z.ZodType<NavItemInput[]> {
         label: text(60),
         href: linkHref,
         children: children.default([]),
+        imageUrl: z.string().url().nullable().optional(),
+        imageHref: z.string().nullable().optional(),
+        imageUrl2: z.string().url().nullable().optional(),
+        imageHref2: z.string().nullable().optional(),
       }),
     )
     .max(60) as z.ZodType<NavItemInput[]>;

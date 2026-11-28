@@ -1,6 +1,3 @@
-// ** Third Party Imports
-import axios from 'axios'
-
 // ** Layout Import
 import BlankLayout from 'src/@core/layouts/BlankLayout'
 
@@ -11,18 +8,8 @@ const InvoicePrint = ({ id }) => {
   return <PrintPage id={id} />
 }
 
-export const getStaticPaths = async () => {
-  const res = await axios.get('/apps/invoice/invoices')
-  const data = await res.data.allData
-
-  const paths = data.map(item => ({
-    params: { id: `${item.id}` }
-  }))
-
-  return {
-    paths,
-    fallback: false
-  }
+export const getStaticPaths = () => {
+  return { paths: [], fallback: 'blocking' }
 }
 
 export const getStaticProps = ({ params }) => {

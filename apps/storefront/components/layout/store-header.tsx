@@ -4,7 +4,7 @@ import type { NavItemDto } from "@dec-walls/types";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/app/cart-context";
 import { CartDrawer } from "@/components/layout/cart-drawer";
 
@@ -163,41 +163,20 @@ function CountBadge({ count }: { count?: number }) {
   );
 }
 
-type MenuImageMap = Record<string, string>;
-
-function buildMenuImageMap(navigation: NavItemDto[]) {
-  const imageNumbers = Array.from({ length: 176 }, (_, index) =>
-    index < 120 ? index + 2 : index + 3,
-  );
-  let imageIndex = 0;
-  const maps: Record<string, MenuImageMap> = {};
-
-  for (const root of navigation) {
-    const rootMap: MenuImageMap = {};
-    const addItem = (item: NavItemDto) => {
-      const imageNumber = imageNumbers[imageIndex++ % imageNumbers.length];
-      rootMap[item.id] = `/bareeze/image-${imageNumber}.jpg`;
-      item.children.forEach(addItem);
-    };
-    root.children.forEach(addItem);
-    maps[root.id] = rootMap;
-  }
-
-  return maps;
-}
-
 function MenuImageCard({
   item,
   imageUrl,
+  imageHref,
   onNavigate,
 }: {
   item: NavItemDto;
   imageUrl: string;
+  imageHref?: string | null;
   onNavigate: () => void;
 }) {
   return (
     <article className="group/card min-w-0">
-      <Link href={item.href} onClick={onNavigate} className="block">
+      <Link href={imageHref ?? item.href} onClick={onNavigate} className="block">
         <div className="relative aspect-square overflow-hidden bg-canvas">
           <Image
             src={imageUrl}
@@ -222,11 +201,9 @@ function MenuImageCard({
 
 function MegaPanel({
   item,
-  imageMap,
   onNavigate,
 }: {
   item: NavItemDto;
-  imageMap: MenuImageMap;
   onNavigate: () => void;
 }) {
   const [activeId, setActiveId] = useState(item.children[0]?.id ?? "");
@@ -241,11 +218,7 @@ function MegaPanel({
     entry.children.forEach(addPreviewItem);
   };
   item.children.forEach(addPreviewItem);
-  const previewStart = Math.max(
-    0,
-    previewItems.findIndex((entry) => entry.id === previewId),
-  );
-  const visiblePreviews = previewItems.slice(previewStart, previewStart + 2);
+  const hoveredItem = previewItems.find((e) => e.id === previewId) ?? previewItems[0];
 
   return (
     <div className="submenu-enter flex gap-12 bg-paper px-12 pb-10 pt-8 shadow-[0_5px_30px_rgba(0,0,0,0.05)]">
@@ -316,14 +289,24 @@ function MegaPanel({
       </div>
 
       <div className="grid w-[440px] shrink-0 grid-cols-2 gap-6">
-        {visiblePreviews.map((previewItem) => (
+        {hoveredItem?.imageUrl ? (
           <MenuImageCard
-            key={previewItem.id}
-            item={previewItem}
-            imageUrl={imageMap[previewItem.id] ?? "/bareeze/image-2.jpg"}
+            key={`${hoveredItem.id}-1`}
+            item={hoveredItem}
+            imageUrl={hoveredItem.imageUrl}
+            imageHref={hoveredItem.imageHref}
             onNavigate={onNavigate}
           />
-        ))}
+        ) : <div />}
+        {hoveredItem?.imageUrl2 ? (
+          <MenuImageCard
+            key={`${hoveredItem.id}-2`}
+            item={hoveredItem}
+            imageUrl={hoveredItem.imageUrl2}
+            imageHref={hoveredItem.imageHref2}
+            onNavigate={onNavigate}
+          />
+        ) : <div />}
       </div>
     </div>
   );
@@ -404,19 +387,17 @@ export function StoreHeader({
 }: {
   navigation: NavItemDto[];
 }) {
-  const { totalItems } = useCart();
+  const { totalItems, isCartOpen: cartOpen, openCart, closeCart } = useCart();
   const [openId, setOpenId] = useState<string | null>(null);
   const closeTimer = useRef<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [atTop, setAtTop] = useState(true);
   const [hovered, setHovered] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/";
 
-  const menuImageMaps = useMemo(() => buildMenuImageMap(navigation), [navigation]);
   const openItem = navigation.find((item) => item.id === openId) ?? null;
 
   function showMenu(id: string | null) {
@@ -434,7 +415,7 @@ export function StoreHeader({
       if (event.key !== "Escape") return;
       setOpenId(null);
       setSearchOpen(false);
-      setCartOpen(false);
+      closeCart();
       setMenuOpen(false);
     }
     window.addEventListener("keydown", onKey);
@@ -475,7 +456,7 @@ export function StoreHeader({
   function closeOverlays() {
     setOpenId(null);
     setSearchOpen(false);
-    setCartOpen(false);
+    closeCart();
     setMenuOpen(false);
   }
 
@@ -484,7 +465,7 @@ export function StoreHeader({
   const toggleSearch = () => {
     setSearchOpen((value) => !value);
     setOpenId(null);
-    setCartOpen(false);
+    closeCart();
     setMenuOpen(false);
   };
 
@@ -519,7 +500,7 @@ export function StoreHeader({
         aria-label="Cart"
         aria-expanded={cartOpen}
         onClick={() => {
-          setCartOpen((value) => !value);
+          cartOpen ? closeCart() : openCart();
           setSearchOpen(false);
           setOpenId(null);
           setMenuOpen(false);
@@ -553,7 +534,7 @@ export function StoreHeader({
             onClick={() => {
               setMenuOpen((value) => !value);
               setSearchOpen(false);
-              setCartOpen(false);
+              closeCart();
             }}
             className={`nav-icon inline-flex size-10 items-center justify-center transition-colors duration-300 ${transparent ? "text-white" : "text-ink"}`}
           >
@@ -666,7 +647,6 @@ export function StoreHeader({
             <MegaPanel
               key={openItem.id}
               item={openItem}
-              imageMap={menuImageMaps[openItem.id] ?? {}}
               onNavigate={() => setOpenId(null)}
             />
           </div>
@@ -722,7 +702,7 @@ export function StoreHeader({
         </div>
       ) : null}
 
-      <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
+      <CartDrawer isOpen={cartOpen} onClose={() => closeCart()} />
     </header>
   );
 }

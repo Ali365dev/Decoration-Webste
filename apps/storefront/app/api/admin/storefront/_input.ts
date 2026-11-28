@@ -24,9 +24,12 @@ const homeBody = z.object({
   ),
 });
 
-/** The one section type the owner can add or remove; every other section is fixed. */
+/** Section types the owner can freely add, reorder and remove. */
+export const REPEATABLE_TYPES = new Set(["category_showcase", "announcement"]);
+/** @deprecated use REPEATABLE_TYPES */
 export const REPEATABLE_TYPE = "category_showcase";
 export const MAX_SHOWCASES = 8;
+export const MAX_ANNOUNCEMENTS = 5;
 const NEW_ID = /^new-[\w-]{1,40}$/;
 
 export type HomeUpdate = {
@@ -57,14 +60,16 @@ export function parseHomeUpdate(body: unknown, existing: { id: string; type: str
   for (const section of sections) {
     if (types.has(section.id)) continue;
     if (!NEW_ID.test(section.id)) throw changed();
-    if (section.type !== REPEATABLE_TYPE) throw httpError(400, "sections: only category showcases can be added.");
+    if (!REPEATABLE_TYPES.has(section.type ?? "")) throw httpError(400, "sections: only category showcases and announcement bars can be added.");
   }
   const removedIds = existing.filter((e) => !ids.includes(e.id)).map((e) => e.id);
-  if (removedIds.some((id) => types.get(id) !== REPEATABLE_TYPE)) {
-    throw httpError(400, "sections: only category showcases can be removed. Reload and try again.");
+  if (removedIds.some((id) => !REPEATABLE_TYPES.has(types.get(id) ?? ""))) {
+    throw httpError(400, "sections: built-in sections cannot be removed. Reload and try again.");
   }
-  const showcases = sections.filter((s) => (types.get(s.id) ?? s.type) === REPEATABLE_TYPE).length;
+  const showcases = sections.filter((s) => (types.get(s.id) ?? s.type) === "category_showcase").length;
   if (showcases > MAX_SHOWCASES) throw httpError(400, `sections: the home page can have at most ${MAX_SHOWCASES} category showcases.`);
+  const announcements = sections.filter((s) => (types.get(s.id) ?? s.type) === "announcement").length;
+  if (announcements > MAX_ANNOUNCEMENTS) throw httpError(400, `sections: the home page can have at most ${MAX_ANNOUNCEMENTS} announcement bars.`);
 
   return {
     version,
@@ -73,7 +78,7 @@ export function parseHomeUpdate(body: unknown, existing: { id: string; type: str
     removedIds,
     sections: sections.map((section, i) => {
       const isNew = !types.has(section.id);
-      const type = isNew ? REPEATABLE_TYPE : types.get(section.id)!;
+      const type = isNew ? (section.type ?? REPEATABLE_TYPE) : types.get(section.id)!;
       const { hidden: _ignored, ...data } = section.data;
       // A stored section this code doesn't know is kept as it is rather than blocking the save.
       if (!(SECTION_TYPES as readonly string[]).includes(type)) return { id: section.id, type, hidden: section.hidden, isNew, data };

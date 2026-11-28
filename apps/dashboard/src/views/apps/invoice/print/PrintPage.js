@@ -51,7 +51,7 @@ const InvoicePrint = ({ id }) => {
   }, [])
   useEffect(() => {
     axios
-      .get('/apps/invoice/single-invoice', { params: { id } })
+      .get(`/api/admin/orders/${id}`)
       .then(res => {
         setData(res.data)
         setError(false)
@@ -62,7 +62,26 @@ const InvoicePrint = ({ id }) => {
       })
   }, [id])
   if (data) {
-    const { invoice, paymentDetails } = data
+    const order = data.order
+    // map to shape expected by remaining JSX
+    const invoice = {
+      id: order?.orderNumber,
+      issuedDate: order?.createdAt ? new Date(order.createdAt).toLocaleDateString('en-GB') : '',
+      dueDate: '',
+      name: order?.customerName ?? order?.customer?.name ?? 'Guest',
+      company: '',
+      address: order?.shippingAddress ? `${order.shippingAddress.address}, ${order.shippingAddress.city}` : '',
+      contact: order?.customerPhone ?? order?.contactPhone ?? '',
+      companyEmail: order?.customerEmail ?? order?.email ?? '',
+    }
+    const paymentDetails = {
+      totalDue: order?.total ?? 0,
+      paymentMethod: order?.paymentMethod ?? 'cod',
+      items: order?.items ?? [],
+      subtotal: order?.subtotal ?? 0,
+      shipping: order?.shipping ?? 0,
+      discount: order?.discount ?? 0,
+    }
 
     return (
       <Box sx={{ p: 12, pb: 6 }}>
@@ -211,23 +230,11 @@ const InvoicePrint = ({ id }) => {
               <TableBody>
                 <TableRow>
                   <MUITableCell>Total Due:</MUITableCell>
-                  <MUITableCell>{paymentDetails.totalDue}</MUITableCell>
+                  <MUITableCell>Rs. {Number(paymentDetails.totalDue).toLocaleString('en-PK')}</MUITableCell>
                 </TableRow>
                 <TableRow>
-                  <MUITableCell>Bank name:</MUITableCell>
-                  <MUITableCell>{paymentDetails.bankName}</MUITableCell>
-                </TableRow>
-                <TableRow>
-                  <MUITableCell>Country:</MUITableCell>
-                  <MUITableCell>{paymentDetails.country}</MUITableCell>
-                </TableRow>
-                <TableRow>
-                  <MUITableCell>IBAN:</MUITableCell>
-                  <MUITableCell>{paymentDetails.iban}</MUITableCell>
-                </TableRow>
-                <TableRow>
-                  <MUITableCell>SWIFT code:</MUITableCell>
-                  <MUITableCell>{paymentDetails.swiftCode}</MUITableCell>
+                  <MUITableCell>Payment:</MUITableCell>
+                  <MUITableCell sx={{ textTransform: 'capitalize' }}>{paymentDetails.paymentMethod}</MUITableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -240,89 +247,53 @@ const InvoicePrint = ({ id }) => {
           <TableHead>
             <TableRow>
               <TableCell>Item</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell>hours</TableCell>
-              <TableCell>qty</TableCell>
-              <TableCell>Total</TableCell>
+              <TableCell>Unit Price</TableCell>
+              <TableCell>Qty</TableCell>
+              <TableCell align='right'>Total</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            <TableRow>
-              <TableCell>Premium Branding Package</TableCell>
-              <TableCell>Branding & Promotion</TableCell>
-              <TableCell>48</TableCell>
-              <TableCell>1</TableCell>
-              <TableCell>$32</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Social Media</TableCell>
-              <TableCell>Social media templates</TableCell>
-              <TableCell>42</TableCell>
-              <TableCell>1</TableCell>
-              <TableCell>$28</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Web Design</TableCell>
-              <TableCell>Web designing package</TableCell>
-              <TableCell>46</TableCell>
-              <TableCell>1</TableCell>
-              <TableCell>$24</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>SEO</TableCell>
-              <TableCell>Search engine optimization</TableCell>
-              <TableCell>40</TableCell>
-              <TableCell>1</TableCell>
-              <TableCell>$22</TableCell>
-            </TableRow>
+            {(paymentDetails.items ?? []).map((item, i) => (
+              <TableRow key={i}>
+                <TableCell>{item.name}</TableCell>
+                <TableCell>Rs. {Number(item.price).toLocaleString('en-PK')}</TableCell>
+                <TableCell>{item.qty}</TableCell>
+                <TableCell align='right'>Rs. {(item.price * item.qty).toLocaleString('en-PK')}</TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
 
         <Grid container>
           <Grid item xs={8} sm={7} lg={9}>
             <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-              <Typography variant='body2' sx={{ mr: 2, fontWeight: 600 }}>
-                Salesperson:
-              </Typography>
-              <Typography variant='body2'>Tommy Shelby</Typography>
+              <Typography variant='body2' sx={{ mr: 2, fontWeight: 600 }}>Payment method:</Typography>
+              <Typography variant='body2' sx={{ textTransform: 'capitalize' }}>{paymentDetails.paymentMethod}</Typography>
             </Box>
-
-            <Typography variant='body2'>Thanks for your business</Typography>
+            <Typography variant='body2'>Thank you for shopping with us!</Typography>
           </Grid>
           <Grid item xs={4} sm={5} lg={3}>
             <CalcWrapper>
               <Typography variant='body2'>Subtotal:</Typography>
-              <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                $1800
-              </Typography>
+              <Typography variant='body2' sx={{ fontWeight: 600 }}>Rs. {Number(paymentDetails.subtotal).toLocaleString('en-PK')}</Typography>
             </CalcWrapper>
+            {paymentDetails.discount > 0 && (
+              <CalcWrapper>
+                <Typography variant='body2'>Discount:</Typography>
+                <Typography variant='body2' sx={{ fontWeight: 600, color: 'success.main' }}>−Rs. {Number(paymentDetails.discount).toLocaleString('en-PK')}</Typography>
+              </CalcWrapper>
+            )}
             <CalcWrapper>
-              <Typography variant='body2'>Discount:</Typography>
-              <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                $28
-              </Typography>
-            </CalcWrapper>
-            <CalcWrapper>
-              <Typography variant='body2'>Tax:</Typography>
-              <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                21%
-              </Typography>
+              <Typography variant='body2'>Shipping:</Typography>
+              <Typography variant='body2' sx={{ fontWeight: 600 }}>Rs. {Number(paymentDetails.shipping).toLocaleString('en-PK')}</Typography>
             </CalcWrapper>
             <Divider />
             <CalcWrapper>
               <Typography variant='body2'>Total:</Typography>
-              <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                $1690
-              </Typography>
+              <Typography variant='body2' sx={{ fontWeight: 700 }}>Rs. {Number(paymentDetails.totalDue).toLocaleString('en-PK')}</Typography>
             </CalcWrapper>
           </Grid>
         </Grid>
-
-        <Divider sx={{ my: `${theme.spacing(6)} !important` }} />
-        <Typography variant='body2'>
-          <strong>Note:</strong> It was a pleasure working with you and your team. We hope you will keep us in mind for
-          future freelance projects. Thank You!
-        </Typography>
       </Box>
     )
   } else if (error) {
@@ -331,8 +302,8 @@ const InvoicePrint = ({ id }) => {
         <Grid container spacing={6}>
           <Grid item xs={12}>
             <Alert severity='error'>
-              Invoice with the id: {id} does not exist. Please check the list of invoices:{' '}
-              <Link href='/sales/orders'>Invoice List</Link>
+              Order {id} not found.{' '}
+              <Link href='/sales/orders'>Back to orders</Link>
             </Alert>
           </Grid>
         </Grid>

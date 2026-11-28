@@ -11,9 +11,13 @@ import Collapse from '@mui/material/Collapse'
 import TextField from '@mui/material/TextField'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
+import Autocomplete from '@mui/material/Autocomplete'
+import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 
 // ** Third Party Imports
 import toast from 'react-hot-toast'
+import axios from 'axios'
 
 // ** Icon Imports
 import Icon from 'src/@core/components/icon'
@@ -32,14 +36,260 @@ import {
   useUnsavedChanges
 } from './common'
 
+/** Loads collections once; memoised across the whole menu session. */
+let _collectionsCache = null
+async function loadCollections() {
+  if (_collectionsCache) return _collectionsCache
+  const res = await axios.get('/api/admin/collections/')
+  _collectionsCache = (res.data.data ?? []).filter(c => c.status === 'published')
+  return _collectionsCache
+}
+
+async function loadProductsForCollection(collectionId) {
+  const res = await axios.get(`/api/admin/products/?collectionId=${collectionId}`)
+  return res.data.data ?? []
+}
+
+const COLLECTION_SLUG_RE = /^\/collections\/([^/?#]+)/
+
+/** Extract collection slug from a href like /collections/new-in → 'new-in' */
+function hrefToCollectionSlug(href) {
+  const m = (href || '').match(COLLECTION_SLUG_RE)
+  return m ? m[1] : null
+}
+
+function ProductOption({ props, product }) {
+  return (
+    <Box component='li' {...props} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+      {product.primaryImageUrl && (
+        <Box
+          component='img'
+          src={product.primaryImageUrl}
+          alt={product.name}
+          sx={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 0.5, flexShrink: 0 }}
+        />
+      )}
+      <Typography variant='body2' noWrap>{product.name}</Typography>
+    </Box>
+  )
+}
+
+/** Single product slot for the mega-menu image picker */
+function ImageSlot({ label, imageUrl, imageHref, autoProducts, autoSlug, slotIndex, onSet, onRemove }) {
+  const [picking, setPicking] = useState(false)
+  const [collections, setCollections] = useState([])
+  const [products, setProducts] = useState([])
+  const [loadingCollections, setLoadingCollections] = useState(false)
+  const [loadingProducts, setLoadingProducts] = useState(false)
+  const [selectedCollection, setSelectedCollection] = useState(null)
+  const [selectedProduct, setSelectedProduct] = useState(null)
+
+  const isCustom = Boolean(imageUrl)
+  const autoProduct = autoProducts[slotIndex] ?? null
+
+  useEffect(() => {
+    if (!picking) return
+    setLoadingCollections(true)
+    loadCollections()
+      .then(cols => {
+        setCollections(cols)
+        if (autoSlug) {
+          const col = cols.find(c => c.slug === autoSlug)
+          if (col) {
+            setSelectedCollection(col)
+            setLoadingProducts(true)
+            loadProductsForCollection(col.id).then(setProducts).finally(() => setLoadingProducts(false))
+          }
+        }
+      })
+      .finally(() => setLoadingCollections(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picking])
+
+  const handleCollectionChange = async (_, col) => {
+    setSelectedCollection(col)
+    setSelectedProduct(null)
+    if (!col) { setProducts([]); return }
+    setLoadingProducts(true)
+    try { setProducts(await loadProductsForCollection(col.id)) }
+    finally { setLoadingProducts(false) }
+  }
+
+  const handleSave = () => {
+    if (!selectedProduct) return
+    onSet({
+      url: selectedProduct.primaryImageUrl ?? null,
+      href: selectedCollection ? `/collections/${selectedCollection.slug}/products/${selectedProduct.slug}` : null
+    })
+    setPicking(false)
+    setSelectedProduct(null)
+  }
+
+  const handleCancel = () => { setPicking(false); setSelectedProduct(null); setSelectedCollection(null) }
+
+  const displayUrl = isCustom ? imageUrl : autoProduct?.primaryImageUrl
+  const displayHref = isCustom ? imageHref : (autoProduct ? `/collections/${autoSlug}/products/${autoProduct.slug}` : null)
+
+  return (
+    <Box sx={{ border: theme => `1px solid ${theme.palette.divider}`, borderRadius: 1, p: 2 }}>
+      <Typography variant='caption' sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        {label} {isCustom ? '(custom)' : '(auto)'}
+      </Typography>
+
+      {!picking ? (
+        <Box>
+          {displayUrl ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
+              <Box
+                component='img'
+                src={displayUrl}
+                alt={label}
+                sx={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 1, border: theme => `1px solid ${theme.palette.divider}`, flexShrink: 0 }}
+              />
+              <Typography variant='caption' sx={{ color: 'text.secondary', wordBreak: 'break-all' }}>{displayHref}</Typography>
+            </Box>
+          ) : (
+            <Typography variant='caption' sx={{ color: 'text.disabled', display: 'block', mb: 1.5 }}>
+              {autoSlug ? 'No products found in collection' : 'No image — link to a collection to auto-select'}
+            </Typography>
+          )}
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button size='small' startIcon={<Icon icon='mdi:pencil-outline' fontSize='1rem' />} onClick={() => setPicking(true)}>
+              {isCustom ? 'Change' : 'Override'}
+            </Button>
+            {isCustom && (
+              <Button size='small' color='error' startIcon={<Icon icon='mdi:close' fontSize='1rem' />} onClick={onRemove}>
+                Remove
+              </Button>
+            )}
+          </Box>
+        </Box>
+      ) : (
+        <Box>
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid item xs={12} sm={6}>
+              <Autocomplete
+                size='small'
+                options={collections}
+                loading={loadingCollections}
+                getOptionLabel={c => c.name}
+                value={selectedCollection}
+                onChange={handleCollectionChange}
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    label='Collection'
+                    InputProps={{ ...params.InputProps, endAdornment: <>{loadingCollections ? <CircularProgress size={14} /> : null}{params.InputProps.endAdornment}</> }}
+                  />
+                )}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <Autocomplete
+                size='small'
+                options={products}
+                loading={loadingProducts}
+                disabled={!selectedCollection}
+                getOptionLabel={p => p.name}
+                value={selectedProduct}
+                onChange={(_, p) => setSelectedProduct(p)}
+                renderOption={(props, p) => <ProductOption key={p.id} props={props} product={p} />}
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    label='Product'
+                    InputProps={{ ...params.InputProps, endAdornment: <>{loadingProducts ? <CircularProgress size={14} /> : null}{params.InputProps.endAdornment}</> }}
+                  />
+                )}
+              />
+            </Grid>
+          </Grid>
+          {selectedProduct?.primaryImageUrl && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+              <Box component='img' src={selectedProduct.primaryImageUrl} alt={selectedProduct.name}
+                sx={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 1, border: theme => `1px solid ${theme.palette.divider}` }} />
+              <Typography variant='body2' noWrap>{selectedProduct.name}</Typography>
+            </Box>
+          )}
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button size='small' variant='contained' disabled={!selectedProduct} onClick={handleSave}>Save</Button>
+            <Button size='small' onClick={handleCancel}>Cancel</Button>
+          </Box>
+        </Box>
+      )}
+    </Box>
+  )
+}
+
+function NavImagePicker({ item, onChange }) {
+  const autoSlug = hrefToCollectionSlug(item.href)
+  const [autoProducts, setAutoProducts] = useState([])
+  const [loadingAuto, setLoadingAuto] = useState(false)
+
+  useEffect(() => {
+    if (!autoSlug) return
+    setLoadingAuto(true)
+    loadCollections()
+      .then(cols => {
+        const col = cols.find(c => c.slug === autoSlug)
+        return col ? loadProductsForCollection(col.id) : []
+      })
+      .then(prods => setAutoProducts(prods.slice(0, 2)))
+      .finally(() => setLoadingAuto(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSlug])
+
+  return (
+    <Box>
+      <Divider sx={{ my: 3 }} />
+      <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary', mb: 0.5 }}>
+        Mega-menu image cards
+      </Typography>
+      <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 2 }}>
+        Each image card shows when this item is hovered. Auto-selected from the linked collection — override per slot.
+      </Typography>
+      {loadingAuto ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CircularProgress size={14} /><Typography variant='caption' color='text.secondary'>Loading…</Typography></Box>
+      ) : (
+        <Grid container spacing={2}>
+          <Grid item xs={12} sm={6}>
+            <ImageSlot
+              label='Image 1'
+              imageUrl={item.imageUrl ?? null}
+              imageHref={item.imageHref ?? null}
+              autoProducts={autoProducts}
+              autoSlug={autoSlug}
+              slotIndex={0}
+              onSet={({ url, href }) => onChange({ ...item, imageUrl: url, imageHref: href })}
+              onRemove={() => onChange({ ...item, imageUrl: null, imageHref: null })}
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <ImageSlot
+              label='Image 2'
+              imageUrl={item.imageUrl2 ?? null}
+              imageHref={item.imageHref2 ?? null}
+              autoProducts={autoProducts}
+              autoSlug={autoSlug}
+              slotIndex={1}
+              onSet={({ url, href }) => onChange({ ...item, imageUrl2: url, imageHref2: href })}
+              onRemove={() => onChange({ ...item, imageUrl2: null, imageHref2: null })}
+            />
+          </Grid>
+        </Grid>
+      )}
+    </Box>
+  )
+}
+
 const LEVEL_NAMES = ['Menu item', 'Column', 'Link']
 const ADD_NAMES = ['Add menu item', 'Add column', 'Add link']
 
 export const toPlainItems = items =>
-  (items || []).map(i => ({ label: i.label, href: i.href, children: toPlainItems(i.children) }))
+  (items || []).map(i => ({ label: i.label, href: i.href, imageUrl: i.imageUrl ?? null, imageHref: i.imageHref ?? null, imageUrl2: i.imageUrl2 ?? null, imageHref2: i.imageHref2 ?? null, children: toPlainItems(i.children) }))
 
 const trimItems = items =>
-  items.map(i => ({ label: i.label.trim(), href: i.href.trim(), children: trimItems(i.children) }))
+  items.map(i => ({ label: i.label.trim(), href: i.href.trim(), imageUrl: i.imageUrl ?? null, imageHref: i.imageHref ?? null, imageUrl2: i.imageUrl2 ?? null, imageHref2: i.imageHref2 ?? null, children: trimItems(i.children) }))
 
 const countLinks = items => items.reduce((n, i) => n + 1 + countLinks(i.children), 0)
 
@@ -113,6 +363,9 @@ const ItemRow = ({ item, index, siblings, onChange, depth, maxDepth, path }) => 
           </IconButton>
         </Grid>
       </Grid>
+      {depth < 2 && (
+        <NavImagePicker item={item} onChange={next => replace(next)} />
+      )}
       {depth + 1 < maxDepth ? (
         <Box sx={{ pl: 4, ml: 1, borderLeft: theme => `2px solid ${theme.palette.divider}` }}>
           <MenuItems

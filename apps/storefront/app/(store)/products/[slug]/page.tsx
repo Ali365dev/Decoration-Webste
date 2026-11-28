@@ -1,6 +1,6 @@
 import { ProductExperience } from "@/components/product/product-experience";
 import { buildPageMetadata, breadcrumbJsonLd, productJsonLd } from "@/lib/seo/metadata";
-import { getCollectionProducts, getProductBySlug } from "@dec-walls/domain/catalog";
+import { getCollectionProducts, getProductBySlug, getProductReviews } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import productStyles from "@/components/product/product-detail.module.css";
@@ -18,7 +18,10 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const recommendedProducts = await getCollectionProducts("new-in");
+  const [recommendedProducts, reviews] = await Promise.all([
+    getCollectionProducts("new-in"),
+    getProductReviews(product.id),
+  ]);
 
   const productSchema = productJsonLd({ name: product.name, description: product.description, slug: product.slug, price: product.price, imageUrl: product.primaryImageUrl });
   const breadcrumbSchema = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: product.name, path: `/products/${product.slug}` }]);
@@ -31,6 +34,7 @@ export default async function ProductPage({ params }: Props) {
         product={product}
         collectionSlug={product.slug === "capp-169-qf-rp" ? "bedding" : "new-in"}
         recommendedProducts={recommendedProducts}
+        reviews={reviews}
       />
     </main>
   );

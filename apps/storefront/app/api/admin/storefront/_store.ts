@@ -92,14 +92,14 @@ export async function saveHome(db: Database, update: HomeUpdate): Promise<AdminH
 export type AdminMenu = { name: string; items: NavItemInput[] };
 
 const plain = (items: NavItemDto[] | NavItemInput[]): NavItemInput[] =>
-  items.map((i) => ({ label: i.label, href: i.href, children: plain(i.children ?? []) }));
+  items.map((i) => ({ label: i.label, href: i.href, imageUrl: i.imageUrl ?? null, imageHref: i.imageHref ?? null, imageUrl2: i.imageUrl2 ?? null, imageHref2: i.imageHref2 ?? null, children: plain(i.children ?? []) }));
 
 export async function readMenuAdmin(q: Q, key: MenuKey, lock = false): Promise<AdminMenu> {
   const base = q.select({ id: navigationMenus.id, name: navigationMenus.name }).from(navigationMenus).where(eq(navigationMenus.key, key));
   const [menu] = lock ? await base.for("update") : await base;
   if (!menu) return { name: defaultMenus[key].name, items: plain(defaultMenus[key].items) };
   const rows = await q
-    .select({ id: navigationItems.id, parentId: navigationItems.parentId, label: navigationItems.label, href: navigationItems.href, sortOrder: navigationItems.sortOrder })
+    .select({ id: navigationItems.id, parentId: navigationItems.parentId, label: navigationItems.label, href: navigationItems.href, sortOrder: navigationItems.sortOrder, imageUrl: navigationItems.imageUrl, imageHref: navigationItems.imageHref, imageUrl2: navigationItems.imageUrl2, imageHref2: navigationItems.imageHref2 })
     .from(navigationItems)
     .where(eq(navigationItems.menuId, menu.id));
   return { name: menu.name, items: plain(rowsToNavTree(rows)) };
@@ -117,7 +117,7 @@ export async function saveMenu(db: Database, key: MenuKey, update: AdminMenu & {
       .returning({ id: navigationMenus.id });
     await tx.delete(navigationItems).where(eq(navigationItems.menuId, menu!.id));
     const rows = navTreeToRows(menu!.id, update.items.map(function toDto(i): NavItemDto {
-      return { id: "", label: i.label, href: i.href, children: i.children.map(toDto) };
+      return { id: "", label: i.label, href: i.href, imageUrl: i.imageUrl ?? null, imageHref: i.imageHref ?? null, imageUrl2: i.imageUrl2 ?? null, imageHref2: i.imageHref2 ?? null, children: i.children.map(toDto) };
     }), randomUUID);
     if (rows.length) await tx.insert(navigationItems).values(rows);
     return readMenuAdmin(tx, key);

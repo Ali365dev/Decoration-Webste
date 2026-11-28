@@ -22,6 +22,9 @@ import CardContent from '@mui/material/CardContent'
 
 // ** Third Party Imports
 import toast from 'react-hot-toast'
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 
 // ** Icon Imports
 import Icon from 'src/@core/components/icon'
@@ -32,7 +35,7 @@ import { ConflictError, getHomeContent, saveHomeContent } from 'src/services/sto
 import { SaveBar, ScreenLoading, clean, humanizeError, moveItem, showSaveResult, useUnsavedChanges } from './common'
 import { SECTIONS } from './SectionForms'
 import { moveProps } from './a11y'
-import { MAX_SHOWCASES, SHOWCASE_TYPE, addShowcase, removeSection, safely, updateSectionById } from './state'
+import { ANNOUNCEMENT_TYPE, MAX_ANNOUNCEMENTS, MAX_SHOWCASES, SHOWCASE_TYPE, addAnnouncement, addShowcase, removeSection, safely, updateSectionById } from './state'
 import { announce } from './a11y'
 
 const toWorking = data => ({
@@ -57,6 +60,165 @@ const parseSectionError = message => {
   const match = /^sections\.(\d+) \([a-z_]+\) (.*)$/.exec(message || '')
 
   return match ? { index: Number(match[1]), detail: match[2] } : null
+}
+
+const SortableSectionCard = ({ section, index, count, expanded, setExpanded, updateSection, moveSection, setRemoving, working }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id })
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }
+
+  const meta = SECTIONS[section.type]
+  const name = sectionName(section)
+  const open = expanded === section.id
+  const panelId = `section-panel-${section.id}`
+
+  return (
+    <Card component='li' ref={setNodeRef} style={style}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 4, py: 2.5 }}>
+        <Box
+          {...attributes}
+          {...listeners}
+          sx={{
+            cursor: isDragging ? 'grabbing' : 'grab',
+            color: 'text.disabled',
+            display: 'flex',
+            alignItems: 'center',
+            touchAction: 'none',
+            '&:hover': { color: 'text.secondary' }
+          }}
+          aria-label={`Drag to reorder ${name}`}
+        >
+          <Icon icon='mdi:drag-vertical' fontSize='1.25rem' />
+        </Box>
+        <Typography
+          variant='body2'
+          sx={{ width: 20, textAlign: 'right', color: 'text.disabled', fontVariantNumeric: 'tabular-nums' }}
+        >
+          {index + 1}
+        </Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            placeItems: 'center',
+            width: 36,
+            height: 36,
+            borderRadius: 1,
+            bgcolor: 'action.hover',
+            color: 'text.secondary',
+            flex: '0 0 auto'
+          }}
+        >
+          <Icon icon={meta?.icon || 'mdi:shape-outline'} fontSize='1.25rem' />
+        </Box>
+        <Box
+          component='button'
+          type='button'
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={() => setExpanded(open ? null : section.id)}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            textAlign: 'left',
+            border: 0,
+            background: 'none',
+            p: 0,
+            cursor: 'pointer',
+            font: 'inherit',
+            color: 'inherit',
+            '&:focus-visible': {
+              outline: theme => `2px solid ${theme.palette.primary.main}`,
+              outlineOffset: 4,
+              borderRadius: 1
+            }
+          }}
+        >
+          <Typography sx={{ fontWeight: 500, color: 'text.primary' }}>{name}</Typography>
+          <Typography variant='body2' noWrap sx={{ color: 'text.secondary' }}>
+            {section.hidden
+              ? 'Hidden from the shop'
+              : section.isNew
+              ? 'New. Fill in the details, then save'
+              : safely(() => meta?.summary(section.data), '')}
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Switch
+            checked={!section.hidden}
+            onChange={e => updateSection(section.id, { hidden: !e.target.checked })}
+            inputProps={{ 'aria-label': `Show ${name} on the shop` }}
+          />
+          <IconButton
+            size='small'
+            {...moveProps({
+              group: 'sections',
+              index,
+              count,
+              name,
+              direction: 'up',
+              onMove: moveSection
+            })}
+          >
+            <Icon icon='mdi:arrow-up' fontSize='1.125rem' />
+          </IconButton>
+          <IconButton
+            size='small'
+            {...moveProps({
+              group: 'sections',
+              index,
+              count,
+              name,
+              direction: 'down',
+              onMove: moveSection
+            })}
+          >
+            <Icon icon='mdi:arrow-down' fontSize='1.125rem' />
+          </IconButton>
+          <IconButton
+            size='small'
+            aria-label={open ? `Close ${name}` : `Edit ${name}`}
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={() => setExpanded(open ? null : section.id)}
+          >
+            <Icon icon={open ? 'mdi:chevron-up' : 'mdi:chevron-down'} fontSize='1.25rem' />
+          </IconButton>
+        </Box>
+      </Box>
+      <Collapse in={open} unmountOnExit>
+        <CardContent id={panelId} sx={{ borderTop: theme => `1px solid ${theme.palette.divider}`, pt: 5 }}>
+          {meta ? (
+            <meta.Form data={section.data} onChange={update => updateSection(section.id, { data: update })} />
+          ) : (
+            <Typography variant='body2'>This section can't be edited here.</Typography>
+          )}
+          {section.type === SHOWCASE_TYPE ? (
+            <Box sx={{ mt: 5, pt: 4, borderTop: theme => `1px solid ${theme.palette.divider}` }}>
+              <Button
+                color='error'
+                size='small'
+                startIcon={<Icon icon='mdi:delete-outline' fontSize='1.125rem' />}
+                onClick={() => setRemoving(section)}
+              >
+                Remove this showcase
+              </Button>
+            </Box>
+          ) : null}
+          {section.type === ANNOUNCEMENT_TYPE && (section.isNew || working.sections.filter(s => s.type === ANNOUNCEMENT_TYPE).length > 1) ? (
+            <Box sx={{ mt: 5, pt: 4, borderTop: theme => `1px solid ${theme.palette.divider}` }}>
+              <Button
+                color='error'
+                size='small'
+                startIcon={<Icon icon='mdi:delete-outline' fontSize='1.125rem' />}
+                onClick={() => setRemoving(section)}
+              >
+                Remove this announcement bar
+              </Button>
+            </Box>
+          ) : null}
+        </CardContent>
+      </Collapse>
+    </Card>
+  )
 }
 
 const HomeSections = () => {
@@ -97,9 +259,23 @@ const HomeSections = () => {
   )
   useUnsavedChanges(dirty)
 
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
+
   const updateSection = (id, patch) => setWorking(w => updateSectionById(w, id, patch))
 
   const moveSection = (from, to) => setWorking(w => ({ ...w, sections: moveItem(w.sections, from, to) }))
+
+  const onDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return
+    setWorking(w => {
+      const from = w.sections.findIndex(s => s.id === active.id)
+      const to = w.sections.findIndex(s => s.id === over.id)
+      if (from === -1 || to === -1) return w
+      const name = sectionName(w.sections[from])
+      announce(`${name} moved to position ${to + 1}.`)
+      return { ...w, sections: arrayMove(w.sections, from, to) }
+    })
+  }
 
   const onSave = async () => {
     setSaving(true)
@@ -166,142 +342,53 @@ const HomeSections = () => {
         </Alert>
       ) : null}
 
-      <Box
-        component='ol'
-        sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 3 }}
-        aria-label='Home page sections, in display order'
-      >
-        {working.sections.map((section, index) => {
-          const meta = SECTIONS[section.type]
-          const name = sectionName(section)
-          const open = expanded === section.id
-          const panelId = `section-panel-${section.id}`
-
-          return (
-            <Card component='li' key={section.id}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 4, py: 2.5 }}>
-                <Typography
-                  variant='body2'
-                  sx={{ width: 20, textAlign: 'right', color: 'text.disabled', fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {index + 1}
-                </Typography>
-                <Box
-                  sx={{
-                    display: 'grid',
-                    placeItems: 'center',
-                    width: 36,
-                    height: 36,
-                    borderRadius: 1,
-                    bgcolor: 'action.hover',
-                    color: 'text.secondary',
-                    flex: '0 0 auto'
-                  }}
-                >
-                  <Icon icon={meta?.icon || 'mdi:shape-outline'} fontSize='1.25rem' />
-                </Box>
-                <Box
-                  component='button'
-                  type='button'
-                  aria-expanded={open}
-                  aria-controls={open ? panelId : undefined}
-                  onClick={() => setExpanded(open ? null : section.id)}
-                  sx={{
-                    flex: 1,
-                    minWidth: 0,
-                    textAlign: 'left',
-                    border: 0,
-                    background: 'none',
-                    p: 0,
-                    cursor: 'pointer',
-                    font: 'inherit',
-                    color: 'inherit',
-                    '&:focus-visible': {
-                      outline: theme => `2px solid ${theme.palette.primary.main}`,
-                      outlineOffset: 4,
-                      borderRadius: 1
-                    }
-                  }}
-                >
-                  <Typography sx={{ fontWeight: 500, color: 'text.primary' }}>{name}</Typography>
-                  <Typography variant='body2' noWrap sx={{ color: 'text.secondary' }}>
-                    {section.hidden
-                      ? 'Hidden from the shop'
-                      : section.isNew
-                      ? 'New. Fill in the details, then save'
-                      : safely(() => meta?.summary(section.data), '')}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Switch
-                    checked={!section.hidden}
-                    onChange={e => updateSection(section.id, { hidden: !e.target.checked })}
-                    inputProps={{ 'aria-label': `Show ${name} on the shop` }}
-                  />
-                  <IconButton
-                    size='small'
-                    {...moveProps({
-                      group: 'sections',
-                      index,
-                      count: working.sections.length,
-                      name,
-                      direction: 'up',
-                      onMove: moveSection
-                    })}
-                  >
-                    <Icon icon='mdi:arrow-up' fontSize='1.125rem' />
-                  </IconButton>
-                  <IconButton
-                    size='small'
-                    {...moveProps({
-                      group: 'sections',
-                      index,
-                      count: working.sections.length,
-                      name,
-                      direction: 'down',
-                      onMove: moveSection
-                    })}
-                  >
-                    <Icon icon='mdi:arrow-down' fontSize='1.125rem' />
-                  </IconButton>
-                  <IconButton
-                    size='small'
-                    aria-label={open ? `Close ${name}` : `Edit ${name}`}
-                    aria-expanded={open}
-                    aria-controls={open ? panelId : undefined}
-                    onClick={() => setExpanded(open ? null : section.id)}
-                  >
-                    <Icon icon={open ? 'mdi:chevron-up' : 'mdi:chevron-down'} fontSize='1.25rem' />
-                  </IconButton>
-                </Box>
-              </Box>
-              <Collapse in={open} unmountOnExit>
-                <CardContent id={panelId} sx={{ borderTop: theme => `1px solid ${theme.palette.divider}`, pt: 5 }}>
-                  {meta ? (
-                    <meta.Form data={section.data} onChange={update => updateSection(section.id, { data: update })} />
-                  ) : (
-                    <Typography variant='body2'>This section can't be edited here.</Typography>
-                  )}
-                  {section.type === SHOWCASE_TYPE ? (
-                    <Box sx={{ mt: 5, pt: 4, borderTop: theme => `1px solid ${theme.palette.divider}` }}>
-                      <Button
-                        color='error'
-                        size='small'
-                        startIcon={<Icon icon='mdi:delete-outline' fontSize='1.125rem' />}
-                        onClick={() => setRemoving(section)}
-                      >
-                        Remove this showcase
-                      </Button>
-                    </Box>
-                  ) : null}
-                </CardContent>
-              </Collapse>
-            </Card>
-          )
-        })}
-      </Box>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={working.sections.map(s => s.id)} strategy={verticalListSortingStrategy}>
+          <Box
+            component='ol'
+            sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 3 }}
+            aria-label='Home page sections, in display order'
+          >
+            {working.sections.map((section, index) => (
+              <SortableSectionCard
+                key={section.id}
+                section={section}
+                index={index}
+                count={working.sections.length}
+                expanded={expanded}
+                setExpanded={setExpanded}
+                updateSection={updateSection}
+                moveSection={moveSection}
+                setRemoving={setRemoving}
+                working={working}
+              />
+            ))}
+          </Box>
+        </SortableContext>
+      </DndContext>
 
       <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+        <Button
+          variant='outlined'
+          startIcon={<Icon icon='mdi:bullhorn-outline' fontSize='1.125rem' />}
+          disabled={working.sections.filter(s => s.type === ANNOUNCEMENT_TYPE).length >= MAX_ANNOUNCEMENTS}
+          onClick={() => {
+            const id = `new-${Date.now()}`
+            setWorking(w => addAnnouncement(w, id))
+            setExpanded(id)
+            announce('New announcement bar added. Fill in the messages, then save.')
+          }}
+        >
+          Add announcement bar
+        </Button>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+          {working.sections.filter(s => s.type === ANNOUNCEMENT_TYPE).length >= MAX_ANNOUNCEMENTS
+            ? `You can have up to ${MAX_ANNOUNCEMENTS} announcement bars`
+            : `Scrolling text above products. Up to ${MAX_ANNOUNCEMENTS}.`}
+        </Typography>
+      </Box>
+
+      <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
         <Button
           variant='outlined'
           startIcon={<Icon icon='mdi:plus' fontSize='1.125rem' />}

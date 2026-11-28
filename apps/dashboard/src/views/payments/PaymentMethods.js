@@ -1,15 +1,20 @@
 // ** React Imports
-import { useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 
 // ** MUI Imports
 import Grid from '@mui/material/Grid'
 import Card from '@mui/material/Card'
 import Switch from '@mui/material/Switch'
 import CardHeader from '@mui/material/CardHeader'
-import Typography from '@mui/material/Typography'
 import CardContent from '@mui/material/CardContent'
+import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import TextField from '@mui/material/TextField'
+import Button from '@mui/material/Button'
+import Collapse from '@mui/material/Collapse'
+import Divider from '@mui/material/Divider'
+import CircularProgress from '@mui/material/CircularProgress'
 
 // ** Third Party Imports
 import toast from 'react-hot-toast'
@@ -20,59 +25,172 @@ import Icon from 'src/@core/components/icon'
 // ** Custom Components Imports
 import CustomAvatar from 'src/@core/components/mui/avatar'
 
-const defaultMethods = [
-  { key: 'COD', title: 'Cash on Delivery', icon: 'mdi:cash', color: 'success' },
-  { key: 'Bank Transfer', title: 'Bank Transfer', icon: 'mdi:bank-outline', color: 'primary' },
-  { key: 'Easypaisa', title: 'Easypaisa', icon: 'mdi:cellphone-nfc', color: 'info' },
-  { key: 'JazzCash', title: 'JazzCash', icon: 'mdi:cellphone-nfc', color: 'warning' },
-  { key: 'SadaPay', title: 'SadaPay', icon: 'mdi:credit-card-outline', color: 'secondary' }
-]
+// ** Axios
+import axios from 'axios'
 
-/**
- * Store Payment Methods config, modeled on the card+toggle shape of
- * views/pages/account-settings/billing/PaymentMethodCard.js, simplified to a
- * list of store-level methods (COD/Bank/Easypaisa/JazzCash/SadaPay) instead of
- * a customer's saved credit cards.
- */
+const METHOD_META = {
+  cod:       { label: 'Cash on Delivery',  icon: 'mdi:cash',               color: 'success', fields: [] },
+  bank:      { label: 'Bank Transfer',     icon: 'mdi:bank-outline',        color: 'primary', fields: ['bankName', 'accountTitle', 'accountNumber', 'iban', 'instructions'] },
+  jazzcash:  { label: 'JazzCash',          icon: 'mdi:cellphone-nfc',       color: 'warning', fields: ['accountTitle', 'mobileNumber', 'instructions'] },
+  easypaisa: { label: 'Easypaisa',         icon: 'mdi:cellphone-nfc',       color: 'info',    fields: ['accountTitle', 'mobileNumber', 'instructions'] },
+}
+
+const FIELD_LABELS = {
+  bankName:      'Bank Name',
+  accountTitle:  'Account Title',
+  accountNumber: 'Account Number',
+  iban:          'IBAN',
+  mobileNumber:  'Mobile Number',
+  instructions:  'Instructions for Customer',
+}
+
+const DEFAULT_CONFIG = {
+  cod:       { enabled: true },
+  bank:      { enabled: true, bankName: '', accountTitle: '', accountNumber: '', iban: '', instructions: '' },
+  jazzcash:  { enabled: true, accountTitle: '', mobileNumber: '', instructions: '' },
+  easypaisa: { enabled: true, accountTitle: '', mobileNumber: '', instructions: '' },
+}
+
 const PaymentMethods = () => {
-  const [enabled, setEnabled] = useState(() => defaultMethods.reduce((acc, m) => ({ ...acc, [m.key]: true }), {}))
+  const [config, setConfig] = useState(DEFAULT_CONFIG)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [expanded, setExpanded] = useState({})
 
-  const handleToggle = key => {
-    setEnabled(prev => {
-      const next = { ...prev, [key]: !prev[key] }
-      toast.success(`${key} ${next[key] ? 'enabled' : 'disabled'}`)
+  useEffect(() => {
+    axios.get('/api/admin/storefront/payments')
+      .then(res => {
+        if (res.data?.data) setConfig(prev => ({ ...prev, ...res.data.data }))
+      })
+      .catch(() => toast.error('Could not load payment settings'))
+      .finally(() => setLoading(false))
+  }, [])
 
-      return next
-    })
+  const toggleExpand = key => setExpanded(prev => ({ ...prev, [key]: !prev[key] }))
+
+  const toggleEnabled = key => {
+    setConfig(prev => ({ ...prev, [key]: { ...prev[key], enabled: !prev[key].enabled } }))
+  }
+
+  const handleField = (method, field, value) => {
+    setConfig(prev => ({ ...prev, [method]: { ...prev[method], [field]: value } }))
+  }
+
+  const handleSave = useCallback(async () => {
+    setSaving(true)
+    try {
+      await axios.put('/api/admin/storefront/payments', config)
+      toast.success('Payment settings saved')
+    } catch {
+      toast.error('Failed to save payment settings')
+    } finally {
+      setSaving(false)
+    }
+  }, [config])
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', p: 10 }}>
+        <CircularProgress />
+      </Box>
+    )
   }
 
   return (
     <Grid container spacing={6}>
       <Grid item xs={12}>
         <Card>
-          <CardHeader title='Accepted Payment Methods' subheader='Toggle which methods customers can use at checkout' />
+          <CardHeader
+            title='Payment Methods'
+            subheader='Enable or disable methods and configure their account details shown to customers at checkout'
+            action={
+              <Button variant='contained' onClick={handleSave} disabled={saving} startIcon={saving ? <CircularProgress size={16} color='inherit' /> : <Icon icon='mdi:content-save-outline' />}>
+                Save
+              </Button>
+            }
+          />
           <CardContent>
             <Grid container spacing={4}>
-              {defaultMethods.map(method => (
-                <Grid item xs={12} sm={6} md={4} key={method.key}>
-                  <Card variant='outlined'>
-                    <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <CustomAvatar skin='light' color={method.color} variant='rounded' sx={{ mr: 3 }}>
-                          <Icon icon={method.icon} />
-                        </CustomAvatar>
-                        <Typography variant='body1' sx={{ fontWeight: 600 }}>
-                          {method.title}
-                        </Typography>
-                      </Box>
-                      <FormControlLabel
-                        label=''
-                        control={<Switch checked={!!enabled[method.key]} onChange={() => handleToggle(method.key)} />}
-                      />
-                    </CardContent>
-                  </Card>
-                </Grid>
-              ))}
+              {Object.entries(METHOD_META).map(([key, meta]) => {
+                const cfg = config[key] ?? {}
+                const isExpanded = !!expanded[key]
+                const hasFields = meta.fields.length > 0
+
+                return (
+                  <Grid item xs={12} key={key}>
+                    <Card variant='outlined'>
+                      {/* Header row: avatar + label + toggle + expand arrow */}
+                      <CardContent sx={{ pb: hasFields ? 1 : undefined }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                            <CustomAvatar skin='light' color={meta.color} variant='rounded'>
+                              <Icon icon={meta.icon} />
+                            </CustomAvatar>
+                            <Typography variant='body1' sx={{ fontWeight: 600 }}>{meta.label}</Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <FormControlLabel
+                              label={cfg.enabled ? 'Enabled' : 'Disabled'}
+                              labelPlacement='start'
+                              sx={{ mr: 0 }}
+                              control={
+                                <Switch
+                                  checked={!!cfg.enabled}
+                                  onChange={() => toggleEnabled(key)}
+                                  sx={{ ml: 1 }}
+                                />
+                              }
+                            />
+                            {hasFields && (
+                              <Button
+                                size='small'
+                                variant='text'
+                                onClick={() => toggleExpand(key)}
+                                endIcon={<Icon icon={isExpanded ? 'mdi:chevron-up' : 'mdi:chevron-down'} />}
+                                sx={{ ml: 1, minWidth: 0 }}
+                              >
+                                Details
+                              </Button>
+                            )}
+                          </Box>
+                        </Box>
+                      </CardContent>
+
+                      {/* Expandable details form */}
+                      {hasFields && (
+                        <Collapse in={isExpanded}>
+                          <Divider />
+                          <CardContent>
+                            <Grid container spacing={4}>
+                              {meta.fields.map(field => (
+                                <Grid item xs={12} sm={field === 'instructions' ? 12 : 6} key={field}>
+                                  <TextField
+                                    fullWidth
+                                    size='small'
+                                    label={FIELD_LABELS[field]}
+                                    value={cfg[field] ?? ''}
+                                    onChange={e => handleField(key, field, e.target.value)}
+                                    multiline={field === 'instructions'}
+                                    minRows={field === 'instructions' ? 2 : undefined}
+                                    placeholder={
+                                      field === 'bankName' ? 'e.g. Meezan Bank' :
+                                      field === 'accountTitle' ? 'e.g. Dec Walls Pvt Ltd' :
+                                      field === 'accountNumber' ? 'e.g. 02601-0101010-7' :
+                                      field === 'iban' ? 'e.g. PK36MEZN0001260101010107' :
+                                      field === 'mobileNumber' ? 'e.g. 0300-1234567' :
+                                      'Instructions shown to customer after selecting this method'
+                                    }
+                                  />
+                                </Grid>
+                              ))}
+                            </Grid>
+                          </CardContent>
+                        </Collapse>
+                      )}
+                    </Card>
+                  </Grid>
+                )
+              })}
             </Grid>
           </CardContent>
         </Card>

@@ -1,6 +1,6 @@
 import { ProductExperience } from "@/components/product/product-experience";
 import { buildPageMetadata, breadcrumbJsonLd, productJsonLd } from "@/lib/seo/metadata";
-import { getCollectionProducts, getProductBySlug } from "@dec-walls/domain/catalog";
+import { getCollectionProducts, getProductBySlug, getProductReviews } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import productStyles from "@/components/product/product-detail.module.css";
@@ -27,7 +27,10 @@ export default async function CollectionProductPage({ params }: Props) {
   const { slug, productSlug } = await params;
   const product = await resolveProduct(productSlug);
   if (!product) notFound();
-  const recommendedProducts = await getCollectionProducts("new-in");
+  const [recommendedProducts, reviews] = await Promise.all([
+    getCollectionProducts("new-in"),
+    getProductReviews(product.id),
+  ]);
 
   const productSchema = productJsonLd({ name: product.name, description: product.description, slug: product.slug, price: product.price, imageUrl: product.primaryImageUrl });
   const breadcrumbSchema = breadcrumbJsonLd([
@@ -40,7 +43,7 @@ export default async function CollectionProductPage({ params }: Props) {
     <main className={`container-page product-page ${productStyles.page}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <ProductExperience product={product} collectionSlug={slug} recommendedProducts={recommendedProducts} />
+      <ProductExperience product={product} collectionSlug={slug} recommendedProducts={recommendedProducts} reviews={reviews} />
     </main>
   );
 }

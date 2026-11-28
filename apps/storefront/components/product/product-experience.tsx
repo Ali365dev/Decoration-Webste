@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReviewDto } from "@dec-walls/domain/catalog";
 import type { ProductDto } from "@dec-walls/types";
 import { ArrowUpRight, Heart, HelpCircle, Layers, Minus, Plus, RefreshCw, Share2, Star, Truck } from "lucide-react";
 import { motion } from "framer-motion";
@@ -47,10 +48,12 @@ export function ProductExperience({
   product,
   collectionSlug = "new-in",
   recommendedProducts = [],
+  reviews = [],
 }: {
   product: ProductDto;
   collectionSlug?: string;
   recommendedProducts?: ProductDto[];
+  reviews?: ReviewDto[];
 }) {
   const photos = [product.primaryImageUrl, product.hoverImageUrl].filter(
     (photo): photo is string => Boolean(photo),
@@ -77,7 +80,7 @@ export function ProductExperience({
     bedInBagBundle.map((item) => item.id),
   );
   const [added, setAdded] = useState(false);
-  const { addItem } = useCart();
+  const { addItem, openCart } = useCart();
   const [zoomed, setZoomed] = useState(false);
   const [activeTab, setActiveTab] = useState<"description" | "reviews" | "shipping" | "returns">("description");
   const [mobilePanel, setMobilePanel] = useState<string | null>("description");
@@ -109,6 +112,7 @@ export function ProductExperience({
       size: selectedSize || undefined,
       imageUrl: galleryPhotos[0],
     });
+    openCart();
     setAdded(true);
     if (addTimer.current) clearTimeout(addTimer.current);
     addTimer.current = setTimeout(() => setAdded(false), 2000);
@@ -272,7 +276,7 @@ export function ProductExperience({
           ))}
         </ul>
         <div key={activeTab} id="product-tab-panel" className={productStyles.infoTabPanel} role="tabpanel" aria-labelledby={`product-tab-${activeTab}`}>
-          <ProductTabContent tab={activeTab} product={product} />
+          <ProductTabContent tab={activeTab} product={product} reviews={reviews} />
         </div>
       </Reveal>
 
@@ -287,7 +291,7 @@ export function ProductExperience({
             <button type="button" aria-expanded={mobilePanel === tab} onClick={() => setMobilePanel((current) => current === tab ? null : tab)}>
               {label}<span aria-hidden="true">{mobilePanel === tab ? "−" : "+"}</span>
             </button>
-            {mobilePanel === tab ? <div className="product-mobile-accordion-content"><ProductTabContent tab={tab} product={product} /></div> : null}
+            {mobilePanel === tab ? <div className="product-mobile-accordion-content"><ProductTabContent tab={tab} product={product} reviews={reviews} /></div> : null}
           </section>
         ))}
       </div>
@@ -348,9 +352,58 @@ function ProductShelf({ title, products }: { title: string; products: ProductDto
   );
 }
 
-function ProductTabContent({ tab, product }: { tab: "description" | "reviews" | "shipping" | "returns"; product: ProductDto }) {
+function StarRating({ rating, max = 5, size = 16 }: { rating: number; max?: number; size?: number }) {
+  return (
+    <div className="product-review-stars" aria-label={`${rating} out of ${max} stars`}>
+      {Array.from({ length: max }).map((_, i) => (
+        <Star
+          key={i}
+          size={size}
+          strokeWidth={1.5}
+          fill={i < rating ? "currentColor" : "none"}
+          style={{ color: i < rating ? "#b8955a" : undefined }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProductTabContent({ tab, product, reviews = [] }: { tab: "description" | "reviews" | "shipping" | "returns"; product: ProductDto; reviews?: ReviewDto[] }) {
   if (tab === "description") return <p>{product.description ?? `${product.name} from our carefully selected home collection. Actual colours may vary slightly due to screen settings.`}</p>;
-  if (tab === "reviews") return <div className="product-review-empty"><div className="product-review-stars" aria-label="No ratings yet">{Array.from({ length: 5 }).map((_, i) => <Star key={i} size={16} strokeWidth={1.5} />)}</div><h2>Customer reviews</h2><p>There are no reviews yet for this product.</p></div>;
+  if (tab === "reviews") {
+    if (!reviews.length) {
+      return (
+        <div className="product-review-empty">
+          <StarRating rating={0} />
+          <h2>Customer reviews</h2>
+          <p>There are no reviews yet for this product.</p>
+        </div>
+      );
+    }
+    const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+    return (
+      <div className="product-reviews-list">
+        <div className="product-reviews-summary">
+          <StarRating rating={Math.round(avg)} size={20} />
+          <span className="product-reviews-avg">{avg.toFixed(1)} out of 5</span>
+          <span className="product-reviews-count">({reviews.length} {reviews.length === 1 ? "review" : "reviews"})</span>
+        </div>
+        {reviews.map((review) => (
+          <div key={review.id} className="product-review-item">
+            <div className="product-review-header">
+              <StarRating rating={review.rating} />
+              <span className="product-review-author">{review.customerName ?? "Verified customer"}</span>
+              <time className="product-review-date" dateTime={review.createdAt}>
+                {new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "long", day: "numeric" })}
+              </time>
+            </div>
+            {review.title ? <h3 className="product-review-title">{review.title}</h3> : null}
+            {review.body ? <p className="product-review-body">{review.body}</p> : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (tab === "shipping") return <p>Shipping rates depend on the destination and order weight. In-stock items are sent after payment and order checks are complete. Delivery times can vary with processing, customs, and transit. Customs duties and clearance charges are payable by the customer.</p>;
   return <p>Returns are accepted within 10 days for eligible unworn items. Contact customer care before returning an item. Products must be returned safely packed in their original packaging.</p>;
 }

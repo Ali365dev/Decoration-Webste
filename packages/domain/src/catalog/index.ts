@@ -9,7 +9,7 @@ import type {
 import type { PaginationInput } from "@dec-walls/validation";
 import { mainNav } from "../cms/navigation";
 import { getDb } from "@dec-walls/db/client";
-import { eq, inArray, and } from "drizzle-orm";
+import { eq, inArray, and, desc } from "drizzle-orm";
 import {
   products as productsTable,
   productImages,
@@ -18,6 +18,8 @@ import {
   collections as collectionsTable,
   categoryProducts as categoryProductsTable,
   categories as categoriesTable,
+  reviews as reviewsTable,
+  customers as customersTable,
 } from "@dec-walls/db/schema";
 
 // ── seed fallbacks ────────────────────────────────────────────────────────────
@@ -411,4 +413,41 @@ function buildDtos(
   return rows.map((r) =>
     mapProduct(r, imgMap.get(r.id) ?? [], colMap.get(r.id) ?? [], catMap.get(r.id)),
   );
+}
+
+// ── Reviews ───────────────────────────────────────────────────────────────────
+
+export interface ReviewDto {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  customerName: string | null;
+  createdAt: string;
+}
+
+export async function getProductReviews(productId: string): Promise<ReviewDto[]> {
+  const db = getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({
+      id: reviewsTable.id,
+      rating: reviewsTable.rating,
+      title: reviewsTable.title,
+      body: reviewsTable.body,
+      customerName: customersTable.fullName,
+      createdAt: reviewsTable.createdAt,
+    })
+    .from(reviewsTable)
+    .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
+    .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.isApproved, 1)))
+    .orderBy(desc(reviewsTable.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    rating: r.rating,
+    title: r.title,
+    body: r.body,
+    customerName: r.customerName ?? null,
+    createdAt: r.createdAt.toISOString(),
+  }));
 }
