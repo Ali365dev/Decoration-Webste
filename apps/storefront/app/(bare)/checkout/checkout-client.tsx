@@ -113,7 +113,7 @@ function BankInstructions({ method, config }: { method: "bank" | "jazzcash" | "e
         <div className={s.accountRow}>
           <span className={s.accountRowLabel}>Account no.</span>
           <span className={s.accountRowValue}>{cfg.accountNumber}</span>
-          <CopyBtn value={cfg.accountNumber} />
+          <CopyBtn value={cfg.accountNumber ?? ""} />
         </div>
       )}
       {"iban" in cfg && (

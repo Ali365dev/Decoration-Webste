@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const [processing] = await db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(orders)
-    .where(eq(orders.status, "processing"));
+    .where(eq(orders.status, "processing" as never));
 
   const [totalOrders] = await db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })

@@ -2,7 +2,7 @@ export interface OrderRow {
   id: string;
   number: string;
   status: string;
-  total: number;
+  total: number | string;
   createdAt: Date;
   customerEmail: string | null;
   customerName: string | null;
@@ -28,7 +28,7 @@ export interface VariantRow {
   productId: string;
   sku: string | null;
   inventoryQuantity: number;
-  price: number;
+  price: number | string;
   productName: string;
   productSlug: string;
   productStatus: string;
