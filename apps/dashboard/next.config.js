@@ -9,6 +9,7 @@ module.exports = {
   trailingSlash: true,
   reactStrictMode: false,
   eslint: { ignoreDuringBuilds: true },
+  staticPageGenerationTimeout: 30,
   webpack: config => {
     config.resolve.alias = {
       ...config.resolve.alias,
