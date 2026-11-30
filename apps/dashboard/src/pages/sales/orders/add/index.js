@@ -49,18 +49,8 @@ const InvoiceAdd = ({ apiClientData, invoiceNumber }) => {
   )
 }
 
-export const getStaticProps = async () => {
-  const clientResponse = await axios.get('/apps/invoice/clients')
-  const apiClientData = clientResponse.data
-  const allInvoicesResponse = await axios.get('/apps/invoice/invoices', { params: { q: '', status: '' } })
-  const lastInvoiceNumber = Math.max(...allInvoicesResponse.data.allData.map(i => i.id))
-
-  return {
-    props: {
-      apiClientData,
-      invoiceNumber: lastInvoiceNumber + 1
-    }
-  }
+export const getStaticProps = () => {
+  return { props: { apiClientData: [], invoiceNumber: 1 } }
 }
 
 export default InvoiceAdd
