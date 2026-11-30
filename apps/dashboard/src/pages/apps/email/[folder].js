@@ -8,18 +8,8 @@ const EmailApp = ({ folder }) => {
   return <Email folder={folder} />
 }
 
-export const getStaticPaths = async () => {
-  const res = await axios.get('/apps/email/allEmails')
-  const data = await res.data.emails
-
-  const paths = data.map(mail => ({
-    params: { folder: mail.folder }
-  }))
-
-  return {
-    paths,
-    fallback: false
-  }
+export const getStaticPaths = () => {
+  return { paths: [], fallback: 'blocking' }
 }
 
 export const getStaticProps = ({ params }) => {

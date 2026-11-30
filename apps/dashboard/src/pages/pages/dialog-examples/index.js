@@ -43,15 +43,8 @@ const DialogExamples = ({ apiPricingPlanData }) => (
   </Grid>
 )
 
-export const getStaticProps = async () => {
-  const res = await axios.get('/pages/pricing')
-  const data = res.data
-
-  return {
-    props: {
-      apiPricingPlanData: data.pricingPlans
-    }
-  }
+export const getStaticProps = () => {
+  return { props: { apiPricingPlanData: null } }
 }
 
 export default DialogExamples

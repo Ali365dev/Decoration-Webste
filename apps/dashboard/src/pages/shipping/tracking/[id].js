@@ -8,18 +8,8 @@ const ShipmentTrackingPage = ({ id }) => {
   return <Tracking id={id} />
 }
 
-export const getStaticPaths = async () => {
-  const res = await axios.get('/apps/shipments/list')
-  const data = await res.data.shipments
-
-  const paths = data.map(item => ({
-    params: { id: `${item.id}` }
-  }))
-
-  return {
-    paths,
-    fallback: false
-  }
+export const getStaticPaths = () => {
+  return { paths: [], fallback: 'blocking' }
 }
 
 export const getStaticProps = ({ params }) => {

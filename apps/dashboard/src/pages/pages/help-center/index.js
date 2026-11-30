@@ -55,15 +55,8 @@ const HelpCenter = ({ apiData }) => {
   )
 }
 
-export const getStaticProps = async () => {
-  const res = await axios.get('/pages/help-center/landing')
-  const apiData = res.data
-
-  return {
-    props: {
-      apiData
-    }
-  }
+export const getStaticProps = () => {
+  return { props: { apiData: null } }
 }
 
 export default HelpCenter

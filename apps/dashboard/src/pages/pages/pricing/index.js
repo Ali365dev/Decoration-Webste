@@ -56,15 +56,8 @@ const Pricing = ({ apiData }) => {
   )
 }
 
-export const getStaticProps = async () => {
-  const res = await axios.get('/pages/pricing')
-  const apiData = res.data
-
-  return {
-    props: {
-      apiData
-    }
-  }
+export const getStaticProps = () => {
+  return { props: { apiData: null } }
 }
 
 export default Pricing

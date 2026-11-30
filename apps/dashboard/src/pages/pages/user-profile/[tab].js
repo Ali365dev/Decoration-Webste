@@ -20,16 +20,8 @@ export const getStaticPaths = () => {
   }
 }
 
-export const getStaticProps = async ({ params }) => {
-  const res = await axios.get('/pages/profile', { params: { tab: params?.tab } })
-  const data = res.data
-
-  return {
-    props: {
-      data,
-      tab: params?.tab
-    }
-  }
+export const getStaticProps = ({ params }) => {
+  return { props: { data: null, tab: params?.tab } }
 }
 
 export default UserProfileTab

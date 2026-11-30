@@ -21,16 +21,8 @@ export const getStaticPaths = () => {
   }
 }
 
-export const getStaticProps = async ({ params }) => {
-  const res = await axios.get('/pages/pricing')
-  const data = res.data
-
-  return {
-    props: {
-      tab: params?.tab,
-      apiPricingPlanData: data.pricingPlans
-    }
-  }
+export const getStaticProps = ({ params }) => {
+  return { props: { tab: params?.tab, apiPricingPlanData: null } }
 }
 
 export default AccountSettingsTab
