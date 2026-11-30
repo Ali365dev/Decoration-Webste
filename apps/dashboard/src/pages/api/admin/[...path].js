@@ -1,19 +1,16 @@
 /**
  * Proxy route: forwards /api/admin/* requests from the dashboard to the
- * storefront (port 3000) with the ADMIN_API_KEY header added.
+ * storefront with the ADMIN_API_KEY header added.
  *
- * Only works in development. Set in apps/dashboard/.env.local:
- *   ADMIN_API_KEY=<same value as in apps/storefront/.env.local>
- *   STOREFRONT_URL=http://127.0.0.1:3000
+ * Set in Render environment (and apps/dashboard/.env.local for dev):
+ *   ADMIN_API_KEY=<same value as in storefront env>
+ *   STOREFRONT_URL=https://your-storefront.onrender.com  (prod)
+ *                  http://127.0.0.1:3000                 (dev)
  */
 
 export const config = { api: { bodyParser: false } }
 
 export default async function handler(req, res) {
-  if (process.env.NODE_ENV === 'production') {
-    return res.status(503).json({ error: 'Not available in production' })
-  }
-
   const adminKey = process.env.ADMIN_API_KEY
   if (!adminKey) {
     return res.status(503).json({ error: 'ADMIN_API_KEY not set in dashboard env' })
