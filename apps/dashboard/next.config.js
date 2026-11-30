@@ -10,6 +10,7 @@ module.exports = {
   reactStrictMode: false,
   eslint: { ignoreDuringBuilds: true },
   staticPageGenerationTimeout: 30,
+  turbopack: {},
   webpack: config => {
     config.resolve.alias = {
       ...config.resolve.alias,
