@@ -39,12 +39,13 @@ export function ProductGallery({
         <div className="product-main-image-motion">
           {photos[index] ? (
             <Image
+              key={photos[index]}
               src={photos[index]}
               alt={productName}
               fill
               priority
               sizes="(min-width: 1000px) 50vw, 100vw"
-              className="object-cover"
+              className="object-cover gallery-image-enter"
             />
           ) : null}
         </div>

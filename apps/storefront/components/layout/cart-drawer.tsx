@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCart } from "@/app/cart-context";
@@ -210,14 +211,20 @@ export function CartDrawer({
               listStyle: "none",
             }}
           >
+            <AnimatePresence initial={false}>
             {items.map((item) => (
-              <li
+              <motion.li
                 key={item.id + (item.size ?? "")}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24, height: 0, paddingTop: 0, paddingBottom: 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                   display: "flex",
                   gap: 16,
                   padding: "20px 24px",
                   borderBottom: "1px solid #e8e8e8",
+                  overflow: "hidden",
                 }}
               >
                 {/* Thumbnail */}
@@ -328,8 +335,9 @@ export function CartDrawer({
                     </button>
                   </div>
                 </div>
-              </li>
+              </motion.li>
             ))}
+            </AnimatePresence>
           </ul>
         )}
 

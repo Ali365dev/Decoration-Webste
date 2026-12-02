@@ -157,7 +157,10 @@ function IconChevronDown({ className }: { className?: string }) {
 function CountBadge({ count }: { count?: number }) {
   if (count === undefined) return null;
   return (
-    <span className="absolute -right-1.5 -top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#f05e2d] px-[3px] text-[9px] font-medium leading-none text-white">
+    <span
+      key={count}
+      className="badge-pop absolute -right-1.5 -top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#f05e2d] px-[3px] text-[9px] font-medium leading-none text-white"
+    >
       {count}
     </span>
   );
@@ -493,7 +496,6 @@ export function StoreHeader({
         className={`nav-icon relative inline-flex size-[22px] items-center justify-center transition-colors duration-300 ${transparent ? "text-white" : "text-[#111111]"}`}
       >
         <IconWishlist />
-        <CountBadge count={0} />
       </Link>
       <button
         type="button"

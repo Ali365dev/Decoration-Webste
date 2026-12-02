@@ -5,7 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect";
 
 type Tile = { label: string; href: string; image: string; badge?: string; ctaLabel?: string };
@@ -15,7 +15,7 @@ type Tile = { label: string; href: string; image: string; badge?: string; ctaLab
 // 6 cards + 5 gaps = 2×section + 16px → GSAP distance = section + 16px,
 // which is exactly the offset to the first pixel of card 4. Perfect alignment.
 const DESKTOP_CARD = "calc(33.333% - 10.667px)";
-const MOBILE_CARD  = "72vw";
+const MOBILE_CARD  = "calc(100vw - 48px)";
 
 export function CategoryScrollGallery({
   eyebrow,
@@ -27,6 +27,16 @@ export function CategoryScrollGallery({
   const sectionRef = useRef<HTMLDivElement>(null);
   const trackRef   = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
+  const [cardWidth, setCardWidth] = useState(MOBILE_CARD);
+
+  useEffect(() => {
+    function recalc() {
+      setCardWidth(window.innerWidth >= 1024 ? DESKTOP_CARD : MOBILE_CARD);
+    }
+    recalc();
+    window.addEventListener("resize", recalc);
+    return () => window.removeEventListener("resize", recalc);
+  }, []);
 
   useIsomorphicLayoutEffect(() => {
     const section = sectionRef.current;
@@ -82,10 +92,10 @@ export function CategoryScrollGallery({
         </div>
       ) : null}
 
-      <div className="overflow-hidden">
+      <div className="lg:overflow-hidden">
         <div
           ref={trackRef}
-          className="flex gap-1 overflow-x-auto scroll-px-6 will-change-transform snap-x snap-mandatory lg:overflow-visible lg:snap-none"
+          className="flex gap-4 px-6 overflow-x-auto scroll-px-6 will-change-transform snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-1 lg:px-0 lg:overflow-visible lg:snap-none"
         >
           {/* 200px left spacer — desktop only, keeps first card off the left edge */}
           <div className="hidden shrink-0 lg:block" style={{ width: "200px" }} aria-hidden="true" />
@@ -95,7 +105,7 @@ export function CategoryScrollGallery({
             <article
               key={tile.href + tile.label}
               className="group shrink-0 snap-start"
-              style={{ width: `min(${MOBILE_CARD}, ${DESKTOP_CARD})` }}
+              style={{ width: cardWidth }}
             >
               {/* Image frame — aspect ratio matches reference: padding-bottom 125% */}
               <div className="relative overflow-hidden bg-canvas" style={{ aspectRatio: "3.9/4.6", maxHeight: "570px" }}>

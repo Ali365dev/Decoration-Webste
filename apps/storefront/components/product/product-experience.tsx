@@ -210,7 +210,13 @@ export function ProductExperience({
               <span aria-live="polite">{quantity}</span>
               <button type="button" aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)}><Plus size={14} /></button>
             </div>
-            <button type="button" className="product-add-button" onClick={handleAdd}>{added ? "Added to bag" : "Add to bag"}</button>
+            <motion.button
+              type="button"
+              className="product-add-button"
+              onClick={handleAdd}
+              whileTap={{ scaleX: 0.93, scaleY: 0.96 }}
+              transition={{ type: "spring", stiffness: 500, damping: 20 }}
+            >{added ? "Added to bag" : "Add to bag"}</motion.button>
             <Link href="/wishlist" className="product-action-button" aria-label="Wishlist"><Heart size={16} strokeWidth={1.5} /></Link>
             <button type="button" className="product-action-button" aria-label="Compare product"><Layers size={16} strokeWidth={1.5} /></button>
           </div>

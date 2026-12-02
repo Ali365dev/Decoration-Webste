@@ -30,6 +30,8 @@ export function ProductCard({
 }) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const [heartAnim, setHeartAnim] = useState(false);
+  const [bagAnim, setBagAnim] = useState(false);
 
   return (
     <article className={`product-card ${styles.card} ${listView ? `list-view ${styles.listView}` : ""} ${centered ? styles.centered : ""} ${compact ? styles.compact : ""}`}>
@@ -70,9 +72,16 @@ export function ProductCard({
             aria-label={isAdded ? "Added to bag" : "Add to bag"}
             data-tooltip={isAdded ? "Added to bag" : "Add to bag"}
             aria-pressed={isAdded}
-            onClick={() => setIsAdded((value) => !value)}
+            onClick={() => {
+              setIsAdded((v) => !v);
+              setBagAnim(false);
+              requestAnimationFrame(() => setBagAnim(true));
+            }}
+            onAnimationEnd={() => setBagAnim(false)}
           >
-            <ShoppingCart size={17} strokeWidth={1.6} />
+            <span className={bagAnim ? "btn-squash" : ""} style={{ display: "flex" }}>
+              <ShoppingCart size={17} strokeWidth={1.6} />
+            </span>
           </button>
           <button
             className={`${styles.actionButton} ${isFavorite ? styles.selectedAction : ""}`}
@@ -80,9 +89,16 @@ export function ProductCard({
             aria-label={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
             data-tooltip={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
             aria-pressed={isFavorite}
-            onClick={() => setIsFavorite((value) => !value)}
+            onClick={() => {
+              setIsFavorite((v) => !v);
+              setHeartAnim(false);
+              requestAnimationFrame(() => setHeartAnim(true));
+            }}
+            onAnimationEnd={() => setHeartAnim(false)}
           >
-            <Heart size={18} strokeWidth={1.6} fill={isFavorite ? "currentColor" : "none"} />
+            <span className={heartAnim ? "heart-pop" : ""} style={{ display: "flex" }}>
+              <Heart size={18} strokeWidth={1.6} fill={isFavorite ? "currentColor" : "none"} />
+            </span>
           </button>
 <Link className={styles.actionButton} href={href} aria-label={`Quick view ${product.name}`} data-tooltip="Quick view">
             <Eye size={18} strokeWidth={1.6} />
