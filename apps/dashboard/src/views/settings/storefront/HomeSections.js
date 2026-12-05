@@ -35,7 +35,7 @@ import { ConflictError, getHomeContent, saveHomeContent } from 'src/services/sto
 import { SaveBar, ScreenLoading, clean, humanizeError, moveItem, showSaveResult, useUnsavedChanges } from './common'
 import { SECTIONS } from './SectionForms'
 import { moveProps } from './a11y'
-import { ANNOUNCEMENT_TYPE, MAX_ANNOUNCEMENTS, MAX_SHOWCASES, SHOWCASE_TYPE, addAnnouncement, addShowcase, removeSection, safely, updateSectionById } from './state'
+import { ANNOUNCEMENT_TYPE, MAX_ANNOUNCEMENTS, MAX_PROMOS, MAX_SHOWCASES, PROMO_TYPE, SHOWCASE_TYPE, addAnnouncement, addPromo, addShowcase, removeSection, safely, updateSectionById } from './state'
 import { announce } from './a11y'
 
 const toWorking = data => ({
@@ -212,6 +212,18 @@ const SortableSectionCard = ({ section, index, count, expanded, setExpanded, upd
                 onClick={() => setRemoving(section)}
               >
                 Remove this announcement bar
+              </Button>
+            </Box>
+          ) : null}
+          {section.type === PROMO_TYPE ? (
+            <Box sx={{ mt: 5, pt: 4, borderTop: theme => `1px solid ${theme.palette.divider}` }}>
+              <Button
+                color='error'
+                size='small'
+                startIcon={<Icon icon='mdi:delete-outline' fontSize='1.125rem' />}
+                onClick={() => setRemoving(section)}
+              >
+                Remove this promo banner
               </Button>
             </Box>
           ) : null}
@@ -406,6 +418,27 @@ const HomeSections = () => {
           {working.sections.filter(s => s.type === SHOWCASE_TYPE).length >= MAX_SHOWCASES
             ? `The home page has the most showcases it can hold (${MAX_SHOWCASES})`
             : `A banner with a list of collections. Up to ${MAX_SHOWCASES}.`}
+        </Typography>
+      </Box>
+
+      <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+        <Button
+          variant='outlined'
+          startIcon={<Icon icon='mdi:sale-outline' fontSize='1.125rem' />}
+          disabled={working.sections.filter(s => s.type === PROMO_TYPE).length >= MAX_PROMOS}
+          onClick={() => {
+            const id = `new-${Date.now()}`
+            setWorking(w => addPromo(w, id))
+            setExpanded(id)
+            announce('New promo banner added after the slideshow. It stays hidden until you fill it in and switch it on.')
+          }}
+        >
+          Add promo banner
+        </Button>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+          {working.sections.filter(s => s.type === PROMO_TYPE).length >= MAX_PROMOS
+            ? `You can have up to ${MAX_PROMOS} promo banners`
+            : `An offer with an image, a button and an optional code and end date. Up to ${MAX_PROMOS}.`}
         </Typography>
       </Box>
 

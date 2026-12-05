@@ -117,7 +117,7 @@ function ReceiptDialog({ open, path, onClose }) {
 }
 
 // ── Main component ────────────────────────────────────────────────
-const PreviewActions = ({ id, order, onStatusChange, onRefresh, shipment, onCreateShipment }) => {
+const PreviewActions = ({ id, order, onStatusChange, onRefresh }) => {
   const [tracking, setTracking]       = useState(order?.trackingNumber || '')
   const [courier, setCourier]         = useState(order?.courier || '')
   const [savingTracking, setSavingTracking] = useState(false)
@@ -238,6 +238,11 @@ const PreviewActions = ({ id, order, onStatusChange, onRefresh, shipment, onCrea
               · {order?.paymentMethod ?? 'cod'}
             </Typography>
           </Box>
+          {order?.transactionId && (
+            <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+              Transaction ID: {order.transactionId}
+            </Typography>
+          )}
 
           {isCod && currentPayment === 'pending' && (
             <Alert severity='info' sx={{ mb: 2, py: 0.5 }} icon={<Icon icon='mdi:cash' fontSize={16} />}>
@@ -332,10 +337,6 @@ const PreviewActions = ({ id, order, onStatusChange, onRefresh, shipment, onCrea
             Print Invoice
           </Button>
 
-          <Button fullWidth sx={{ mb: 2 }} component={Link} color='secondary' variant='outlined'
-            href={`/sales/orders/edit/${id}`}>
-            Edit Order
-          </Button>
 
           {customerId && (
             <Button fullWidth sx={{ mb: 2 }} component={Link} color='secondary' variant='outlined'
@@ -344,17 +345,6 @@ const PreviewActions = ({ id, order, onStatusChange, onRefresh, shipment, onCrea
             </Button>
           )}
 
-          {shipment ? (
-            <Button fullWidth component={Link} color='secondary' variant='outlined'
-              startIcon={<Icon icon='mdi:truck-outline' />} href={`/shipping/tracking/${shipment.id}`}>
-              Shipment Details
-            </Button>
-          ) : (
-            <Button fullWidth color='secondary' variant='outlined'
-              startIcon={<Icon icon='mdi:truck-plus-outline' />} onClick={onCreateShipment}>
-              Create Shipment
-            </Button>
-          )}
         </CardContent>
       </Card>
 

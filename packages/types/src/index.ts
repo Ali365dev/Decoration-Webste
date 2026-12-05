@@ -48,7 +48,26 @@ export type ProductDto = {
   categorySlug?: string;
   collectionSlugs?: string[];
   variants?: ProductVariantDto[];
+  material?: string | null;
+  color?: string | null;
+  /** Product type key (see @dec-walls/domain/catalog/product-types). Absent reads as "decor". */
+  productType?: string;
+  /** What the main option is called on the page, like "Size" or "Set". */
+  optionLabel?: string;
+  /** Spec values keyed by the product type's spec field keys. */
+  specs?: Record<string, string>;
+  /** Priced add-on groups, for now a Frame priced per variant title. */
+  addons?: AddonGroupDto[];
 };
+
+export type AddonGroupDto = {
+  group: string;
+  required: boolean;
+  options: { label: string; prices: Record<string, number> }[];
+};
+
+/** An add-on chosen on an order line, with the price charged. */
+export type OrderLineAddonDto = { group: string; label: string; price: number };
 
 export type ProductVariantDto = {
   id: string;
@@ -119,7 +138,8 @@ export type CmsBlockType =
   | "category_showcase"
   | "video_showcase"
   | "customer_reviews"
-  | "trust_badges";
+  | "trust_badges"
+  | "promo_banner";
 
 export type CmsBlockDto = {
   id: string;

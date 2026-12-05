@@ -9,7 +9,9 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/pages/track-order",
 });
 
-export default function TrackOrderPage() {
+export default async function TrackOrderPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const params = await searchParams;
+  const defaultOrder = typeof params.order === "string" ? params.order.slice(0, 40) : "";
   return (
     <>
       <PageHero
@@ -20,7 +22,7 @@ export default function TrackOrderPage() {
 
       <section className="bg-paper pb-20 md:pb-28">
         <div className="container-page">
-          <TrackOrderForm />
+          <TrackOrderForm defaultOrder={defaultOrder} />
         </div>
       </section>
     </>

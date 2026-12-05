@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography'
 import Icon from 'src/@core/components/icon'
 
 import { CollectionSelect, ImageField, LinkField, ListEditor, useAssetUrl } from './common'
-import { applyUpdate, fieldSetter } from './state'
+import { applyUpdate, fieldSetter, promoDateFromEnd, promoEndFromDate } from './state'
 
 // ── Field helpers ──
 
@@ -753,6 +753,75 @@ const NewsletterForm = ({ data, onChange }) => (
   </Grid>
 )
 
+const PromoBannerForm = ({ data, onChange }) => (
+  <Grid container spacing={3}>
+    <Grid item xs={12}>
+      <ImageField label='Image' value={data.imageUrl} onChange={set(data, onChange, 'imageUrl')} ratio='4 / 3' />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <Text label='Small line above (optional)' max={40} value={data.eyebrow} onChange={set(data, onChange, 'eyebrow')} />
+    </Grid>
+    <Grid item xs={12} sm={8}>
+      <Text
+        label='Headline'
+        required
+        max={80}
+        value={data.headline}
+        onChange={set(data, onChange, 'headline')}
+        helperText='The offer in a few words, like Up to 30% off framed calligraphy'
+      />
+    </Grid>
+    <Grid item xs={12}>
+      <Text label='Text under the headline (optional)' max={200} value={data.body} onChange={set(data, onChange, 'body')} />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <Text label='Button text' required max={30} value={data.ctaLabel} onChange={set(data, onChange, 'ctaLabel')} />
+    </Grid>
+    <Grid item xs={12} sm={8}>
+      <LinkField
+        label='Button link'
+        value={data.ctaHref}
+        onChange={set(data, onChange, 'ctaHref')}
+        helperText='For example /collections/islamic-wall-art'
+      />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <Text
+        label='Discount code (optional)'
+        max={30}
+        value={data.code}
+        onChange={set(data, onChange, 'code')}
+        helperText='Shown with a copy button. Create the code under Marketing first'
+      />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <TextField
+        fullWidth
+        size='small'
+        type='date'
+        label='Last day (optional)'
+        value={promoDateFromEnd(data.endsAt)}
+        onChange={e => set(data, onChange, 'endsAt')(promoEndFromDate(e.target.value))}
+        InputLabelProps={{ shrink: true }}
+        helperText='The banner hides itself after this day'
+      />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <TextField
+        select
+        fullWidth
+        size='small'
+        label='Colour'
+        value={data.tone || 'light'}
+        onChange={e => set(data, onChange, 'tone')(e.target.value)}
+      >
+        <MenuItem value='light'>Light</MenuItem>
+        <MenuItem value='dark'>Dark</MenuItem>
+      </TextField>
+    </Grid>
+  </Grid>
+)
+
 // ── Section catalogue ──
 
 export const SECTIONS = {
@@ -810,5 +879,11 @@ export const SECTIONS = {
     summary: d => d.heading || '',
     icon: 'mdi:email-outline',
     Form: NewsletterForm
+  },
+  promo_banner: {
+    name: 'Promo banner',
+    summary: d => [d.headline || 'No headline yet', d.endsAt ? `until ${promoDateFromEnd(d.endsAt)}` : ''].filter(Boolean).join(' · '),
+    icon: 'mdi:sale-outline',
+    Form: PromoBannerForm
   }
 }

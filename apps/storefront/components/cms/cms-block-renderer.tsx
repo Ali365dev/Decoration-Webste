@@ -12,6 +12,7 @@ import { CategoryScrollGallery } from "@/components/cms/category-scroll-gallery"
 import { VideoShowcase } from "@/components/cms/video-showcase";
 import { CollectionTabs } from "@/components/cms/collection-tabs";
 import { NewsletterSignup } from "@/components/cms/newsletter-signup";
+import { PromoBanner, type PromoBannerData } from "@/components/cms/promo-banner";
 
 type Review = { name: string; location?: string; rating: number; quote: string };
 
@@ -94,13 +95,14 @@ function CustomerReviews({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Phones: a swipeable row (one card and a peek of the next). Larger screens: a grid. */}
+        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
           {reviews.map((review, index) => (
             <Reveal
               key={review.name}
               as="div"
               delayMs={Math.min(index, 5) * 70}
-              className="flex h-full flex-col rounded-lg border border-line-soft bg-paper p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)]"
+              className="flex h-full w-[84%] shrink-0 snap-start flex-col rounded-lg border border-line-soft bg-paper p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)] sm:w-auto"
             >
               <div className="mb-3 flex gap-1 text-[#f05e2d]">
                 {Array.from({ length: 5 }).map((_, starIndex) => (
@@ -162,7 +164,7 @@ async function ProductGrid({
           </p>
         ) : null}
       </div>
-      <div className="mx-auto grid max-w-[1410px] grid-cols-2 gap-x-[var(--space-15)] gap-y-[var(--space-30)] md:grid-cols-4 md:gap-x-[var(--space-30)]">
+      <div className="mx-auto grid max-w-[1410px] grid-cols-2 gap-x-[var(--space-15)] gap-y-[var(--space-30)] md:grid-cols-3 md:gap-x-[var(--space-30)] lg:grid-cols-4">
         {products.slice(0, 8).map((product: ProductDto, index) => (
           <Reveal key={product.id} delayMs={index * 70}>
             <ProductCard product={product} />
@@ -240,6 +242,9 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
       );
     case "rich_text":
       return null;
+    case "promo_banner":
+      // Validated on save and again on read; hides itself after its end date.
+      return <PromoBanner data={block.data as unknown as PromoBannerData} />;
     case "newsletter":
       return (
         <NewsletterSignup

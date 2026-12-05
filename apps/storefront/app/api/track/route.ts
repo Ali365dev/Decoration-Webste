@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { describeLine } from "@/lib/cart-line";
 import { getDb } from "@dec-walls/db/client";
 import { orders, orderItems, orderStatusHistory } from "@dec-walls/db/schema";
 import { and, eq, desc, sql } from "drizzle-orm";
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
   }
 
   const [items, history] = await Promise.all([
-    db.select({ title: orderItems.title, variantTitle: orderItems.variantTitle, quantity: orderItems.quantity, unitPriceAmount: orderItems.unitPriceAmount, imageUrl: orderItems.imageUrl })
+    db.select({ title: orderItems.title, variantTitle: orderItems.variantTitle, addons: orderItems.addons, quantity: orderItems.quantity, unitPriceAmount: orderItems.unitPriceAmount, imageUrl: orderItems.imageUrl })
       .from(orderItems).where(eq(orderItems.orderId, order.id)),
     db.select({ toStatus: orderStatusHistory.toStatus, createdAt: orderStatusHistory.createdAt })
       .from(orderStatusHistory).where(eq(orderStatusHistory.orderId, order.id))
@@ -51,7 +52,7 @@ export async function GET(req: NextRequest) {
       estimatedDays: order.estimatedDays ?? 5,
       items: items.map((i) => ({
         title: i.title,
-        variantTitle: i.variantTitle,
+        variantTitle: describeLine(i.variantTitle, i.addons ?? undefined),
         quantity: i.quantity,
         unitPrice: Number(i.unitPriceAmount),
         imageUrl: i.imageUrl,

@@ -91,3 +91,47 @@ describe("planVariantChanges", () => {
     expect(plan.deactivate).toEqual(["1"]);
   });
 });
+
+describe("product attributes input", () => {
+  const sizes = [
+    { title: "12x16 in", priceAmount: 3500, inventoryQuantity: 2 },
+    { title: "24x36 in", priceAmount: 7500, inventoryQuantity: 1 },
+  ];
+  const frame = (prices: Record<string, number>) => [
+    { group: "Frame", required: true, options: [{ label: "No frame", prices: {} }, { label: "Black", prices }] },
+  ];
+
+  it("accepts a frame priced for submitted sizes", () => {
+    const p = parse({ productType: "wall_art", variants: sizes, addons: frame({ "12x16 in": 800, "24x36 in": 1800 }) });
+    expect(p.addons?.[0].options[1].prices).toEqual({ "12x16 in": 800, "24x36 in": 1800 });
+    expect(p.productType).toBe("wall_art");
+  });
+
+  it("rejects a frame price keyed by a size the product does not have", () => {
+    expect(() => parse({ variants: sizes, addons: frame({ "30x40 in": 2000 }) })).toThrow();
+  });
+
+  it("accepts Default as a size key for products without sizes", () => {
+    expect(() => parse({ addons: frame({ Default: 900 }) })).not.toThrow();
+  });
+
+  it("rejects a negative frame price", () => {
+    expect(() => parse({ variants: sizes, addons: frame({ "12x16 in": -5 }) })).toThrow();
+  });
+
+  it("drops empty spec values and trims the rest", () => {
+    const p = parse({ specs: { fabric: "  Cotton ", care: "", threadCount: "   " } });
+    expect(p.specs).toEqual({ fabric: "Cotton" });
+  });
+
+  it("rejects an unknown product type", () => {
+    expect(() => parse({ productType: "spaceship" })).toThrow();
+  });
+
+  it("leaves attributes untouched when an older form does not send them", () => {
+    const p = parse();
+    expect(p.specs).toBeUndefined();
+    expect(p.addons).toBeUndefined();
+    expect(p.productType).toBeUndefined();
+  });
+});

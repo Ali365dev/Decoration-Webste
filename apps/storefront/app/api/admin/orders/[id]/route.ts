@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { describeLine } from "@/lib/cart-line";
 import { getDb } from "@dec-walls/db/client";
 import {
   orders,
@@ -8,10 +9,10 @@ import {
   customers,
   shipments,
 } from "@dec-walls/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { guardAdmin } from "../../_guard";
 import { errorResponse } from "../../_respond";
-import { refunds } from "@dec-walls/db/schema";
+import { couponUsages, orderStatusHistory, refunds } from "@dec-walls/db/schema";
 
 // Valid forward transitions for an order
 const ALLOWED_TRANSITIONS: Record<string, string[]> = {
@@ -76,6 +77,7 @@ export async function GET(
         unitPrice: orderItems.unitPriceAmount,
         imageUrl: orderItems.imageUrl,
         sku: orderItems.sku,
+        addons: orderItems.addons,
       })
       .from(orderItems)
       .where(eq(orderItems.orderId, id)),
@@ -133,7 +135,7 @@ export async function GET(
       },
       items: items.map((i) => ({
         id: i.id,
-        name: i.title + (i.variantTitle && i.variantTitle !== i.title ? ` — ${i.variantTitle}` : ""),
+        name: i.title + (itemDetail(i) ? ` — ${itemDetail(i)}` : ""),
         price: Number(i.unitPrice),
         qty: i.quantity,
         imageUrl: i.imageUrl,
@@ -154,6 +156,7 @@ export async function GET(
       paymentStatus: payment?.status ?? "pending",
       paymentId: payment?.id ?? null,
       receiptPath: payment?.receiptPath ?? null,
+      transactionId: payment?.providerRef ?? null,
       trackingNumber: shipment?.trackingNumber ?? null,
       courier: shipment?.carrier ?? null,
       shipmentId: shipment?.id ?? null,
@@ -199,59 +202,64 @@ export async function PUT(
 
     // ── Order status update ────────────────────────────────────
     if (status) {
-      // Load current order to validate transition
-      const [current] = await db
-        .select({ status: orders.status })
-        .from(orders)
-        .where(eq(orders.id, id));
+      const result = await db.transaction(async (tx) => {
+        // Lock the row so two admins cannot move the same order at once.
+        const [current] = await tx
+          .select({ status: orders.status })
+          .from(orders)
+          .where(eq(orders.id, id))
+          .for("update");
 
-      if (!current) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+        if (!current) return { error: "Order not found", code: 404 } as const;
+        if (current.status === status) return null;
 
-      const allowed = ALLOWED_TRANSITIONS[current.status] ?? [];
-      if (current.status !== status && !allowed.includes(status)) {
-        return NextResponse.json(
-          { error: `Cannot move order from "${current.status}" to "${status}"` },
-          { status: 422 },
-        );
-      }
+        const allowed = ALLOWED_TRANSITIONS[current.status] ?? [];
+        if (!allowed.includes(status)) {
+          return { error: `Cannot move order from "${current.status}" to "${status}"`, code: 422 } as const;
+        }
 
-      await db.update(orders).set({ status }).where(eq(orders.id, id));
+        await tx.update(orders).set({ status }).where(eq(orders.id, id));
+        await tx.insert(orderStatusHistory).values({
+          orderId: id,
+          kind: "order",
+          fromStatus: current.status,
+          toStatus: status,
+          note: typeof body.note === "string" && body.note.trim() ? body.note.trim() : null,
+        });
 
-      // COD: auto-mark payment as paid when delivered
-      if (status === "delivered") {
-        const [payment] = await db
-          .select({ id: payments.id, method: payments.method, status: payments.status })
+        const [payment] = await tx
+          .select({ id: payments.id, method: payments.method, status: payments.status, amount: payments.amount })
           .from(payments)
           .where(eq(payments.orderId, id))
           .orderBy(desc(payments.createdAt))
           .limit(1);
 
-        if (payment && payment.method === "cod" && payment.status === "pending") {
-          await db.update(payments).set({ status: "paid" }).where(eq(payments.id, payment.id));
+        // COD: the courier collected the cash on delivery
+        if (status === "delivered" && payment?.method === "cod" && payment.status === "pending") {
+          await tx.update(payments).set({ status: "paid" }).where(eq(payments.id, payment.id));
+          await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "paid", note: "Cash collected on delivery" });
         }
-      }
 
-      // cancelled / returned: flag payment as failed if still pending
-      if ((status === "cancelled" || status === "returned")) {
-        const [payment] = await db
-          .select({ id: payments.id, status: payments.status })
-          .from(payments)
-          .where(eq(payments.orderId, id))
-          .orderBy(desc(payments.createdAt))
-          .limit(1);
-
-        if (payment && payment.status === "paid") {
-          // already paid — flag for refund but don't auto-refund
-          await db.update(payments).set({ status: "refunded" }).where(eq(payments.id, payment.id));
-          await db.insert(refunds).values({
-            paymentId: payment.id,
-            amount: "0", // admin will fill in actual amount
-            reason: `Order ${status}`,
-          });
-        } else if (payment && payment.status === "pending") {
-          await db.update(payments).set({ status: "failed" }).where(eq(payments.id, payment.id));
+        if (status === "cancelled" || status === "returned") {
+          if (payment?.status === "paid") {
+            // Paid orders are refunded in full; the admin can adjust the refund record afterwards.
+            await tx.update(payments).set({ status: "refunded" }).where(eq(payments.id, payment.id));
+            await tx.insert(refunds).values({ paymentId: payment.id, amount: String(payment.amount), reason: `Order ${status}` });
+            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "paid", toStatus: "refunded", note: `Order ${status}` });
+          } else if (payment?.status === "pending") {
+            await tx.update(payments).set({ status: "failed" }).where(eq(payments.id, payment.id));
+            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "failed", note: `Order ${status}` });
+          }
+          // Give the discount code's use back so it counts against its limit only for live orders.
+          await tx
+            .update(couponUsages)
+            .set({ releasedAt: new Date() })
+            .where(and(eq(couponUsages.orderId, id), isNull(couponUsages.releasedAt)));
         }
-      }
+        return null;
+      });
+
+      if (result) return NextResponse.json({ error: result.error }, { status: result.code });
     }
 
     // ── Tracking / courier ─────────────────────────────────────
@@ -285,4 +293,10 @@ export async function PUT(
   } catch (err) {
     return errorResponse(err);
   }
+}
+
+/** "16x20 in · Black frame": the size (when it says more than the title) and any chosen add-ons. */
+function itemDetail(i: { title: string; variantTitle: string; addons: { group: string; label: string }[] | null }): string {
+  const size = i.variantTitle && i.variantTitle !== i.title ? i.variantTitle : undefined;
+  return describeLine(size, i.addons ?? undefined);
 }

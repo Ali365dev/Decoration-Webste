@@ -80,3 +80,80 @@ describe("toApiPayload", () => {
     ]);
   });
 });
+
+describe("product attributes mapping", () => {
+  const form = { name: "Ayat ul Kursi", description: "", status: "published", price: 3500, comparePrice: 0, material: "", sku: "AK", stock: 0, categoryId: "" };
+  const sizes = [
+    { size: "12x16 in", price: 3500, stock: 1 },
+    { size: "24x36 in", price: 7500, stock: 1 },
+  ];
+
+  it("sends type, option name, specs and frames priced per size", () => {
+    const body = toApiPayload(form, {
+      collectionIds: [],
+      variants: sizes,
+      images: [],
+      attributes: {
+        productType: "wall_art",
+        optionLabel: "Size",
+        specs: { material: "Canvas", hanging: "", bogus: "x" },
+        frames: [
+          { label: "No frame", prices: {} },
+          { label: "Black", prices: { "12x16 in": "800", "24x36 in": "", "30x40 in": "2000" } },
+        ],
+      },
+    });
+    expect(body.productType).toBe("wall_art");
+    expect(body.optionLabel).toBe("Size");
+    expect(body.specs).toEqual({ material: "Canvas", hanging: "" });
+    expect(body.addons).toEqual([
+      { group: "Frame", required: true, options: [{ label: "No frame", prices: {} }, { label: "Black", prices: { "12x16 in": 800 } }] },
+    ]);
+  });
+
+  it("sends no frames for a type without them", () => {
+    const body = toApiPayload(form, { collectionIds: [], variants: sizes, images: [], attributes: { productType: "bedding", optionLabel: "", specs: {}, frames: [{ label: "Black", prices: {} }] } });
+    expect(body.addons).toEqual([]);
+    expect(body.optionLabel).toBeNull();
+  });
+
+  it("keeps the old payload when no attributes are given", () => {
+    const body = toApiPayload(form, { collectionIds: [], variants: sizes, images: [] });
+    expect("addons" in body).toBe(false);
+    expect("specs" in body).toBe(false);
+  });
+
+  it("reads attributes from the API", () => {
+    const p = fromApiProduct({ ...apiProduct, productType: "wall_art", optionLabel: "Size", specs: { material: "Canvas" }, addons: [{ group: "Frame", required: true, options: [{ label: "Black", prices: { "12x16 in": 800 } }] }] });
+    expect(p.productType).toBe("wall_art");
+    expect(p.specs).toEqual({ material: "Canvas" });
+    expect(p.frames).toEqual([{ label: "Black", prices: { "12x16 in": "800" } }]);
+  });
+});
+
+describe("dashboard product types", () => {
+  it("defaults a type from the category slug", async () => {
+    const { defaultTypeForCategory, PRODUCT_TYPES } = await import("../../apps/dashboard/src/views/catalog/products/productTypes.js");
+    expect(defaultTypeForCategory("acrylic-wall-clocks")).toBe("wall_clock");
+    expect(defaultTypeForCategory("islamic-wall-art")).toBe("wall_art");
+    expect(PRODUCT_TYPES.wall_art.addonGroups).toEqual(["Frame"]);
+  });
+});
+
+describe("dashboard product types stay in step with the domain", () => {
+  it("has the same types, labels, add-ons and spec fields", async () => {
+    const dash = await import("../../apps/dashboard/src/views/catalog/products/productTypes.js");
+    const domain = await import("../../packages/domain/src/catalog/product-types");
+    expect(dash.PRODUCT_TYPES).toEqual(domain.PRODUCT_TYPES);
+    for (const slug of ["mirror-wall-art", "table-runners", "led-lamps", "tables-consoles", "gifts"]) {
+      expect(dash.defaultTypeForCategory(slug)).toBe(domain.defaultTypeForCategory(slug));
+    }
+  });
+});
+
+describe("frame table starter", () => {
+  it("starts with No frame only, so no frame is ever sold at Rs 0 by accident", async () => {
+    const { STARTER_FRAMES } = await import("../../apps/dashboard/src/views/catalog/products/frameRows.js");
+    expect(STARTER_FRAMES).toEqual([{ label: "No frame", prices: {} }]);
+  });
+});

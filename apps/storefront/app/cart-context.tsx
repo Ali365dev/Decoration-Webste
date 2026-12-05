@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { AddonChoice } from "@dec-walls/domain/catalog/addons";
+import { lineKey, normalizeCart } from "../lib/cart-line";
 
 export type CartItem = {
   id: string;
@@ -11,6 +13,10 @@ export type CartItem = {
   quantity: number;
   size?: string;
   imageUrl?: string;
+  /** Chosen add-ons, labels only. Checkout prices them on the server. */
+  addons?: AddonChoice[];
+  /** Display only: the add-on part of `price`. */
+  addonPrice?: number;
 };
 
 type CartContextValue = {
@@ -34,7 +40,8 @@ function readStorage(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    return JSON.parse(raw) as CartItem[];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? normalizeCart<CartItem>(parsed) : [];
   } catch {
     return [];
   }
@@ -65,15 +72,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
       setItems((prev) => {
         const qty = item.quantity ?? 1;
-        const key = item.id + (item.size ?? "");
-        const existing = prev.find((i) => i.id + (i.size ?? "") === key);
+        const id = lineKey(item.slug, item.size, item.addons);
+        const existing = prev.find((i) => i.id === id);
         const next = existing
-          ? prev.map((i) =>
-              i.id + (i.size ?? "") === key
-                ? { ...i, quantity: i.quantity + qty }
-                : i,
-            )
-          : [...prev, { ...item, quantity: qty }];
+          ? prev.map((i) => (i.id === id ? { ...i, quantity: i.quantity + qty } : i))
+          : [...prev, { ...item, id, quantity: qty }];
         writeStorage(next);
         return next;
       });

@@ -8,6 +8,7 @@ import {
   uuid,
   uniqueIndex,
   index,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { publishStatusEnum } from "./identity";
 
@@ -28,6 +29,10 @@ export const products = pgTable(
     label: text("label"),
     material: text("material"),
     color: text("color"),
+    productType: text("product_type"),
+    specs: jsonb("specs").$type<Record<string, string>>().notNull().default({}),
+    optionLabel: text("option_label"),
+    addons: jsonb("addons").$type<unknown>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

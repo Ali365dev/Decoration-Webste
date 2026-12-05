@@ -2,7 +2,8 @@
 
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Image from "next/image";
-import { useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
 
 export function ProductGallery({
   productName,
@@ -20,6 +21,7 @@ export function ProductGallery({
   galleryRef: RefObject<HTMLDivElement | null>;
 }) {
   const touchStart = useRef<number | null>(null);
+  const zoom = useHoverZoom();
   const move = (direction: -1 | 1) => {
     onIndexChange((index + direction + photos.length) % photos.length);
   };
@@ -27,7 +29,10 @@ export function ProductGallery({
   return (
     <div className="product-gallery" ref={galleryRef}>
       <div
+        ref={zoom.mainRef}
         className="product-main-image"
+        onMouseMove={(event) => zoom.onMove(event, Boolean(photos[index]))}
+        onMouseLeave={zoom.hide}
         onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
         onTouchEnd={(event) => {
           if (touchStart.current === null) return;
@@ -62,7 +67,36 @@ export function ProductGallery({
         <button className="gallery-zoom" type="button" aria-label="Zoom image" onClick={onZoom}>
           <Maximize2 size={18} strokeWidth={1.5} />
         </button>
+        {zoom.state ? (
+          <span
+            className="gallery-lens"
+            aria-hidden="true"
+            style={{ left: zoom.state.lensX, top: zoom.state.lensY, width: zoom.state.lensW, height: zoom.state.lensH }}
+          />
+        ) : null}
       </div>
+      {/* Magnified view of the area under the lens, shown beside the photo.
+          Rendered into <body> so nothing in the details column (buttons,
+          chips, animated elements) can ever paint above it. */}
+      {zoom.state && photos[index] ? createPortal(
+        <div
+          className="gallery-zoom-pane"
+          aria-hidden="true"
+          style={{ left: zoom.state.paneLeft, top: zoom.state.paneTop, width: zoom.state.paneW, height: zoom.state.paneH }}
+        >
+          <div
+            className="gallery-zoom-pane-image"
+            style={{
+              width: zoom.state.boxW * zoom.state.scale,
+              height: zoom.state.boxH * zoom.state.scale,
+              transform: `translate3d(${-zoom.state.lensX * zoom.state.scale}px, ${-zoom.state.lensY * zoom.state.scale}px, 0)`,
+            }}
+          >
+            <Image src={photos[index]} alt="" fill sizes="1600px" quality={90} className="object-cover" />
+          </div>
+        </div>,
+        document.body,
+      ) : null}
       {photos.length > 1 ? (
         <div className="product-thumbnails" aria-label="Product images">
           {photos.map((photo, photoIndex) => (
@@ -88,4 +122,85 @@ export function ProductGallery({
       ) : null}
     </div>
   );
+}
+
+type ZoomState = {
+  lensX: number;
+  lensY: number;
+  lensW: number;
+  lensH: number;
+  boxW: number;
+  boxH: number;
+  scale: number;
+  paneLeft: number;
+  paneTop: number;
+  paneW: number;
+  paneH: number;
+};
+
+/** Fraction of the photo the lens covers; the side pane shows that area enlarged. */
+const LENS = 0.42;
+const PANE_GAP = 24;
+
+/**
+ * Hover magnifier for mouse users on wide screens: a lens follows the cursor
+ * over the photo and a pane beside it (over the details column) shows the
+ * area under the lens enlarged. Pane and lens share the photo's aspect, so
+ * the enlarged image keeps the photo's object-cover crop exactly.
+ */
+function useHoverZoom() {
+  const mainRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<ZoomState | null>(null);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
+    const sync = () => setEnabled(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  // The pane is fixed to the viewport, so drop it if the page scrolls under the cursor.
+  useEffect(() => {
+    if (!state) return;
+    const hide = () => setState(null);
+    window.addEventListener("scroll", hide, { passive: true });
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide);
+      window.removeEventListener("resize", hide);
+    };
+  }, [state]);
+
+  function onMove(event: MouseEvent<HTMLDivElement>, hasPhoto: boolean) {
+    const el = mainRef.current;
+    if (!enabled || !hasPhoto || !el) return;
+    // Arrows and the zoom button keep their normal cursor and hide the lens.
+    if ((event.target as HTMLElement).closest("button")) {
+      setState(null);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const lensW = r.width * LENS;
+    const lensH = r.height * LENS;
+    const lensX = Math.min(Math.max(event.clientX - r.left - lensW / 2, 0), r.width - lensW);
+    const lensY = Math.min(Math.max(event.clientY - r.top - lensH / 2, 0), r.height - lensH);
+    const paneLeft = r.right + PANE_GAP;
+    const room = window.innerWidth - paneLeft - PANE_GAP;
+    const paneW = Math.min(r.width, room);
+    if (paneW < 200) {
+      setState(null);
+      return;
+    }
+    const paneH = paneW * (r.height / r.width);
+    setState({
+      lensX, lensY, lensW, lensH,
+      boxW: r.width, boxH: r.height,
+      scale: paneW / lensW,
+      paneLeft, paneTop: r.top, paneW, paneH,
+    });
+  }
+
+  return { mainRef, state, onMove, hide: () => setState(null) };
 }

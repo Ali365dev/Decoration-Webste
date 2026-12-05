@@ -1,16 +1,14 @@
-import { CheckCircle2, ChevronDown, Clock, Heart, MapPin, Package, Truck, UserRound } from "lucide-react";
+import { ChevronDown, Heart, MapPin, Package, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { AccountData, AccountOrder } from "@/lib/account-data";
 import { PasswordForm, ProfileForm, SignOutButton } from "./account-dashboard-client";
 import styles from "./dashboard.module.css";
+import { formatRs } from "@/lib/money";
 
 export type AccountTab = "orders" | "wishlist" | "addresses" | "profile";
 export const ACCOUNT_TABS: AccountTab[] = ["orders", "wishlist", "addresses", "profile"];
 
-const money = (amount: number, currency = "PKR") => {
-  const formatted = amount.toLocaleString("en-PK", { maximumFractionDigits: 0 });
-  return currency === "PKR" ? `Rs.${formatted}` : `${currency} ${formatted}`;
-};
+const money = (amount: number, currency = "PKR") => formatRs(amount, currency);
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
@@ -134,21 +132,17 @@ function OrdersPanel({ orders }: { orders: AccountOrder[] }) {
     );
   }
 
-  const counts = {
-    total: orders.length,
-    active: orders.filter(o => ["pending", "paid", "processing"].includes(o.status)).length,
-    shipped: orders.filter(o => ["shipped", "fulfilled"].includes(o.status)).length,
-    delivered: orders.filter(o => o.status === "delivered").length,
-  };
+  const active = orders.filter((o) => ["pending", "paid", "processing", "shipped", "fulfilled"].includes(o.status)).length;
+  const delivered = orders.filter((o) => o.status === "delivered").length;
+  const note = [
+    `${orders.length} ${orders.length === 1 ? "order" : "orders"}`,
+    active ? `${active} in progress` : null,
+    delivered ? `${delivered} delivered` : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <>
-      <div className={styles.statRow}>
-        <StatCard label="Total orders" count={counts.total} Icon={Package} />
-        <StatCard label="In progress" count={counts.active} Icon={Clock} />
-        <StatCard label="Shipped" count={counts.shipped} Icon={Truck} />
-        <StatCard label="Delivered" count={counts.delivered} Icon={CheckCircle2} />
-      </div>
+      <PanelHead title="Orders" note={note} />
 
       <div className={styles.tableWrap}>
         <div className={styles.tableHead}>
@@ -167,29 +161,13 @@ function OrdersPanel({ orders }: { orders: AccountOrder[] }) {
   );
 }
 
-function StatCard({ label, count, Icon }: { label: string; count: number; Icon: typeof Package }) {
-  return (
-    <div className={styles.statCard}>
-      <div>
-        <p className={styles.statLabel}>{label}</p>
-        <p className={styles.statCount}>{count}</p>
-      </div>
-      <div className={styles.statIcon} aria-hidden="true">
-        <Icon size={20} strokeWidth={1.5} />
-      </div>
-    </div>
-  );
-}
-
 function OrderRow({ order }: { order: AccountOrder }) {
   const status = STATUS[order.status] ?? { label: order.status, step: 0 };
 
-  const badgeClass =
-    ["cancelled", "refunded", "returned"].includes(order.status) ? styles.badgeCancelled :
-    order.status === "delivered" ? styles.badgeDelivered :
-    ["shipped", "fulfilled"].includes(order.status) ? styles.badgeShipped :
-    ["paid", "processing"].includes(order.status) ? styles.badgeActive :
-    styles.badgePending;
+  const tone =
+    ["cancelled", "refunded", "returned"].includes(order.status) ? styles.toneClosed :
+    order.status === "delivered" ? styles.toneDone :
+    styles.toneLive;
 
   return (
     <li>
@@ -199,7 +177,7 @@ function OrderRow({ order }: { order: AccountOrder }) {
           <span className={styles.tableDate}>{longDate(order.createdAt)}</span>
           <span className={styles.tableItems}>{order.itemCount}</span>
           <span className={styles.tableTotal}>{money(order.total, order.currency)}</span>
-          <span className={`${styles.badge} ${badgeClass}`}>{status.label}</span>
+          <span className={`${styles.badge} ${tone}`}>{status.label}</span>
           <ChevronDown size={16} strokeWidth={1.5} className={styles.rowChevron} aria-hidden="true" />
         </summary>
         {order.items.length ? (
@@ -220,15 +198,26 @@ function OrderRow({ order }: { order: AccountOrder }) {
             <ul className={styles.lines}>
               {order.items.map((item, i) => (
                 <li key={`${item.title}-${i}`} className={styles.line}>
-                  <span>
-                    {item.title}
-                    {item.variant && item.variant !== item.title ? <span className={styles.lineVariant}> · {item.variant}</span> : null}
-                    {" "}× {item.quantity}
+                  <span className={styles.lineThumb}>
+                    {item.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- catalogue images come from several hosts
+                      <img src={item.imageUrl} alt="" loading="lazy" />
+                    ) : null}
                   </span>
-                  <span>{money(item.unitPrice * item.quantity, order.currency)}</span>
+                  <span className={styles.lineText}>
+                    <span className={styles.lineName}>{item.title}</span>
+                    <span className={styles.lineVariant}>
+                      {item.variant && item.variant !== item.title ? `${item.variant} · ` : ""}Qty {item.quantity}
+                    </span>
+                  </span>
+                  <span className={styles.linePrice}>{money(item.unitPrice * item.quantity, order.currency)}</span>
                 </li>
               ))}
             </ul>
+            <div className={styles.orderFoot}>
+              <span>Total <strong>{money(order.total, order.currency)}</strong></span>
+              <Link href={`/pages/track-order?order=${encodeURIComponent(order.number)}`} className={styles.trackLink}>Track delivery</Link>
+            </div>
           </div>
         ) : null}
       </details>

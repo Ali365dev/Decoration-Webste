@@ -49,6 +49,12 @@ export function StickyHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // How much of the top of the screen the header covers right now, so pinned
+  // content (the product gallery) can sit just below it.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--header-offset", hidden ? "0px" : "var(--header-h, 0px)");
+  }, [hidden]);
+
   return (
     <div
       ref={wrapRef}

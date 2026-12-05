@@ -13,18 +13,14 @@ import toast from 'react-hot-toast'
 
 // ** Services Import
 import { getOrderById, updateOrderStatus } from 'src/services/orders'
-import { getShipmentByOrderId } from 'src/services/shipments'
 
 // ** Demo Components Imports
 import PreviewCard from 'src/views/apps/invoice/preview/PreviewCard'
 import PreviewActions from 'src/views/apps/invoice/preview/PreviewActions'
-import CreateShipmentDrawer from 'src/views/shipping/CreateShipmentDrawer'
 
 const OrderPreview = ({ id }) => {
   const [error, setError] = useState(false)
   const [order, setOrder] = useState(null)
-  const [shipment, setShipment] = useState(null)
-  const [shipmentDrawerOpen, setShipmentDrawerOpen] = useState(false)
 
   const fetchOrder = useCallback(() => {
     getOrderById(id)
@@ -32,14 +28,9 @@ const OrderPreview = ({ id }) => {
       .catch(() => { setOrder(null); setError(true) })
   }, [id])
 
-  const fetchShipment = useCallback(() => {
-    getShipmentByOrderId(id).then(setShipment).catch(() => setShipment(null))
-  }, [id])
-
   useEffect(() => {
     fetchOrder()
-    fetchShipment()
-  }, [fetchOrder, fetchShipment])
+  }, [fetchOrder])
 
   const handleStatusChange = status => {
     updateOrderStatus(id, status)
@@ -60,18 +51,10 @@ const OrderPreview = ({ id }) => {
           <PreviewActions
             id={id}
             order={order}
-            shipment={shipment}
             onStatusChange={handleStatusChange}
             onRefresh={fetchOrder}
-            onCreateShipment={() => setShipmentDrawerOpen(true)}
           />
         </Grid>
-        <CreateShipmentDrawer
-          open={shipmentDrawerOpen}
-          toggle={() => setShipmentDrawerOpen(false)}
-          orderId={order.id}
-          onCreated={fetchShipment}
-        />
       </Grid>
     )
   } else if (error) {

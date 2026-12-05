@@ -78,6 +78,32 @@ export const addAnnouncement = (working, id) => {
   return { ...working, sections: [...working.sections.slice(0, at), section, ...working.sections.slice(at)] }
 }
 
+export const PROMO_TYPE = 'promo_banner'
+
+export const MAX_PROMOS = 3
+
+/** A new promo banner, hidden until the owner fills it in, placed right after the top slideshow. */
+export const addPromo = (working, id) => {
+  const section = {
+    id,
+    type: PROMO_TYPE,
+    hidden: true,
+    isNew: true,
+    data: { eyebrow: '', headline: '', body: '', ctaLabel: 'Shop now', ctaHref: '/collections/new-in', imageUrl: '', code: '', tone: 'light' }
+  }
+  const types = working.sections.map(s => s.type)
+  const hero = types.indexOf('hero')
+  const at = hero !== -1 ? hero + 1 : types.lastIndexOf(ANNOUNCEMENT_TYPE) + 1
+
+  return { ...working, sections: [...working.sections.slice(0, at), section, ...working.sections.slice(at)] }
+}
+
+/** A picked date ("2026-12-15") → the end of that day in Pakistan time, as the banner stores it. */
+export const promoEndFromDate = date => (date ? `${date}T23:59:59+05:00` : undefined)
+
+/** The stored end → the date input's value. */
+export const promoDateFromEnd = endsAt => (typeof endsAt === 'string' ? endsAt.slice(0, 10) : '')
+
 const PLAIN_NAMES = { 'new-in': 'New in', sale: 'Sale' }
 
 /**

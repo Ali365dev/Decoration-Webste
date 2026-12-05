@@ -88,3 +88,21 @@ describe("menu links from a collection", () => {
     expect(collectionToLink({ slug: "sale", name: "Sale (products with a sale price)" }, 2)).toEqual({ label: "Sale", href: "/collections/sale" });
   });
 });
+
+describe("promo banners in the home editor", () => {
+  it("adds a hidden promo banner right after the top slideshow", async () => {
+    const { addPromo, PROMO_TYPE } = await import("../../apps/dashboard/src/views/settings/storefront/state.js");
+    const working = { sections: [{ id: "a", type: "announcement" }, { id: "h", type: "hero" }] };
+    const next = addPromo(working, "new-1");
+    expect(next.sections.map((s: { id: string }) => s.id)).toEqual(["a", "h", "new-1"]);
+    expect(next.sections[2]).toMatchObject({ type: PROMO_TYPE, hidden: true, isNew: true, data: { tone: "light" } });
+  });
+
+  it("turns a picked end date into the end of that day in Pakistan, and back", async () => {
+    const { promoEndFromDate, promoDateFromEnd } = await import("../../apps/dashboard/src/views/settings/storefront/state.js");
+    expect(promoEndFromDate("2026-12-15")).toBe("2026-12-15T23:59:59+05:00");
+    expect(promoEndFromDate("")).toBeUndefined();
+    expect(promoDateFromEnd("2026-12-15T23:59:59+05:00")).toBe("2026-12-15");
+    expect(promoDateFromEnd(undefined)).toBe("");
+  });
+});

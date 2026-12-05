@@ -187,8 +187,13 @@
   .actions { display: none; }
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .card { padding-inline: 0; }
+}
+
 @media (max-width: 767px) {
-  .card { margin-bottom: 0; }
+  /* The grid gap already separates cards on phones; side padding only shrank the photos. */
+  .card { margin-bottom: 0; padding-inline: 0; }
   .badge { top: 10px; left: 10px; padding: 4px 10px; font-size: 12px; line-height: 21px; }
   .details { padding-top: 11px; }
   .name { font-size: 12px; line-height: 1.45; }

@@ -31,6 +31,10 @@ const navigation = () => {
           path: '/catalog/collections'
         },
         {
+          title: 'Attributes',
+          path: '/catalog/attributes'
+        },
+        {
           title: 'Reviews',
           path: '/catalog/reviews'
         }

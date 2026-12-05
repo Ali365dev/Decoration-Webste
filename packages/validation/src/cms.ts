@@ -48,6 +48,7 @@ export const SECTION_TYPES = [
   "trust_badges",
   "customer_reviews",
   "newsletter",
+  "promo_banner",
 ] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
 
@@ -145,6 +146,19 @@ export const sectionDataSchemas = {
     subtitle: optionalText(200),
     placeholder: optionalText(60),
     ctaLabel: optionalText(30),
+  }),
+  promo_banner: z.object({
+    ...hidden,
+    eyebrow: optionalText(40),
+    headline: text(80),
+    body: optionalText(200),
+    ctaLabel: text(30),
+    ctaHref: linkHref,
+    imageUrl: imageSrc,
+    code: optionalText(30),
+    // The banner hides itself after this moment. Stored with its offset, for example 2026-12-15T23:59:59+05:00.
+    endsAt: z.iso.datetime({ offset: true, error: "Choose an end date." }).optional(),
+    tone: z.enum(["light", "dark"]).default("light"),
   }),
 } satisfies Record<SectionType, z.ZodType>;
 

@@ -141,7 +141,8 @@ export function CollectionView({ products, collectionSlug }: CollectionViewProps
           className="collection-filter-button"
           aria-expanded={mobileFilterOpen || filterOpen}
           onClick={() => {
-            if (window.matchMedia("(max-width: 767px)").matches) setMobileFilterOpen(true);
+            // Phones and tablets filter in a drawer so the grid keeps the full width.
+            if (window.matchMedia("(max-width: 1023px)").matches) setMobileFilterOpen(true);
             else setFilterOpen((open) => !open);
           }}
         >

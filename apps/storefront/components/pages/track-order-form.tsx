@@ -22,7 +22,7 @@ interface TrackedOrder {
   createdAt: string;
 }
 
-export function TrackOrderForm() {
+export function TrackOrderForm({ defaultOrder = "" }: { defaultOrder?: string }) {
   const [tracked, setTracked] = useState<TrackedOrder | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -56,7 +56,7 @@ export function TrackOrderForm() {
           <label htmlFor="track-order" className="mb-2 block text-[13px] font-medium text-ink">
             Order number
           </label>
-          <input id="track-order" name="order" required className={fieldClass} placeholder="DW-10482" />
+          <input id="track-order" name="order" required className={fieldClass} placeholder="DW-10482" defaultValue={defaultOrder} />
         </div>
         <div>
           <label htmlFor="track-email" className="mb-2 block text-[13px] font-medium text-ink">

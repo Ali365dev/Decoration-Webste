@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { PRODUCT_TYPE_KEYS } from "@dec-walls/domain/catalog/product-types";
 
 export class InputError extends Error {
   status = 400;
@@ -15,7 +16,37 @@ const optionalText = z
   .nullish()
   .transform((v) => (v && v.trim() ? v.trim() : null));
 
-export const productInputSchema = z.object({
+const addonGroupSchema = z.object({
+  group: z.string().trim().min(1).max(40),
+  required: z.boolean().default(true),
+  options: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(60),
+        prices: z.record(z.string().trim().min(1), z.coerce.number().min(0)).default({}),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+// Attributes are optional so a form that does not know about them leaves them as they are.
+const attributeFields = {
+  productType: z.enum(PRODUCT_TYPE_KEYS as [string, ...string[]]).nullish(),
+  optionLabel: optionalText.optional(),
+  specs: z
+    .record(z.string(), z.string().max(400))
+    .optional()
+    .transform((specs) => {
+      if (!specs) return undefined;
+      const out: Record<string, string> = {};
+      for (const [key, value] of Object.entries(specs)) if (value.trim()) out[key] = value.trim();
+      return out;
+    }),
+  addons: z.array(addonGroupSchema).max(2).optional(),
+};
+
+const productObjectSchema = z.object({
   name: z.string().trim().min(3),
   slug: z.string().trim().min(1).optional(),
   description: optionalText,
@@ -50,6 +81,27 @@ export const productInputSchema = z.object({
       }),
     )
     .default([]),
+  ...attributeFields,
+});
+
+// A frame price is keyed by a size (variant title); a key that is not one of the product's sizes
+// would never be offered, so it is refused rather than saved silently.
+export const productInputSchema = productObjectSchema.superRefine((input, ctx) => {
+  if (!input.addons?.length) return;
+  const sizes = new Set((input.variants.length ? input.variants.map((v) => v.title) : ["Default"]).map((t) => t.trim().toLowerCase()));
+  input.addons.forEach((group, g) =>
+    group.options.forEach((option, o) => {
+      for (const key of Object.keys(option.prices)) {
+        if (!sizes.has(key.trim().toLowerCase())) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["addons", g, "options", o, "prices", key],
+            message: `"${option.label}" has a price for "${key}", which is not one of this product's sizes`,
+          });
+        }
+      }
+    }),
+  );
 });
 
 export type ProductInput = z.output<typeof productInputSchema>;

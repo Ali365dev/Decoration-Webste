@@ -6,43 +6,20 @@ import { ArrowUpRight, Heart, HelpCircle, Layers, Minus, Plus, RefreshCw, Share2
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { Reveal } from "@/components/motion/reveal";
 import productStyles from "@/components/product/product-detail.module.css";
 import { useCart } from "@/app/cart-context";
+import { formatRs } from "@/lib/money";
+import { optionsForSize, resolveFrameChoice } from "@dec-walls/domain/catalog/addons";
+import { ProductOptions, activeVariants, frameGroup, hasSizeChoice } from "@/components/product/product-options";
+import { ProductSpecs } from "@/components/product/product-specs";
 
 function formatPrice(amount: number, currency: string) {
-  return `${currency === "PKR" ? "Rs." : `${currency} `}${amount.toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return currency === "PKR" ? formatRs(amount) : `${currency} ${amount.toLocaleString("en-PK")}`;
 }
-
-const bedInBagBundle = [
-  {
-    id: "bed-in-a-bag-current",
-    name: "BED IN A BAG",
-    amount: 44500,
-    image:
-      "https://bareezehome.com.pk/cdn/shop/files/CAPP-169-QF-RP.jpg?v=1793964554&width=493",
-  },
-  {
-    id: "bed-in-a-bag-artboard",
-    name: "BED IN A BAG",
-    amount: 44000,
-    image:
-      "https://bareezehome.com.pk/cdn/shop/files/Artboard_1_copy_3.jpg?v=1790154063&width=493",
-  },
-  {
-    id: "bed-in-a-bag-capp-180",
-    name: "BED IN A BAG",
-    amount: 47000,
-    image:
-      "https://bareezehome.com.pk/cdn/shop/files/CAPP-180.jpg?v=1793964544&width=493",
-  },
-];
 
 export function ProductExperience({
   product,
@@ -62,61 +39,58 @@ export function ProductExperience({
     ...photos,
     ...(product.galleryImageUrls ?? []),
   ]));
-  const isSilkSheet = product.slug === "silk-plain-bed-sheet-set";
-  const isKhaise = product.slug === "khaise";
-  const isBedInBag = product.slug === "capp-169-qf-rp";
-  const optionName = isBedInBag ? "Bed In a Bag" : product.name;
-  const sizeOptions = isBedInBag
-    ? ["King"]
-    : isSilkSheet
-    ? ["KING (100X100 IN.)"]
-    : isKhaise
-      ? ["SINGLE (60X90 IN.)", "DOUBLE (90X95 IN.)"]
-      : [];
+  const variants = useMemo(() => activeVariants(product), [product]);
+  const group = frameGroup(product);
+  const [variant, setVariant] = useState(() => variants.find((v) => v.title !== "Default") ?? variants[0] ?? null);
+  const [frame, setFrame] = useState<string | null>(() =>
+    group && variant ? resolveFrameChoice(group, variant.title, null) : null,
+  );
   const [photoIndex, setPhotoIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState(sizeOptions[0] ?? "");
-  const [selectedBundleIds, setSelectedBundleIds] = useState<string[]>(
-    bedInBagBundle.map((item) => item.id),
-  );
   const [added, setAdded] = useState(false);
   const { addItem, openCart } = useCart();
   const [zoomed, setZoomed] = useState(false);
-  const [activeTab, setActiveTab] = useState<"description" | "reviews" | "shipping" | "returns">("description");
-  const [mobilePanel, setMobilePanel] = useState<string | null>("description");
   const [recentlyViewed, setRecentlyViewed] = useState<ProductDto[]>([]);
   const [showDesktopSticky, setShowDesktopSticky] = useState(false);
   const galleryRef = useRef<HTMLDivElement>(null);
-  const currentPrice = isKhaise && selectedSize.startsWith("DOUBLE") ? 18000 : product.price.amount;
-  // Only show a strike-through price when it is really higher than the price being sold
-  // (Khaise "Double" overrides the price, so the catalog compare-at price no longer applies).
-  const compareAmount = product.compareAtPrice && !(isKhaise && selectedSize.startsWith("DOUBLE")) && product.compareAtPrice.amount > currentPrice
-    ? product.compareAtPrice.amount
-    : null;
+
+  const chooseVariant = useCallback((next: NonNullable<typeof variant>) => {
+    setVariant(next);
+    if (group) setFrame((current) => resolveFrameChoice(group, next.title, current));
+  }, [group]);
+
+  const framePrice = group && variant && frame
+    ? optionsForSize(group, variant.title).find((f) => f.label === frame)?.price ?? 0
+    : 0;
+  const basePrice = variant?.price.amount ?? product.price.amount;
+  const currentPrice = basePrice + framePrice;
+  const baseCompare = variant ? variant.compareAtPrice?.amount ?? (variants.length <= 1 ? product.compareAtPrice?.amount : undefined) : product.compareAtPrice?.amount;
+  // Only show a strike-through price when it is really higher than the size's own price.
+  const compareAmount = baseCompare && baseCompare > basePrice ? baseCompare + framePrice : null;
   const discountPercent = compareAmount ? Math.round((1 - currentPrice / compareAmount) * 100) : 0;
-  const bundleTotal = bedInBagBundle
-    .filter((item) => selectedBundleIds.includes(item.id))
-    .reduce((total, item) => total + item.amount, 0);
+  const sizeForCart = variant && variant.title !== "Default" ? variant.title : undefined;
 
   const addTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Single add-to-bag handler shared by the main, sticky and bundle buttons
+  // One add-to-bag handler shared by the main and sticky buttons
   // (the sticky buttons previously only flipped the "Added" label without adding anything).
   const handleAdd = useCallback(() => {
     addItem({
-      id: selectedSize ? `${product.slug}-${selectedSize}` : product.slug,
+      id: product.slug,
       slug: product.slug,
       name: product.name,
       price: currentPrice,
       currency: product.price.currency,
       quantity,
-      size: selectedSize || undefined,
+      size: sizeForCart,
       imageUrl: galleryPhotos[0],
+      addons: group && frame ? [{ group: group.group, label: frame }] : undefined,
+      addonPrice: framePrice || undefined,
     });
     openCart();
     setAdded(true);
     if (addTimer.current) clearTimeout(addTimer.current);
     addTimer.current = setTimeout(() => setAdded(false), 2000);
-  }, [addItem, currentPrice, galleryPhotos, product.name, product.price.currency, product.slug, quantity, selectedSize]);
+  }, [addItem, currentPrice, frame, framePrice, galleryPhotos, group, openCart, product.name, product.price.currency, product.slug, quantity, sizeForCart]);
 
   useEffect(() => () => { if (addTimer.current) clearTimeout(addTimer.current); }, []);
 
@@ -154,9 +128,9 @@ export function ProductExperience({
   return (
     <>
       <nav className="product-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Home</Link><span>/</span><Link href={`/collections/${isBedInBag ? "new-in" : collectionSlug}`}>{isBedInBag ? "BEDDING" : collectionSlug.replaceAll("-", " ")}</Link><span>/</span><span>{product.name}</span>
+        <Link href="/">Home</Link><span>/</span><Link href={`/collections/${collectionSlug}`}>{collectionSlug.replaceAll("-", " ")}</Link><span>/</span><span>{product.name}</span>
       </nav>
-      <div className={`product-detail-layout ${isBedInBag ? "bed-in-a-bag-page" : ""}`}>
+      <div className="product-detail-layout">
         <ProductGallery
           productName={product.name}
           photos={galleryPhotos}
@@ -176,23 +150,17 @@ export function ProductExperience({
             {compareAmount && product.compareAtPrice ? <s className="product-compare-price">{formatPrice(compareAmount, product.compareAtPrice.currency)}</s> : null}
           </p>
 
-          <div className="product-options">
-            <div className="variant-option">
-              <div className="product-option-heading"><span>Option:</span><span>{optionName}</span></div>
-              <button className="variant-chip selected" type="button" aria-pressed="true">{isBedInBag ? "Bed In a Bag" : isKhaise ? "Khaise" : product.name}</button>
-            </div>
-            {sizeOptions.length ? (
-              <div className="variant-option">
-                <div className="product-option-heading"><span>Size:</span><span>{selectedSize}</span></div>
-                <div className="variant-choices">
-                  {sizeOptions.map((size) => <button key={size} className={`variant-chip ${selectedSize === size ? "selected" : ""}`} type="button" aria-pressed={selectedSize === size} onClick={() => setSelectedSize(size)}>{size}</button>)}
-                </div>
-              </div>
-            ) : null}
-          </div>
+          <ProductOptions
+            product={product}
+            variants={variants}
+            variant={variant}
+            onVariant={chooseVariant}
+            frame={frame}
+            onFrame={setFrame}
+          />
 
           <div className="product-addons">
-            {!isBedInBag ? <a href="#size-guide"><ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" /> Size guide</a> : null}
+            <a href="#size-guide"><ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" /> Size guide</a>
             <a href="mailto:hello@decwalls.pk?subject=Product%20question"><HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" /> Ask a Question</a>
             <button
               type="button"
@@ -220,86 +188,16 @@ export function ProductExperience({
             <Link href="/wishlist" className="product-action-button" aria-label="Wishlist"><Heart size={16} strokeWidth={1.5} /></Link>
             <button type="button" className="product-action-button" aria-label="Compare product"><Layers size={16} strokeWidth={1.5} /></button>
           </div>
-          {isBedInBag ? (
-            <section className={productStyles.bundle} aria-label="Frequently bought together">
-              <h2 className={productStyles.bundleTitle}>Frequently bought together</h2>
-              <div className={productStyles.bundleItems}>
-                {bedInBagBundle.map((item) => {
-                  const checked = selectedBundleIds.includes(item.id);
-                  return (
-                    <label key={item.id} className={productStyles.bundleItem}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => setSelectedBundleIds((current) => checked
-                          ? current.filter((id) => id !== item.id)
-                          : [...current, item.id])}
-                      />
-                      <Image src={item.image} alt={item.name} width={80} height={80} />
-                      <span className={productStyles.bundleProductText}>
-                        <span>{item.name}</span>
-                        <strong>{formatPrice(item.amount, product.price.currency)}</strong>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              <div className={productStyles.bundleFooter}>
-                <span>Total: <strong>{formatPrice(bundleTotal, product.price.currency)}</strong></span>
-                <button type="button" onClick={handleAdd}>
-                  {added ? "Added to bag" : "Add selected to bag"}
-                </button>
-              </div>
-            </section>
-          ) : null}
-          <div className="product-meta-row"><span>Sku:</span><span>{isBedInBag ? `CAPP-169-QF-RP-Bed In a Bag-${selectedSize}` : isSilkSheet ? "FPBS-199-SILK PLAIN BED SHEET SET-KING (100X100 IN.)" : isKhaise ? `FKH-137-KHAISE-${selectedSize}` : product.slug.toUpperCase()}</span></div>
-          {(isSilkSheet || isKhaise || isBedInBag) ? <div className="product-meta-row"><span>Color:</span><span>{isSilkSheet ? "PEACH" : isKhaise ? "O-WHITE" : "GREY"}</span></div> : null}
+          <div className="product-meta-row"><span>Sku:</span><span>{variant?.sku ?? product.slug.toUpperCase()}</span></div>
           <div className="product-meta-row"><span>Available:</span><span>In stock</span></div>
           <div className="product-delivery-note">
             <p><Truck size={18} strokeWidth={1.4} /><span><strong>Estimate delivery times:</strong> 3-4 days</span></p>
             <p><RefreshCw size={18} strokeWidth={1.4} /><span><strong>Disclaimer:</strong> Actual colors may vary due to variations on screen</span></p>
           </div>
 
-        </div>
-      </div>
+          <ProductInfoSections product={product} reviews={reviews} />
 
-      <Reveal as="section" className={productStyles.infoTabsSection}>
-        <ul className={productStyles.infoTabsList} role="tablist" aria-label="Product information">
-          {(["description", "reviews", "shipping", "returns"] as const).map((tab) => (
-            <li key={tab} className={productStyles.infoTabItem}>
-              <button
-                id={`product-tab-${tab}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                aria-controls="product-tab-panel"
-                className={`${productStyles.infoTabButton} ${activeTab === tab ? productStyles.infoTabActive : ""}`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab === "shipping" ? "Shipping & Returns" : tab === "returns" ? "Return Policies" : tab === "reviews" ? "Review" : "Description"}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div key={activeTab} id="product-tab-panel" className={productStyles.infoTabPanel} role="tabpanel" aria-labelledby={`product-tab-${activeTab}`}>
-          <ProductTabContent tab={activeTab} product={product} reviews={reviews} />
         </div>
-      </Reveal>
-
-      <div className={`product-mobile-accordions ${productStyles.mobileInfoTabs}`} aria-label="Product information">
-        {([
-          ["description", "Description"],
-          ["reviews", "Review"],
-          ["shipping", "Shipping & Returns"],
-          ["returns", "Return Policies"],
-        ] as const).map(([tab, label]) => (
-          <section key={tab} className="product-mobile-accordion">
-            <button type="button" aria-expanded={mobilePanel === tab} onClick={() => setMobilePanel((current) => current === tab ? null : tab)}>
-              {label}<span aria-hidden="true">{mobilePanel === tab ? "−" : "+"}</span>
-            </button>
-            {mobilePanel === tab ? <div className="product-mobile-accordion-content"><ProductTabContent tab={tab} product={product} reviews={reviews} /></div> : null}
-          </section>
-        ))}
       </div>
 
       <ProductShelf title="Recently Viewed" products={recentlyViewed.length ? recentlyViewed : recommendedProducts.filter((item) => item.id !== product.id).slice(0, 4)} />
@@ -327,9 +225,18 @@ export function ProductExperience({
           <div><strong>{product.name}</strong><span>{formatPrice(currentPrice, product.price.currency)}</span></div>
         </div>
         <div className="desktop-sticky-actions">
-          <select aria-label="Product size" value={selectedSize || product.name} onChange={(event) => setSelectedSize(event.target.value === product.name ? "" : event.target.value)}>
-            {sizeOptions.length ? sizeOptions.map((size) => <option key={size} value={size}>{product.name.toUpperCase()} / {size} - Rs.{(isKhaise && size.startsWith("DOUBLE") ? 18000 : product.price.amount).toLocaleString("en-PK")}</option>) : <option value={product.name}>{product.name}</option>}
-          </select>
+          {hasSizeChoice(variants) ? (
+            <select
+              aria-label={product.optionLabel || "Size"}
+              value={variant?.id ?? ""}
+              onChange={(event) => {
+                const next = variants.find((v) => v.id === event.target.value);
+                if (next) chooseVariant(next);
+              }}
+            >
+              {variants.map((v) => <option key={v.id} value={v.id}>{v.title} · {formatPrice(v.price.amount, v.price.currency)}</option>)}
+            </select>
+          ) : null}
           <div className="quantity-stepper" aria-label="Quantity">
             <button type="button" aria-label="Decrease quantity" onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={14} /></button>
             <span>{quantity}</span>
@@ -346,6 +253,64 @@ export function ProductExperience({
         </div>
       ) : null}
     </>
+  );
+}
+
+type InfoSection = "description" | "reviews" | "shipping" | "returns";
+
+/**
+ * Description, reviews, shipping and returns as sections in the details
+ * column. Keeping them beside the gallery makes that column the long one, so
+ * the photos stay pinned while the customer reads. Each opens and closes with
+ * a height animation; Description starts open.
+ */
+function ProductInfoSections({ product, reviews }: { product: ProductDto; reviews: ReviewDto[] }) {
+  const [open, setOpen] = useState<InfoSection[]>(["description"]);
+  const sections: [InfoSection, string][] = [
+    ["description", "Description"],
+    ["reviews", reviews.length ? `Reviews (${reviews.length})` : "Reviews"],
+    ["shipping", "Shipping & Returns"],
+    ["returns", "Return Policies"],
+  ];
+  const toggle = (key: InfoSection) =>
+    setOpen((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+
+  return (
+    <div className={productStyles.sections}>
+      {sections.map(([key, label]) => {
+        const isOpen = open.includes(key);
+        return (
+          <section key={key} className={`${productStyles.section} ${isOpen ? productStyles.sectionOpen : ""}`}>
+            <h2 className={productStyles.sectionHeading}>
+              <button
+                type="button"
+                id={`product-section-${key}`}
+                aria-expanded={isOpen}
+                aria-controls={`product-section-${key}-panel`}
+                className={productStyles.sectionButton}
+                onClick={() => toggle(key)}
+              >
+                <span className={productStyles.sectionLabel}>{label}</span>
+                <span className={productStyles.sectionIcon} aria-hidden="true" />
+              </button>
+            </h2>
+            <div
+              id={`product-section-${key}-panel`}
+              role="region"
+              aria-labelledby={`product-section-${key}`}
+              inert={!isOpen}
+              className={productStyles.sectionBody}
+            >
+              <div className={productStyles.sectionInner}>
+                <div className={productStyles.sectionContent}>
+                  <ProductTabContent tab={key} product={product} reviews={reviews} />
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -375,7 +340,14 @@ function StarRating({ rating, max = 5, size = 16 }: { rating: number; max?: numb
 }
 
 function ProductTabContent({ tab, product, reviews = [] }: { tab: "description" | "reviews" | "shipping" | "returns"; product: ProductDto; reviews?: ReviewDto[] }) {
-  if (tab === "description") return <p>{product.description ?? `${product.name} from our carefully selected home collection. Actual colours may vary slightly due to screen settings.`}</p>;
+  if (tab === "description") {
+    return (
+      <>
+        <p>{product.description ?? `${product.name} from our carefully selected home collection. Actual colours may vary slightly due to screen settings.`}</p>
+        <ProductSpecs product={product} />
+      </>
+    );
+  }
   if (tab === "reviews") {
     if (!reviews.length) {
       return (

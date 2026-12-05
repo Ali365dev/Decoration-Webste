@@ -711,6 +711,27 @@
 .product-description p { margin: 0 0 18px; max-width: 600px; color: #666; font-size: 12px; line-height: 1.9; }
 .mobile-sticky-buy { display: none; }
 .desktop-sticky-buy { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; display: flex; min-height: 100px; align-items: center; justify-content: space-between; gap: 24px; padding: 14px max(24px, calc((100vw - 1260px) / 2)); border-top: 1px solid #e8e8e8; background: white; box-shadow: 0 -5px 24px rgb(0 0 0 / 7%); pointer-events: none; }
+/* Product pages from tablet up: keep back-to-top and the footer's last row clear of the sticky bar. */
+@media (min-width: 768px) {
+  body:has(.desktop-sticky-buy) .scroll-to-top { bottom: 116px; }
+  body:has(.desktop-sticky-buy) footer { padding-bottom: 100px; }
+}
+/* Product photo hover magnifier (desktop mouse only; see useHoverZoom). */
+.gallery-lens {
+  position: absolute; z-index: 3; pointer-events: none;
+  border: 1px solid rgb(255 255 255 / 70%); background: rgb(255 255 255 / 22%);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 6%);
+}
+.product-main-image:has(.gallery-lens) { cursor: crosshair; }
+.gallery-zoom-pane {
+  position: fixed; z-index: 60; overflow: hidden; pointer-events: none;
+  background: #f4f2ef; box-shadow: 0 18px 50px rgb(0 0 0 / 16%);
+  animation: gallery-zoom-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gallery-zoom-pane-image { position: absolute; top: 0; left: 0; will-change: transform; }
+@keyframes gallery-zoom-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gallery-zoom-pane { animation: none; } }
+
 .desktop-sticky-product { display: flex; min-width: 250px; align-items: center; gap: 14px; color: #111; }
 .desktop-sticky-product > img { width: 60px; height: 60px; }
 .desktop-sticky-product > div { display: grid; gap: 4px; }
@@ -802,6 +823,16 @@
   .mobile-sticky-buy .quantity-stepper { min-height: 42px; border-color: transparent; background: #f5f5f5; }
   .mobile-sticky-buy > button { min-height: 42px; border-radius: 30px; background: #111; color: #fff; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
   .desktop-sticky-buy { display: none; }
+  /* Keep the end of the footer clear of the fixed add-to-bag bar. */
+  body:has(.mobile-sticky-buy) footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* Tablets: filters open in the drawer, products use the full width. */
+  .collection-layout,
+  .collection-layout.sidebar-closed { display: block; }
+  .collection-layout > .collection-sidebar { display: none; }
+  .collection-grid.cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -865,6 +896,45 @@
     transition: none;
     animation: none;
   }
+}
+
+/* ─── Category showcase ─────────────────────────────────────── */
+/* Taller portrait cards in the showcase carousel. */
+.category-showcase .product-card-image { aspect-ratio: 3 / 4; }
+
+/* Cards wait hidden until the row scrolls into view, then use .collection-tabs-item. */
+.showcase-card-pending { opacity: 0; }
+
+/* Category list: underline slides in from the left on hover, stays on the active item. */
+.showcase-nav-link { position: relative; padding-bottom: 5px; }
+.showcase-nav-link::after {
+  position: absolute; right: 0; bottom: 0; left: 0; height: 1.5px; content: "";
+  transform: scaleX(0); transform-origin: right; background: #f05e2d;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.showcase-nav-link:hover::after,
+.showcase-nav-link:focus-visible::after,
+.showcase-nav-link[aria-current="true"]::after { transform: scaleX(1); transform-origin: left; }
+
+/* Banner link: underline wipes out and back in on hover. */
+.showcase-cta { position: relative; padding-bottom: 4px; }
+.showcase-cta::after {
+  position: absolute; right: 0; bottom: 0; left: 0; height: 1px; content: "";
+  background: currentColor; transform-origin: right;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.showcase-cta:hover::after { animation: showcase-wipe 620ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes showcase-wipe {
+  0% { transform: scaleX(1); transform-origin: right; }
+  45% { transform: scaleX(0); transform-origin: right; }
+  46% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-nav-link::after { transition: none; }
+  .showcase-card-pending { opacity: 1; }
+  .showcase-cta:hover::after { animation: none; }
 }
 
 /* ─── Scroll reveal ──────────────────────────────────────────── */

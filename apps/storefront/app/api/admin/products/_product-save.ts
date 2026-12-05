@@ -15,6 +15,7 @@ import {
   slugify,
   type ProductInput,
 } from "./_product-input";
+import { rememberProductValues } from "../attributes/_library";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -63,6 +64,10 @@ const productFields = (input: ProductInput) => ({
   priceAmount: String(input.priceAmount),
   compareAtAmount: input.compareAtAmount === null ? null : String(input.compareAtAmount),
   material: input.material,
+  ...(input.productType !== undefined ? { productType: input.productType } : {}),
+  ...(input.optionLabel !== undefined ? { optionLabel: input.optionLabel } : {}),
+  ...(input.specs !== undefined ? { specs: input.specs } : {}),
+  ...(input.addons !== undefined ? { addons: input.addons } : {}),
 });
 
 export async function createProduct(db: Database, input: ProductInput): Promise<{ id: string; slug: string }> {
@@ -80,6 +85,7 @@ export async function createProduct(db: Database, input: ProductInput): Promise<
       await tx.insert(productVariants).values(variants.map((v) => ({ ...v, productId: created.id })));
       await writeLinks(tx, created.id, input);
       await writeImages(tx, created.id, input);
+      await rememberProductValues(tx, input);
       return created;
     });
   } catch (err) {
@@ -112,6 +118,7 @@ export async function updateProduct(db: Database, id: string, input: ProductInpu
       }
       await writeLinks(tx, id, input);
       await writeImages(tx, id, input);
+      await rememberProductValues(tx, input);
       return updated;
     });
   } catch (err) {

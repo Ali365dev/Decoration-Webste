@@ -6,6 +6,7 @@ import {
   timestamp,
   uuid,
   uniqueIndex,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { customers } from "./identity";
 import { orderStatusEnum } from "./identity";
@@ -115,6 +116,7 @@ export const orderItems = pgTable("order_items", {
     scale: 2,
   }).notNull(),
   imageUrl: text("image_url"),
+  addons: jsonb("addons").$type<{ group: string; label: string; price: number }[]>(),
 });
 
 export const orderAddresses = pgTable("order_addresses", {

@@ -13,7 +13,7 @@ type Errors = Partial<Record<"name" | "email" | "password", string>>;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const titles: Record<Mode, string> = {
-  signin: "Login",
+  signin: "Sign in",
   register: "Create account",
   recover: "Reset your password",
 };
@@ -40,9 +40,9 @@ export function AccountExperience() {
     const email = String(data.get("email") ?? "").trim();
     const password = String(data.get("password") ?? "");
     const next: Errors = {};
-    if (mode === "register" && name.length < 2) next.name = "Please enter your full name.";
-    if (!emailPattern.test(email)) next.email = "Enter a valid email address.";
-    if (mode !== "recover" && password.length < 8) next.password = "Password must be at least 8 characters.";
+    if (mode === "register" && name.length < 2) next.name = "Enter your full name";
+    if (!emailPattern.test(email)) next.email = "Enter a valid email address";
+    if (mode !== "recover" && password.length < 8) next.password = "Use at least 8 characters";
     setErrors(next);
     if (Object.keys(next).length) { setNotice(null); return; }
 
@@ -67,7 +67,7 @@ export function AccountExperience() {
     } else if (mode === "recover") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/account` });
       if (error) { setErrors({ email: error.message }); return; }
-      setNotice("Password reset email sent — check your inbox.");
+      setNotice("We sent a reset link. Check your inbox.");
     }
   };
 
@@ -140,13 +140,13 @@ export function AccountExperience() {
             {mode === "signin" ? (
               <>New customer? <button type="button" onClick={() => switchMode("register")}>Create an account</button></>
             ) : (
-              <>{mode === "register" ? "Already have an account?" : "Remembered it?"} <button type="button" onClick={() => switchMode("signin")}>Back to login</button></>
+              <>{mode === "register" ? "Already have an account?" : "Remembered it?"} <button type="button" onClick={() => switchMode("signin")}>Back to sign in</button></>
             )}
           </p>
         </section>
 
         <aside className={styles.aside} aria-label="Account benefits">
-          <h2>Why create an account?</h2>
+          <h2>With an account you can</h2>
           <ul>
             <li><Package size={20} strokeWidth={1.4} aria-hidden="true" /><span><strong>Track your orders</strong>See delivery status and order history in one place.</span></li>
             <li><Heart size={20} strokeWidth={1.4} aria-hidden="true" /><span><strong>Save your wishlist</strong>Keep the pieces you love for later.</span></li>

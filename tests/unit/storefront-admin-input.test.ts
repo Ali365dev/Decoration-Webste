@@ -162,3 +162,30 @@ describe("adding and removing category showcases", () => {
     expect(err?.message).toContain("8");
   });
 });
+
+describe("adding and removing promo banners", () => {
+  const promo = {
+    headline: "Winter sale on framed calligraphy",
+    ctaLabel: "Shop the sale",
+    ctaHref: "/collections/islamic-wall-art",
+    imageUrl: "/home/hero-1.jpg",
+    endsAt: "2026-12-15T23:59:59+05:00",
+  };
+
+  it("accepts a new promo banner", () => {
+    const sections = [...body().sections, { id: "new-9", type: "promo_banner", hidden: false, data: promo }];
+    const parsed = parseHomeUpdate(body(sections), existing, "v1");
+    expect(parsed.sections.at(-1)).toMatchObject({ id: "new-9", type: "promo_banner", isNew: true, data: { tone: "light" } });
+  });
+
+  it("allows a stored promo banner to be removed", () => {
+    const withPromo = [...existing, { id: "p1", type: "promo_banner" }];
+    const parsed = parseHomeUpdate(body(), withPromo, "v1");
+    expect(parsed.removedIds).toEqual(["p1"]);
+  });
+
+  it("limits the home page to three promo banners", () => {
+    const sections = [...body().sections, ...[1, 2, 3, 4].map((n) => ({ id: `new-${n}`, type: "promo_banner", hidden: true, data: promo }))];
+    expect(status(() => parseHomeUpdate(body(sections), existing, "v1"))?.status).toBe(400);
+  });
+});

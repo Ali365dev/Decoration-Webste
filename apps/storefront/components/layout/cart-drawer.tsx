@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCart } from "@/app/cart-context";
+import { describeLine } from "@/lib/cart-line";
 import styles from "./cart-drawer.module.css";
 
 function formatPrice(amount: number) {
@@ -214,7 +215,7 @@ export function CartDrawer({
             <AnimatePresence initial={false}>
             {items.map((item) => (
               <motion.li
-                key={item.id + (item.size ?? "")}
+                key={item.id}
                 initial={{ opacity: 0, x: 24 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 24, height: 0, paddingTop: 0, paddingBottom: 0 }}
@@ -255,7 +256,7 @@ export function CartDrawer({
                   >
                     {item.name}
                   </p>
-                  {item.size && (
+                  {describeLine(item.size, item.addons) && (
                     <p
                       style={{
                         margin: "4px 0 0",
@@ -263,7 +264,7 @@ export function CartDrawer({
                         color: "#888",
                       }}
                     >
-                      {item.size}
+                      {describeLine(item.size, item.addons)}
                     </p>
                   )}
                   <p

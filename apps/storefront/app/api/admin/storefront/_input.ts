@@ -25,11 +25,12 @@ const homeBody = z.object({
 });
 
 /** Section types the owner can freely add, reorder and remove. */
-export const REPEATABLE_TYPES = new Set(["category_showcase", "announcement"]);
+export const REPEATABLE_TYPES = new Set(["category_showcase", "announcement", "promo_banner"]);
 /** @deprecated use REPEATABLE_TYPES */
 export const REPEATABLE_TYPE = "category_showcase";
 export const MAX_SHOWCASES = 8;
 export const MAX_ANNOUNCEMENTS = 5;
+export const MAX_PROMOS = 3;
 const NEW_ID = /^new-[\w-]{1,40}$/;
 
 export type HomeUpdate = {
@@ -60,7 +61,7 @@ export function parseHomeUpdate(body: unknown, existing: { id: string; type: str
   for (const section of sections) {
     if (types.has(section.id)) continue;
     if (!NEW_ID.test(section.id)) throw changed();
-    if (!REPEATABLE_TYPES.has(section.type ?? "")) throw httpError(400, "sections: only category showcases and announcement bars can be added.");
+    if (!REPEATABLE_TYPES.has(section.type ?? "")) throw httpError(400, "sections: only category showcases, announcement bars and promo banners can be added.");
   }
   const removedIds = existing.filter((e) => !ids.includes(e.id)).map((e) => e.id);
   if (removedIds.some((id) => !REPEATABLE_TYPES.has(types.get(id) ?? ""))) {
@@ -70,6 +71,8 @@ export function parseHomeUpdate(body: unknown, existing: { id: string; type: str
   if (showcases > MAX_SHOWCASES) throw httpError(400, `sections: the home page can have at most ${MAX_SHOWCASES} category showcases.`);
   const announcements = sections.filter((s) => (types.get(s.id) ?? s.type) === "announcement").length;
   if (announcements > MAX_ANNOUNCEMENTS) throw httpError(400, `sections: the home page can have at most ${MAX_ANNOUNCEMENTS} announcement bars.`);
+  const promos = sections.filter((s) => (types.get(s.id) ?? s.type) === "promo_banner").length;
+  if (promos > MAX_PROMOS) throw httpError(400, `sections: the home page can have at most ${MAX_PROMOS} promo banners.`);
 
   return {
     version,

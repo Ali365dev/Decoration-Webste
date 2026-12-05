@@ -135,7 +135,7 @@ export function CollectionTabs({
         <div
           role="tablist"
           aria-label="Shop by room"
-          className="mb-8 flex flex-wrap justify-center gap-2 md:mb-10 md:gap-3"
+          className="-mx-4 mb-8 flex gap-1.5 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:gap-2 sm:overflow-visible sm:px-0 md:mb-10 md:gap-3 [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab, index) => {
             const isActive = index === active;
@@ -149,7 +149,7 @@ export function CollectionTabs({
                 aria-selected={isActive}
                 aria-controls="collection-tabs-panel"
                 onClick={() => select(index)}
-                className={`collection-tab rounded-pill px-6 py-2.5 text-xs font-medium uppercase tracking-wide md:px-7 md:py-3 ${
+                className={`collection-tab shrink-0 whitespace-nowrap rounded-pill px-4 py-2.5 text-xs font-medium uppercase tracking-wide first:ml-auto last:mr-auto sm:px-6 md:px-7 md:py-3 ${
                   isSale ? "text-[#f05e2d]" : "text-ink"
                 } ${isActive ? "is-active" : ""}`}
               >

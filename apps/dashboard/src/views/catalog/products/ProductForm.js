@@ -1,5 +1,5 @@
 // ** React Imports
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 
 // ** Next Import
 import { useRouter } from 'next/router'
@@ -37,7 +37,10 @@ import Icon from 'src/@core/components/icon'
 
 // ** Services Import
 import { createProduct, updateProduct, apiError } from 'src/services/products'
-import { toApiPayload } from 'src/services/productMapping'
+import { toApiPayload, sizeTitlesOf } from 'src/services/productMapping'
+import { PRODUCT_TYPE_OPTIONS, getProductType, defaultTypeForCategory } from './productTypes'
+import FramePriceTable from './FramePriceTable'
+import { getAttributes } from 'src/services/attributes'
 import { uploadImages } from 'src/services/uploads'
 
 // ─── Styled helpers ──────────────────────────────────────────────────────────
@@ -87,8 +90,6 @@ const schema = yup.object().shape({
   description: yup.string()
 })
 
-const SIZES = ['A4', 'A3', 'A2', '12×18"', '18×24"', '24×36"', 'Custom']
-const MATERIALS = ['Canvas', 'Matte Paper', 'Glossy Paper', 'Cotton', 'Polyester', 'Satin', 'Linen', 'Fleece', 'Other']
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -114,6 +115,28 @@ const ProductForm = ({ product, categories, collections }) => {
       : []
   )
 
+  // Product type, the main option's name, spec values and frame prices
+  const [productType, setProductType] = useState(product?.productType || null)
+  const [optionLabel, setOptionLabel] = useState(product?.optionLabel || '')
+  const [specs, setSpecs] = useState(() => {
+    // A product saved before types existed keeps its material in the type's Material (or Fabric) field.
+    const initial = { ...(product?.specs || {}) }
+    const startType = getProductType(product?.productType || defaultTypeForCategory(categories.find(c => c.id === product?.categoryId)?.slug))
+    const legacyKey = ['material', 'fabric'].find(k => startType.specs.some(f => f.key === k))
+    if (product?.material && legacyKey && !initial[legacyKey]) initial[legacyKey] = product.material
+
+    return initial
+  })
+
+  // The owner's value lists per product type (Catalog → Attributes)
+  const [library, setLibrary] = useState(null)
+  useEffect(() => {
+    getAttributes()
+      .then(({ library: lib }) => setLibrary(lib))
+      .catch(() => setLibrary({}))
+  }, [])
+  const [frames, setFrames] = useState(product?.frames || [])
+
   const defaultValues = {
     name: product?.name || '',
     sku: product?.sku || '',
@@ -126,11 +149,26 @@ const ProductForm = ({ product, categories, collections }) => {
     description: product?.description || ''
   }
 
-  const { control, handleSubmit, formState: { errors } } = useForm({
+  const { control, handleSubmit, watch, formState: { errors } } = useForm({
     defaultValues,
     mode: 'onChange',
     resolver: yupResolver(schema)
   })
+
+  // Until a type is chosen, it follows the category (a clock category gives Wall clock, and so on).
+  const categoryId = watch('categoryId')
+  const categorySlug = categories.find(c => c.id === categoryId)?.slug
+  const typeKey = productType || defaultTypeForCategory(categorySlug)
+  const type = getProductType(typeKey)
+  const hasFrames = type.addonGroups.includes('Frame')
+  const sizeTitles = sizeTitlesOf(variants)
+
+  useEffect(() => {
+    if (!hasFrames) return
+    // Drop prices for sizes that were renamed or removed, so they are not sent.
+    setFrames(prev => prev.map(f => ({ ...f, prices: Object.fromEntries(Object.entries(f.prices ?? {}).filter(([size]) => sizeTitles.includes(size))) })))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizeTitles.join('|'), hasFrames])
 
   // ── Image handlers ──────────────────────────────────────────────────────────
 
@@ -180,7 +218,14 @@ const ProductForm = ({ product, categories, collections }) => {
       // Primary image first; new files upload to Cloudinary only now, on save
       const ordered = images.length ? [images[primaryIdx] ?? images[0], ...images.filter((_, i) => i !== primaryIdx)] : []
       const uploaded = await uploadImages(ordered, 'dec-walls/products')
-      const payload = toApiPayload(data, { collectionIds, variants, images: uploaded })
+      // Keep the old material column in step with the type's Material / Fabric detail.
+      const material = specs.material || specs.fabric || data.material || ''
+      const payload = toApiPayload({ ...data, material }, {
+        collectionIds,
+        variants,
+        images: uploaded,
+        attributes: { productType: typeKey, optionLabel, specs, frames }
+      })
       if (product) {
         await updateProduct(product.id, payload)
         toast.success('Product updated')
@@ -243,23 +288,6 @@ const ProductForm = ({ product, categories, collections }) => {
                       )}
                     />
                     {errors.categoryId && <FormHelperText>{errors.categoryId.message}</FormHelperText>}
-                  </FormControl>
-                </Grid>
-
-                {/* Material / Fabric */}
-                <Grid item xs={12} sm={6}>
-                  <FormControl fullWidth>
-                    <InputLabel id='material-label'>Material / Fabric</InputLabel>
-                    <Controller
-                      name='material'
-                      control={control}
-                      render={({ field }) => (
-                        <Select {...field} label='Material / Fabric' labelId='material-label'>
-                          <MenuItem value=''>— Not specified</MenuItem>
-                          {MATERIALS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
-                        </Select>
-                      )}
-                    />
                   </FormControl>
                 </Grid>
 
@@ -339,6 +367,60 @@ const ProductForm = ({ product, categories, collections }) => {
                     />
                     {errors.description && <FormHelperText sx={{ color: 'error.main' }}>{errors.description.message}</FormHelperText>}
                   </FormControl>
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+
+          {/* ── TYPE AND DETAILS ── */}
+          <Card sx={{ mb: 6 }}>
+            <CardHeader
+              title='Type and details'
+              subheader='The type decides which details customers see and whether the product can be framed'
+            />
+            <CardContent>
+              <Grid container spacing={5}>
+                <Grid item xs={12} sm={6}>
+                  <FormControl fullWidth>
+                    <InputLabel id='type-label'>Product type</InputLabel>
+                    <Select label='Product type' labelId='type-label' value={typeKey} onChange={e => setProductType(e.target.value)}>
+                      {PRODUCT_TYPE_OPTIONS.map(o => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
+                    </Select>
+                    {!productType && <FormHelperText>Set from the category. Change it if it does not fit.</FormHelperText>}
+                  </FormControl>
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    fullWidth
+                    label='Option name'
+                    value={optionLabel}
+                    placeholder={type.defaultOptionLabel}
+                    onChange={e => setOptionLabel(e.target.value)}
+                    helperText='What the size choice is called on the product page, like Size or Set'
+                  />
+                </Grid>
+                {type.specs.map(field => (
+                  <Grid item xs={12} sm={6} key={field.key}>
+                    <Autocomplete
+                      freeSolo
+                      options={library?.[typeKey]?.specs?.[field.key] ?? []}
+                      value={specs[field.key] ?? ''}
+                      onInputChange={(_, val) => setSpecs(prev => ({ ...prev, [field.key]: val }))}
+                      renderInput={params => (
+                        <TextField
+                          {...params}
+                          label={field.label}
+                          placeholder={field.hint}
+                          inputProps={{ ...params.inputProps, maxLength: 400 }}
+                        />
+                      )}
+                    />
+                  </Grid>
+                ))}
+                <Grid item xs={12}>
+                  <FormHelperText>
+                    Pick from your values under Catalog → Attributes, or type a new one. New values are added to that list when you save.
+                  </FormHelperText>
                 </Grid>
               </Grid>
             </CardContent>
@@ -461,7 +543,7 @@ const ProductForm = ({ product, categories, collections }) => {
                       <Autocomplete
                         freeSolo
                         size='small'
-                        options={SIZES}
+                        options={library?.[typeKey]?.sizes ?? []}
                         value={v.size}
                         onInputChange={(_, val) => updateVariant(idx, 'size', val)}
                         renderInput={params => <TextField {...params} placeholder='e.g. A4 or 24×36"' />}
@@ -494,6 +576,15 @@ const ProductForm = ({ product, categories, collections }) => {
               )}
             </CardContent>
           </Card>
+
+          {hasFrames && (
+            <Card sx={{ mt: 6 }}>
+              <CardHeader title='Frames' subheader='Frame prices for each size' />
+              <CardContent>
+                <FramePriceTable frames={frames} sizes={sizeTitles} onChange={setFrames} frameOptions={library?.[typeKey]?.frames ?? []} />
+              </CardContent>
+            </Card>
+          )}
         </Grid>
 
         {/* ── RIGHT COLUMN ── */}

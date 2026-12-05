@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { describeLine } from "./cart-line";
 import { getDb } from "@dec-walls/db/client";
 import { withCustomer } from "@dec-walls/db/with-customer";
 import {
@@ -81,7 +82,7 @@ export async function loadAccount(user: SignedInCustomer): Promise<AccountData |
     const ids = orderRows.map((o) => o.id);
     const itemRows = ids.length
       ? await tx
-          .select({ orderId: orderItems.orderId, title: orderItems.title, variant: orderItems.variantTitle, quantity: orderItems.quantity, unitPrice: orderItems.unitPriceAmount, imageUrl: orderItems.imageUrl })
+          .select({ orderId: orderItems.orderId, title: orderItems.title, variant: orderItems.variantTitle, addons: orderItems.addons, quantity: orderItems.quantity, unitPrice: orderItems.unitPriceAmount, imageUrl: orderItems.imageUrl })
           .from(orderItems)
           .where(inArray(orderItems.orderId, ids))
       : [];
@@ -133,7 +134,7 @@ export async function loadAccount(user: SignedInCustomer): Promise<AccountData |
     const itemsByOrder = new Map<string, AccountOrder["items"]>();
     for (const row of itemRows) {
       const list = itemsByOrder.get(row.orderId) ?? [];
-      list.push({ title: row.title, variant: row.variant, quantity: row.quantity, unitPrice: Number(row.unitPrice), imageUrl: row.imageUrl });
+      list.push({ title: row.title, variant: describeLine(row.variant, row.addons ?? undefined), quantity: row.quantity, unitPrice: Number(row.unitPrice), imageUrl: row.imageUrl });
       itemsByOrder.set(row.orderId, list);
     }
 

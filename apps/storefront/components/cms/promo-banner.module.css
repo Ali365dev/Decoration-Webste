@@ -1,0 +1,119 @@
+/* Promo band. Same quiet system as the bag and checkout: warm neutral surface, hairlines,
+   Playfair headline, black pill button. The photo carries the colour. Dark tone flips to ink. */
+
+.band {
+  --ink: #111;
+  --ink-2: #57534e;
+  --ink-3: #8a847c;
+  --line: rgba(17, 17, 17, 0.08);
+  --surface: #f7f5f2;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  padding: 48px 32px;
+  background: #fff;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 1320px;
+  min-height: 440px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.media { position: relative; min-height: 320px; background: #efece7; }
+.image { object-fit: cover; }
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  padding: 56px 64px;
+}
+
+.eyebrow { margin: 0; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+
+.headline {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-playfair, serif);
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.body { max-width: 44ch; margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.7; }
+
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 4px; }
+
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px dashed rgba(17, 17, 17, 0.28);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+.code:hover { border-color: var(--ink); background: rgba(255, 255, 255, 0.6); }
+.code svg { color: var(--ink-3); }
+.codeLabel { color: var(--ink-3); font-size: 12px; }
+.codeValue { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; letter-spacing: 0.04em; }
+
+.ends { margin: 0; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 12px;
+  padding: 0 32px;
+  border-radius: 26px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 150ms var(--ease), transform 100ms var(--ease);
+}
+.cta:hover { background: #2b2926; }
+.cta:active { transform: scale(0.99); }
+.cta:focus-visible, .code:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Dark tone */
+.dark .inner { background: #161514; }
+.dark .headline { color: #fff; }
+.dark .eyebrow, .dark .body { color: rgba(255, 255, 255, 0.72); }
+.dark .ends, .dark .codeLabel, .dark .code svg { color: rgba(255, 255, 255, 0.56); }
+.dark .code { border-color: rgba(255, 255, 255, 0.32); color: #fff; }
+.dark .code:hover { border-color: #fff; background: rgba(255, 255, 255, 0.06); }
+.dark .cta { background: #f7f5f2; color: #111; }
+.dark .cta:hover { background: #fff; }
+.dark .cta:focus-visible, .dark .code:focus-visible { outline-color: #fff; }
+
+@media (max-width: 1023px) {
+  .copy { padding: 40px; }
+}
+
+@media (max-width: 767px) {
+  .band { padding: 32px 16px; }
+  .inner { grid-template-columns: 1fr; min-height: 0; }
+  .media { min-height: 0; aspect-ratio: 4 / 3; }
+  .copy { padding: 28px 24px 32px; }
+  .cta { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta, .code { transition: none; }
+}

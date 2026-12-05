@@ -8,6 +8,8 @@ import type {
 } from "@dec-walls/types";
 import type { PaginationInput } from "@dec-walls/validation";
 import { mainNav } from "../cms/navigation";
+import { getProductType } from "./product-types";
+import { parseAddonGroups } from "./addons";
 import { getDb } from "@dec-walls/db/client";
 import { eq, inArray, and, desc } from "drizzle-orm";
 import {
@@ -110,6 +112,7 @@ function mapProduct(
     .filter((i) => !i.isPrimary && !i.isHover)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((i) => i.url);
+  const type = getProductType(row.productType);
 
   return {
     id: row.id,
@@ -127,7 +130,22 @@ function mapProduct(
     label: row.label ?? null,
     categorySlug,
     collectionSlugs,
+    material: row.material ?? null,
+    color: row.color ?? null,
+    productType: type.key,
+    optionLabel: row.optionLabel?.trim() || type.defaultOptionLabel,
+    specs: cleanSpecs(row.specs),
+    addons: parseAddonGroups(row.addons),
   };
+}
+
+function cleanSpecs(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw === "string" && raw.trim()) out[key] = raw.trim();
+  }
+  return out;
 }
 
 // ── public API ────────────────────────────────────────────────────────────────

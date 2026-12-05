@@ -2,263 +2,209 @@
 
 import type { ProductDto } from "@dec-walls/types";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Lock, Minus, Plus, Shield, ShoppingBag, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { useCart } from "@/app/cart-context";
+import { describeLine } from "@/lib/cart-line";
 import { ProductCard } from "@/components/product/product-card";
+import { deliveryFee, formatRs, FREE_DELIVERY_THRESHOLD } from "@/lib/money";
 import s from "./cart.module.css";
-
-const FREE_THRESHOLD = 5000;
-const SHIP_FEE = 200;
-
-function fmt(n: number) {
-  return `Rs.${n.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 export function CartClient({ recommendations }: { recommendations: ProductDto[] }) {
   const { items, removeItem, updateQuantity, clearCart, subtotal, totalItems } = useCart();
-  const [coupon, setCoupon] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const shippingFee = subtotal >= FREE_THRESHOLD ? 0 : SHIP_FEE;
-  const total = subtotal + shippingFee - discount;
-  const remaining = Math.max(0, FREE_THRESHOLD - subtotal);
-  const progress = Math.min(100, (subtotal / FREE_THRESHOLD) * 100);
+  const shippingFee = deliveryFee(subtotal);
+  const total = subtotal + shippingFee;
+  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+  const progress = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
 
-  const applyCoupon = () => {
-    const code = coupon.trim().toUpperCase();
-    if (code === "DECWALLS10") {
-      const d = Math.round(subtotal * 0.1);
-      setDiscount(d);
-      setCouponMsg({ ok: true, text: `10% off applied — ${fmt(d)} saved` });
-    } else if (code === "WELCOME") {
-      setDiscount(500);
-      setCouponMsg({ ok: true, text: "Rs.500 off applied" });
-    } else {
-      setDiscount(0);
-      setCouponMsg({ ok: false, text: "Invalid coupon code" });
-    }
-  };
+  // Phones: a bar with the total and Checkout shows while the summary's own
+  // Checkout button is still further down the page, and hides once it is
+  // reached (so it never covers the recommendations or the footer).
+  const checkoutRef = useRef<HTMLAnchorElement>(null);
+  const [checkoutVisible, setCheckoutVisible] = useState(true);
+  useEffect(() => {
+    const el = checkoutRef.current;
+    if (!el) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // Show the bar only while the summary's button is still below the screen.
+      setCheckoutVisible(el.getBoundingClientRect().top < window.innerHeight - 40);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [items.length > 0]);
 
   return (
     <div className={s.page}>
-      {/* Top bar */}
-      <div className={s.topBar}>
-        <Link href="/">
+      <header className={s.topBar}>
+        <Link href="/" aria-label="Dec Walls home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/logo.svg" alt="Dec Walls" style={{ height: 28, width: "auto" }} />
+          <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
         </Link>
         <Link href="/" className={s.backLink}>
-          <ArrowRight size={11} style={{ transform: "rotate(180deg)" }} />
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
           Continue shopping
         </Link>
-      </div>
+      </header>
 
-      <div className={s.main}>
-        {/* Breadcrumb */}
-        <nav className={s.breadcrumb} aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <ChevronRight size={12} />
-          <span style={{ color: "#111" }}>Cart</span>
-        </nav>
-
-        <h1 className={s.pageTitle}>Your Cart</h1>
+      <main className={s.main}>
+        <div className={s.titleRow}>
+          <h1 className={s.pageTitle}>Your bag</h1>
+          {items.length > 0 && (
+            <span className={s.titleCount}>
+              {totalItems} {totalItems === 1 ? "piece" : "pieces"}
+            </span>
+          )}
+        </div>
 
         {items.length === 0 ? (
-          <div className={s.cols}>
-            <div className={s.empty}>
-              <div className={s.emptyIcon}>
-                <ShoppingBag size={26} />
-              </div>
-              <p className={s.emptyTitle}>Your bag is empty</p>
-              <p className={s.emptyText}>
-                Looks like you haven&apos;t added anything yet. Explore our collection to find something you love.
-              </p>
-              <Link href="/" className={s.emptyBtn}>
-                Shop the collection <ArrowRight size={12} />
-              </Link>
-            </div>
-          </div>
+          <section className={s.empty}>
+            <ShoppingBag size={24} strokeWidth={1.5} aria-hidden="true" className={s.emptyIcon} />
+            <h2 className={s.emptyTitle}>Your bag is empty</h2>
+            <p className={s.emptyText}>Bedding, wall art and décor you add will wait here until you check out.</p>
+            <Link href="/collections/new-in" className={s.primaryBtn}>
+              Shop new in
+            </Link>
+          </section>
         ) : (
           <div className={s.cols}>
-            {/* ── LEFT: items ─────────────────────────────────── */}
-            <div>
-              <div className={s.itemsCard}>
-                <div className={s.itemsHead}>
-                  <span className={s.itemsHeadLabel}>{totalItems} item{totalItems !== 1 ? "s" : ""}</span>
-                  <button type="button" className={s.clearBtn} onClick={clearCart}>
-                    Clear all
-                  </button>
-                </div>
-
+            <section aria-label="Items in your bag">
+              <ul className={s.items}>
                 {items.map((item) => (
-                  <div key={item.id + (item.size ?? "")} className={s.item}>
-                    {/* Thumb */}
-                    <div className={s.thumb}>
+                  <li key={item.id} className={s.item}>
+                    <Link href={`/products/${item.slug}`} className={s.thumb} tabIndex={-1} aria-hidden="true">
                       {item.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.imageUrl} alt={item.name} className={s.thumbImg} />
+                        <img src={item.imageUrl} alt="" />
                       ) : (
-                        <div className={s.thumbPlaceholder}>
-                          <ShoppingBag size={18} />
-                        </div>
+                        <ShoppingBag size={20} strokeWidth={1.5} />
                       )}
-                    </div>
+                    </Link>
 
-                    {/* Info */}
-                    <div className={s.itemInfo}>
-                      <Link href={`/products/${item.slug}`} className={s.itemName}>
-                        {item.name}
-                      </Link>
-                      <div className={s.itemAttrs}>
-                        {item.size && <span className={s.itemAttr}>Size: {item.size}</span>}
-                        <span className={s.itemAttr}>{item.currency ?? "PKR"}</span>
+                    <div className={s.itemBody}>
+                      <div className={s.itemTop}>
+                        <div className={s.itemText}>
+                          <Link href={`/products/${item.slug}`} className={s.itemName}>
+                            {item.name}
+                          </Link>
+                          {describeLine(item.size, item.addons) && <p className={s.itemMeta}>{describeLine(item.size, item.addons)}</p>}
+                          <p className={s.itemUnit}>{formatRs(item.price)} each</p>
+                        </div>
+                        <button
+                          type="button"
+                          className={s.removeBtn}
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Remove ${item.name}`}
+                        >
+                          <X size={16} strokeWidth={1.5} />
+                        </button>
                       </div>
 
                       <div className={s.itemBottom}>
-                        <div>
-                          <div className={s.itemPrice}>{fmt(item.price)}</div>
-                          {item.quantity > 1 && (
-                            <div className={s.itemLineTotal}>
-                              {item.quantity} × {fmt(item.price)} = {fmt(item.price * item.quantity)}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className={s.stepper}>
+                        <div className={s.stepper} role="group" aria-label={`Quantity of ${item.name}`}>
                           <button
                             type="button"
-                            className={s.stepBtn}
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             disabled={item.quantity <= 1}
-                            aria-label="Decrease"
+                            aria-label="Decrease quantity"
                           >
-                            <Minus size={11} />
+                            <Minus size={14} strokeWidth={1.5} />
                           </button>
-                          <span className={s.stepVal}>{item.quantity}</span>
+                          <span aria-live="polite">{item.quantity}</span>
                           <button
                             type="button"
-                            className={s.stepBtn}
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            aria-label="Increase"
+                            onClick={() => updateQuantity(item.id, Math.min(100, item.quantity + 1))}
+                            disabled={item.quantity >= 100}
+                            aria-label="Increase quantity"
                           >
-                            <Plus size={11} />
+                            <Plus size={14} strokeWidth={1.5} />
                           </button>
                         </div>
+                        <span className={s.lineTotal}>{formatRs(item.price * item.quantity)}</span>
                       </div>
                     </div>
-
-                    {/* Delete */}
-                    <button
-                      type="button"
-                      className={s.deleteBtn}
-                      onClick={() => removeItem(item.id)}
-                      aria-label={`Remove ${item.name}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
-              {/* Shipping bar */}
-              <div className={s.shippingProgress}>
-                <div className={s.shippingProgressText}>
-                  {shippingFee === 0 ? (
-                    <>
-                      <span>🎉 You&apos;ve unlocked <strong>free delivery!</strong></span>
-                      <span className={s.shippingFreeLabel}>Free</span>
-                    </>
-                  ) : (
-                    <span>
-                      Add <strong>{fmt(remaining)}</strong> more to unlock free delivery
-                    </span>
-                  )}
-                </div>
-                <div className={s.progressTrack}>
-                  <div className={s.progressFill} style={{ width: `${progress}%` }} />
-                </div>
-              </div>
-            </div>
-
-            {/* ── RIGHT: summary ───────────────────────────────── */}
-            <div className={s.summary}>
-              <div className={s.summaryTitle}>Order Summary</div>
-
-              <div className={s.summaryRows}>
-                <div className={s.summaryRow}>
-                  <span className={s.rowLabel}>Subtotal</span>
-                  <span className={s.rowVal}>{fmt(subtotal)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className={s.summaryRow}>
-                    <span className={s.rowLabel}>Discount</span>
-                    <span className={s.rowSave}>−{fmt(discount)}</span>
-                  </div>
-                )}
-                <div className={s.summaryRow}>
-                  <span className={s.rowLabel}>Delivery</span>
-                  <span className={shippingFee === 0 ? s.rowFree : s.rowVal}>
-                    {shippingFee === 0 ? "Free" : fmt(shippingFee)}
-                  </span>
-                </div>
-              </div>
-
-              <div className={s.summaryDivider} />
-
-              <div className={s.summaryTotal}>
-                <span>Total</span>
-                <span>{fmt(total)}</span>
-              </div>
-
-              {/* Promo code */}
-              <div className={s.promoRow}>
-                <input
-                  type="text"
-                  className={s.promoInput}
-                  placeholder="Promo code"
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && applyCoupon()}
-                />
-                <button type="button" className={s.promoBtn} onClick={applyCoupon}>
-                  Apply
+              <div className={s.itemsFoot}>
+                <button type="button" className={s.textBtn} onClick={clearCart}>
+                  Empty bag
                 </button>
               </div>
+            </section>
 
-              {couponMsg && (
-                <p
-                  style={{
-                    padding: "0 20px 12px",
-                    fontSize: 11,
-                    color: couponMsg.ok ? "#2a7a2a" : "#c0392b",
-                  }}
-                >
-                  {couponMsg.text}
+            <aside className={s.summary} aria-label="Order summary">
+              <h2 className={s.summaryTitle}>Summary</h2>
+
+              <div className={s.delivery}>
+                <p className={s.deliveryText}>
+                  <Truck size={16} strokeWidth={1.5} aria-hidden="true" />
+                  {shippingFee === 0 ? (
+                    <span>Free delivery on this order</span>
+                  ) : (
+                    <span>
+                      <strong>{formatRs(remaining)}</strong> away from free delivery
+                    </span>
+                  )}
                 </p>
-              )}
-
-              <div className={s.summaryFooter}>
-                <Link href="/checkout" className={s.checkoutBtn}>
-                  Go to Checkout <ArrowRight size={14} />
-                </Link>
-                <div className={s.trustLine}>
-                  <Shield size={11} />
-                  Secure 256-bit SSL encryption
+                <div className={s.track} aria-hidden="true">
+                  <div className={s.fill} style={{ transform: `scaleX(${progress / 100})` }} />
                 </div>
               </div>
+
+              <dl className={s.rows}>
+                <div className={s.row}>
+                  <dt>Subtotal</dt>
+                  <dd>{formatRs(subtotal)}</dd>
+                </div>
+                <div className={s.row}>
+                  <dt>Delivery</dt>
+                  <dd>{shippingFee === 0 ? "Free" : formatRs(shippingFee)}</dd>
+                </div>
+                <div className={`${s.row} ${s.totalRow}`}>
+                  <dt>Total</dt>
+                  <dd>{formatRs(total)}</dd>
+                </div>
+              </dl>
+
+              <Link ref={checkoutRef} href="/checkout" className={s.primaryBtn}>
+                Checkout
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+              <p className={s.note}>Discount codes are added at checkout. Pay cash on delivery or by bank transfer.</p>
+            </aside>
+
+            <div className={`${s.stickyBar} ${checkoutVisible ? s.stickyHidden : ""}`} aria-hidden={checkoutVisible}>
+              <div className={s.stickyTotal}>
+                <span>Total</span>
+                <strong>{formatRs(total)}</strong>
+              </div>
+              <Link href="/checkout" className={s.primaryBtn} tabIndex={checkoutVisible ? -1 : undefined}>
+                Checkout
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         )}
 
-        {/* ── You may also like ───────────────────────────────── */}
         {recommendations.length > 0 && (
           <section className={s.recs}>
             <div className={s.recsHead}>
-              <h2 className={s.recsTitle}>You May Also Like</h2>
-              <Link href="/" className={s.recsViewAll}>
-                View all <ArrowRight size={11} style={{ display: "inline", verticalAlign: "middle" }} />
+              <h2 className={s.recsTitle}>You may also like</h2>
+              <Link href="/collections/new-in" className={s.recsLink}>
+                View all
               </Link>
             </div>
             <div className={s.recsGrid}>
@@ -268,7 +214,7 @@ export function CartClient({ recommendations }: { recommendations: ProductDto[] 
             </div>
           </section>
         )}
-      </div>
+      </main>
     </div>
   );
 }
