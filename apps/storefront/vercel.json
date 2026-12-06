@@ -3,3 +3,5 @@
   "installCommand": "cd ../.. && npm install",
   "outputDirectory": ".next"
 }
+
+
