@@ -2,7 +2,7 @@
 
 import type { ReviewDto } from "@dec-walls/domain/catalog";
 import type { ProductDto } from "@dec-walls/types";
-import { ArrowUpRight, Heart, HelpCircle, Layers, Minus, Plus, RefreshCw, Share2, Star, Truck } from "lucide-react";
+import { Heart, HelpCircle, Layers, Minus, Plus, RefreshCw, Ruler, Share2, Star, Truck } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { formatRs } from "@/lib/money";
 import { optionsForSize, resolveFrameChoice } from "@dec-walls/domain/catalog/addons";
 import { ProductOptions, activeVariants, frameGroup, hasSizeChoice } from "@/components/product/product-options";
 import { ProductSpecs } from "@/components/product/product-specs";
+import { SizeGuide } from "@/components/product/size-guide";
 
 function formatPrice(amount: number, currency: string) {
   return currency === "PKR" ? formatRs(amount) : `${currency} ${amount.toLocaleString("en-PK")}`;
@@ -50,6 +51,8 @@ export function ProductExperience({
   const [added, setAdded] = useState(false);
   const { addItem, openCart } = useCart();
   const [zoomed, setZoomed] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const closeSizeGuide = useCallback(() => setSizeGuideOpen(false), []);
   const [recentlyViewed, setRecentlyViewed] = useState<ProductDto[]>([]);
   const [showDesktopSticky, setShowDesktopSticky] = useState(false);
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -157,10 +160,13 @@ export function ProductExperience({
             onVariant={chooseVariant}
             frame={frame}
             onFrame={setFrame}
+            onSizeGuide={() => setSizeGuideOpen(true)}
           />
 
           <div className="product-addons">
-            <a href="#size-guide"><ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" /> Size guide</a>
+            {hasSizeChoice(variants) ? null : (
+              <button type="button" onClick={() => setSizeGuideOpen(true)}><Ruler size={16} strokeWidth={1.5} aria-hidden="true" /> Size guide</button>
+            )}
             <a href="mailto:hello@decwalls.pk?subject=Product%20question"><HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" /> Ask a Question</a>
             <button
               type="button"
@@ -245,6 +251,8 @@ export function ProductExperience({
           <button type="button" className="product-add-button" onClick={handleAdd}>{added ? "Added to bag" : "Add to bag"}</button>
         </div>
       </motion.div>
+
+      <SizeGuide open={sizeGuideOpen} onClose={closeSizeGuide} product={product} variants={variants} variant={variant} />
 
       {zoomed && galleryPhotos[photoIndex] ? (
         <div className="product-zoom-overlay" role="dialog" aria-modal="true" aria-label="Product image zoom" onClick={() => setZoomed(false)}>

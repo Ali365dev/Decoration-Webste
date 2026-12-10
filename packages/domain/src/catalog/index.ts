@@ -8,7 +8,7 @@ import type {
 } from "@dec-walls/types";
 import type { PaginationInput } from "@dec-walls/validation";
 import { mainNav } from "../cms/navigation";
-import { getProductType } from "./product-types";
+import { defaultTypeForSlugs, getProductType } from "./product-types";
 import { parseAddonGroups } from "./addons";
 import { getDb } from "@dec-walls/db/client";
 import { eq, inArray, and, desc } from "drizzle-orm";
@@ -112,7 +112,9 @@ function mapProduct(
     .filter((i) => !i.isPrimary && !i.isHover)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((i) => i.url);
-  const type = getProductType(row.productType);
+  // Products saved before types existed take their type from their category, or else from
+  // their most specific collection (bedding products often have only a collection).
+  const type = getProductType(row.productType ?? defaultTypeForSlugs([categorySlug, ...[...collectionSlugs].reverse()]));
 
   return {
     id: row.id,

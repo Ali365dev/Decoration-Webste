@@ -81,9 +81,62 @@
 .page :global(.product-delivery-note strong) { color: #111; font-weight: 500; }
 
 /* Size and frame choices */
-.optionSet { min-width: 0; margin: 0 0 18px; padding: 0; border: 0; }
-.optionSet legend { padding: 0; }
-.chipPrice { margin-left: 8px; color: #8a847c; font-variant-numeric: tabular-nums; }
+.optionSet { min-width: 0; margin: 0 0 22px; padding: 0; border: 0; }
+.optionLegend { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 0; }
+.optionName { color: #555; font-size: 14px; line-height: 1.75; }
+.optionName strong { color: #111; font-weight: 500; }
+.sizeGuideLink {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #111; font-size: 13px; line-height: 1.75;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 300ms ease, color 200ms ease;
+}
+.sizeGuideLink:hover { color: #f05e2d; }
+.sizeGuideLink:focus-visible { outline: 2px solid #111; outline-offset: 3px; border-radius: 2px; }
+
+.choiceGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.choice {
+  position: relative;
+  display: flex; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid #e4e1dc; border-radius: 8px;
+  background: #fff; color: #111; text-align: center;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease, transform 150ms ease;
+}
+.choice:active { transform: scale(0.98); }
+.choice:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.choiceSelected { border-color: #111; background: #faf9f7; box-shadow: inset 0 0 0 1px #111; }
+.choiceTitle { font-size: 14px; font-weight: 500; line-height: 1.35; }
+.choiceMeta { color: #6f6a64; font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.choicePrice { color: #6f6a64; font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.choiceSelected .choicePrice { color: #111; }
+
+/* Wall art sizes: a rectangle in the print's proportions above the size */
+.sizeShapeBox { display: grid; width: 26px; height: 26px; margin-bottom: 4px; place-items: center; }
+.sizeShape { display: block; border: 1.5px solid #8a847c; border-radius: 1px; background: #f1eee9; transition: border-color 200ms ease; }
+.choiceSelected .sizeShape { border-color: #111; }
+
+/* Frames: a swatch of the moulding beside the name, like picking a finish */
+.frameGrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.frameChoice { flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; }
+.frameText { display: grid; gap: 1px; }
+.frameSwatch {
+  flex: 0 0 auto; width: 30px; height: 36px;
+  border: 4px solid #8a847c; border-radius: 2px;
+  background: linear-gradient(160deg, #efe9df 0%, #d9cfc0 100%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.frameSwatchNone { border: 1px dashed #b5afa7; box-shadow: none; }
+
+@media (hover: hover) {
+  .choice:hover { border-color: #111; }
+  .sizeGuideLink:hover { background-size: 0 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice, .sizeGuideLink { transition: none; }
+  .choice:active { transform: none; }
+}
 
 /* Details list */
 .specs { margin-top: 28px; }

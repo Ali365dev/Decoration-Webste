@@ -137,3 +137,16 @@ export function defaultTypeForCategory(categorySlug: string | null | undefined):
   for (const [pattern, key] of CATEGORY_RULES) if (pattern.test(slug)) return key;
   return "decor";
 }
+
+/**
+ * Type for a product with no saved type: the first slug a rule recognises wins, so pass the
+ * category first and then the collections from most to least specific. Décor & gifts otherwise.
+ */
+export function defaultTypeForSlugs(slugs: (string | null | undefined)[]): ProductTypeKey {
+  for (const slug of slugs) {
+    const s = (slug ?? "").toLowerCase();
+    if (!s) continue;
+    for (const [pattern, key] of CATEGORY_RULES) if (pattern.test(s)) return key;
+  }
+  return "decor";
+}
