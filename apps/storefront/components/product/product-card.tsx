@@ -35,7 +35,7 @@ export function ProductCard({
 
   return (
     <article className={`product-card ${styles.card} ${listView ? `list-view ${styles.listView}` : ""} ${centered ? styles.centered : ""} ${compact ? styles.compact : ""}`}>
-      <div className={styles.media}>
+      <div className={`product-card-media ${styles.media}`}>
         <Link href={href} className={styles.imageLink} aria-label={`View ${product.name}`}>
           <div className={`product-card-image ${styles.image}`}>
             {product.primaryImageUrl ? (
@@ -60,7 +60,7 @@ export function ProductCard({
         </Link>
 
         {product.label ? (
-          <span className={`${styles.badge} ${product.label.startsWith("-") ? styles.saleBadge : ""}`}>
+          <span className={`product-card-badge ${styles.badge} ${product.label.startsWith("-") ? `is-sale ${styles.saleBadge}` : ""}`}>
             {product.label}
           </span>
         ) : null}

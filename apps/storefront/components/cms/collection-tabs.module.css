@@ -1,0 +1,257 @@
+/* Tabbed product row on the home page. Card overrides are scoped to this
+   section so product grids elsewhere keep their look. */
+
+.section {
+  --gap: 24px; /* keep in sync with GAP in collection-tabs.tsx */
+  --ink: #111;
+  --muted: #6b6b6b;
+  --line: rgb(17 17 17 / 10%);
+  --accent: #c2410c; /* sale text; darker than the brand orange for contrast on white */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  padding-block: 56px 64px;
+  background: #fff;
+}
+
+/* ── Header: tabs left, controls right ── */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #faf9f7;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 4px 14px rgb(17 17 17 / 18%);
+  transition: transform 480ms var(--ease), width 480ms var(--ease);
+  pointer-events: none;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 320ms ease;
+}
+
+.tab:hover:not(.tabActive) { color: var(--muted); }
+.tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.tabSale { color: var(--accent); }
+.tabActive { color: #fff; }
+
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 6%);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 18px;
+  text-align: center;
+  transition: background-color 320ms ease, color 320ms ease;
+}
+
+.tabActive .count {
+  background: rgb(255 255 255 / 16%);
+  color: rgb(255 255 255 / 80%);
+}
+
+.controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.arrow {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 220ms var(--ease);
+}
+
+.arrow:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+.arrow:active { transform: scale(0.94); }
+.arrow:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  transition: background-size 380ms var(--ease);
+}
+
+.viewAll:hover { background-size: 100% 1px; }
+.viewAll svg { transition: transform 380ms var(--ease); }
+.viewAll:hover svg { transform: translate(2px, -2px); }
+
+/* ── Row ── */
+
+.viewport {
+  container-type: inline-size;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Soft fade on the right edge hints that the row keeps going. */
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 64px), transparent);
+}
+
+.viewport::-webkit-scrollbar { display: none; }
+
+.track,
+.set {
+  display: flex;
+  gap: var(--gap);
+}
+
+.track { width: max-content; }
+
+.slide {
+  flex: 0 0 auto;
+  width: calc((100cqw - 3 * var(--gap)) / 4.2);
+}
+
+.progress {
+  position: relative;
+  display: block;
+  height: 2px;
+  max-width: 240px;
+  margin: 32px auto 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0.04);
+  transform-origin: left;
+}
+
+/* ── Card overrides inside this section ── */
+
+.slide :global(.product-card) {
+  margin-bottom: 0;
+  padding-inline: 0;
+}
+
+.slide :global(.product-card-media) {
+  border-radius: 16px;
+  isolation: isolate;
+}
+
+.slide :global(.product-card-image) { aspect-ratio: 4 / 5; }
+
+.slide :global(.product-card-image) img {
+  transition: transform 900ms var(--ease), opacity 500ms ease;
+}
+
+.slide :global(.product-card):hover :global(.product-card-image) img { transform: scale(1.05); }
+
+/* Badge: small and quiet, frosted over the photo. */
+.slide :global(.product-card-badge) {
+  top: 12px;
+  left: 12px;
+  padding: 0 10px;
+  background: rgb(255 255 255 / 86%);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 24px;
+  backdrop-filter: blur(6px);
+}
+
+.slide :global(.product-card-badge.is-sale) { background: var(--ink); color: #fff; }
+
+.slide :global(.product-card) > a:last-child { display: block; padding-top: 16px; }
+
+.slide :global(.product-card) h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 20px;
+  text-transform: uppercase;
+}
+
+.slide :global(.product-card) h3 + div {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Smaller screens ── */
+
+@media (max-width: 1023px) {
+  .slide { width: calc((100cqw - 2 * var(--gap)) / 2.5); }
+  .viewAll { margin-left: 4px; }
+}
+
+@media (max-width: 767px) {
+  .section { --gap: 12px; padding-block: 40px 48px; }
+  .head { flex-direction: column; align-items: stretch; gap: 16px; margin-bottom: 24px; }
+  .tabs { margin-inline: -4px; }
+  .tab { height: 36px; padding: 0 14px; font-size: 11px; }
+  .controls { justify-content: space-between; }
+  .arrow { display: none; }
+  .viewAll { margin-left: auto; }
+  .slide { width: calc((100cqw - var(--gap)) / 1.6); }
+  /* Run the row to the screen edges so a card and a half show. */
+  .viewport { margin-inline: calc(50% - 50vw); padding-inline: 16px; scroll-padding-inline: 16px; mask-image: none; }
+  .progress { margin-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .slide :global(.product-card-image) img { transition: none; }
+}
