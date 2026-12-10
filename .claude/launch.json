@@ -4,14 +4,53 @@
     {
       "name": "dashboard",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps/dashboard", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "dev"
+      ],
       "port": 3001
     },
     {
       "name": "storefront",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps/storefront", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "apps/storefront",
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "storefront-3002",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/storefront",
+        "next",
+        "dev",
+        "apps/storefront",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        "3002"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "dashboard-live",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "STOREFRONT_URL=http://127.0.0.1:3002",
+        "npm",
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "dev"
+      ],
+      "port": 3001
     }
   ]
 }
