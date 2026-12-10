@@ -3,9 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 
 // ** MUI Imports
-import Chip from '@mui/material/Chip'
 import ListItem from '@mui/material/ListItem'
-import { styled } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -20,39 +18,10 @@ import Translations from 'src/layouts/components/Translations'
 import CanViewNavLink from 'src/layouts/components/acl/CanViewNavLink'
 
 // ** Util Import
-import { handleURLQueries } from 'src/@core/layouts/utils'
+import { isLinkActive } from 'src/@core/layouts/utils'
 
-// ** Styled Components
-const MenuNavLink = styled(ListItemButton)(({ theme }) => ({
-  width: '100%',
-  borderRadius: 8,
-  transition: 'padding-left .25s ease-in-out',
-  '&.active': {
-    '&, &:hover': {
-      backgroundColor: theme.palette.primary.light,
-      '&.Mui-focusVisible': {
-        backgroundColor: theme.palette.primary.main
-      }
-    },
-    '& .MuiTypography-root': {
-      fontWeight: 500,
-      color: `${theme.palette.common.white} !important`
-    },
-    '& .MuiListItemIcon-root': {
-      color: `${theme.palette.common.white} !important`
-    }
-  }
-}))
-
-const MenuItemTextMetaWrapper = styled(Box)(({ theme }) => ({
-  width: '100%',
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing(2),
-  justifyContent: 'space-between',
-  transition: 'opacity .25s ease-in-out',
-  ...(themeConfig.menuTextTruncate && { overflow: 'hidden' })
-}))
+// ** Shared row styles
+import { CountTag, ICON_SIZE, collapsedPad, rowButtonSx, rowLabelSx } from './navRow'
 
 const VerticalNavLink = ({
   item,
@@ -70,15 +39,11 @@ const VerticalNavLink = ({
 
   // ** Vars
   const { navCollapsed } = settings
-  const icon = parent && !item.icon ? themeConfig.navSubItemIcon : item.icon
+  const collapsed = navCollapsed && !navHover
+  const active = isLinkActive(router.asPath, item.path)
 
-  const isNavLinkActive = () => {
-    if (router.pathname === item.path || handleURLQueries(router, item.path)) {
-      return true
-    } else {
-      return false
-    }
-  }
+  // Nested links have no icon or bullet; their labels line up with the parent's label (12 + 18 + 10 = 40px).
+  const isChild = Boolean(parent)
 
   return (
     <CanViewNavLink navLink={item}>
@@ -86,16 +51,13 @@ const VerticalNavLink = ({
         disablePadding
         className='nav-link'
         disabled={item.disabled || false}
-        sx={{
-          mt: 1.5,
-          transition: 'padding .25s ease-in-out',
-          px: theme => (parent ? '0 !important' : `${theme.spacing(navCollapsed && !navHover ? 2 : 3)} !important`)
-        }}
+        sx={{ mt: 0.5, px: isChild ? '0 !important' : `${collapsed ? 8 : 12}px !important` }}
       >
-        <MenuNavLink
+        <ListItemButton
           component={Link}
           {...(item.disabled && { tabIndex: -1 })}
-          className={isNavLinkActive() ? 'active' : ''}
+          className={active ? 'active' : ''}
+          aria-current={active ? 'page' : undefined}
           href={item.path === undefined ? '/' : `${item.path}`}
           {...(item.openInNewTab ? { target: '_blank' } : null)}
           onClick={e => {
@@ -108,52 +70,51 @@ const VerticalNavLink = ({
             }
           }}
           sx={{
-            py: 2.25,
+            ...rowButtonSx,
             ...(item.disabled ? { pointerEvents: 'none' } : { cursor: 'pointer' }),
-            pr: navCollapsed && !navHover ? (collapsedNavWidth - navigationBorderWidth - 24 - 16) / 8 : 3,
-            pl: navCollapsed && !navHover ? (collapsedNavWidth - navigationBorderWidth - 24 - 16) / 8 : 4
+            pr: collapsed ? collapsedPad(collapsedNavWidth, navigationBorderWidth) : 3,
+            pl: collapsed ? collapsedPad(collapsedNavWidth, navigationBorderWidth) : isChild ? 10 : 3
           }}
         >
-          {isSubToSub ? null : (
+          {isChild || isSubToSub ? null : (
             <ListItemIcon
               sx={{
-                transition: 'margin .25s ease-in-out',
-                color: parent ? 'text.secondary' : 'text.primary',
-                ...(navCollapsed && !navHover ? { mr: 0 } : { mr: 2 }),
-                ...(parent ? { ml: 2, mr: 4 } : {}),
-                '& svg': {
-                  ...(!parent ? { fontSize: '1.5rem' } : { fontSize: '0.5rem' }),
-                  ...(parent && item.icon ? { fontSize: '0.875rem' } : {})
-                }
+                minWidth: 0,
+                mr: collapsed ? 0 : 2.5,
+                color: active ? 'primary.main' : 'text.secondary',
+                '& svg': { fontSize: `${ICON_SIZE}px` }
               }}
             >
-              <UserIcon icon={icon} />
+              <UserIcon icon={item.icon} />
             </ListItemIcon>
           )}
 
-          <MenuItemTextMetaWrapper
+          <Box
             sx={{
-              ...(isSubToSub ? { ml: 8 } : {}),
-              ...(navCollapsed && !navHover ? { opacity: 0 } : { opacity: 1 })
+              minWidth: 0,
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              justifyContent: 'space-between',
+              opacity: collapsed ? 0 : 1,
+              transition: 'opacity .15s ease',
+              ...(isSubToSub ? { ml: 4 } : {})
             }}
           >
             <Typography
-              {...((themeConfig.menuTextTruncate || (!themeConfig.menuTextTruncate && navCollapsed && !navHover)) && {
-                noWrap: true
-              })}
+              noWrap={themeConfig.menuTextTruncate || collapsed}
+              sx={{
+                ...rowLabelSx,
+                fontWeight: active ? 500 : 400,
+                color: active || !isChild ? 'text.primary' : 'text.secondary'
+              }}
             >
               <Translations text={item.title} />
             </Typography>
-            {item.badgeContent ? (
-              <Chip
-                size='small'
-                label={item.badgeContent}
-                color={item.badgeColor || 'primary'}
-                sx={{ '& .MuiChip-label': { px: 2.5, lineHeight: 1.385, textTransform: 'capitalize' } }}
-              />
-            ) : null}
-          </MenuItemTextMetaWrapper>
-        </MenuNavLink>
+            <CountTag value={item.badgeContent} />
+          </Box>
+        </ListItemButton>
       </ListItem>
     </CanViewNavLink>
   )

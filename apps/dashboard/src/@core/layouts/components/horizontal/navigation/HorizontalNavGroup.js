@@ -4,9 +4,11 @@ import { useState, useEffect, Fragment } from 'react'
 // ** Next Import
 import { useRouter } from 'next/router'
 
+// ** Shared row styles
+import { CountTag } from 'src/@core/layouts/components/vertical/navigation/navRow'
+
 // ** MUI Imports
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import Fade from '@mui/material/Fade'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
@@ -81,7 +83,7 @@ const HorizontalNavGroup = props => {
   const router = useRouter()
   const currentURL = router.asPath
   const { skin, direction } = settings
-  const { navSubItemIcon, menuTextTruncate, horizontalMenuToggle, horizontalMenuAnimation } = themeConfig
+  const { menuTextTruncate, horizontalMenuToggle, horizontalMenuAnimation } = themeConfig
   const popperOffsetHorizontal = direction === 'rtl' ? 16 : -16
   const popperPlacement = direction === 'rtl' ? 'bottom-end' : 'bottom-start'
   const popperPlacementSubMenu = direction === 'rtl' ? 'left-start' : 'right-start'
@@ -131,7 +133,7 @@ const HorizontalNavGroup = props => {
     handleGroupClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.asPath])
-  const icon = item.icon ? item.icon : navSubItemIcon
+  const icon = item.icon
   const toggleIcon = direction === 'rtl' ? 'mdi:chevron-left' : 'mdi:chevron-right'
   const WrapperCondition = horizontalMenuToggle === 'click'
   const MainWrapper = WrapperCondition ? ClickAwayListener : 'div'
@@ -175,10 +177,9 @@ const HorizontalNavGroup = props => {
                   ? {
                       borderRadius: '8px',
                       '&.Mui-selected': {
-                        backgroundColor: 'primary.main',
-                        '& .MuiTypography-root, & .MuiListItemIcon-root, & svg': {
-                          color: 'common.white'
-                        }
+                        backgroundColor: 'action.selected',
+                        '& .MuiTypography-root': { color: 'text.primary', fontWeight: 500 },
+                        '& .MuiListItemIcon-root': { color: 'primary.main' }
                       }
                     }
                   : {})
@@ -203,22 +204,17 @@ const HorizontalNavGroup = props => {
                     ...(menuTextTruncate && { overflow: 'hidden' })
                   }}
                 >
-                  <ListItemIcon sx={{ mr: hasParent ? 3 : 2.5, color: 'text.primary' }}>
-                    <UserIcon icon={icon} fontSize={icon === navSubItemIcon ? '0.5rem' : '1.5rem'} />
-                  </ListItemIcon>
+                  {icon ? (
+                    <ListItemIcon sx={{ mr: 2.5, color: 'text.secondary' }}>
+                      <UserIcon icon={icon} fontSize='1.125rem' />
+                    </ListItemIcon>
+                  ) : null}
                   <Typography {...(menuTextTruncate && { noWrap: true })}>
                     <Translations text={item.title} />
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', color: 'text.secondary' }}>
-                  {item.badgeContent ? (
-                    <Chip
-                      size='small'
-                      label={item.badgeContent}
-                      color={item.badgeColor || 'primary'}
-                      sx={{ mr: 1.5, '& .MuiChip-label': { px: 2.5, lineHeight: 1.385, textTransform: 'capitalize' } }}
-                    />
-                  ) : null}
+                  <CountTag value={item.badgeContent} />
                   <Icon icon={hasParent ? toggleIcon : 'mdi:chevron-down'} />
                 </Box>
               </Box>

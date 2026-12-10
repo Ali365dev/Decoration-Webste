@@ -331,6 +331,7 @@ const AutocompleteComponent = ({ hidden, settings }) => {
           setOptions([])
         }
       })
+
       // The search endpoint may be missing; show no results instead of an unhandled error.
       .catch(() => setOptions([]))
   }, [searchValue])

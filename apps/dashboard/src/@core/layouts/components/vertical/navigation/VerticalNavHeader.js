@@ -10,6 +10,9 @@ import Typography from '@mui/material/Typography'
 // ** Custom Icon Import
 import Icon from 'src/@core/components/icon'
 
+// ** Brand
+import BrandMark from 'src/layouts/components/BrandMark'
+
 // ** Configs
 import themeConfig from 'src/configs/themeConfig'
 
@@ -24,9 +27,8 @@ const MenuHeaderWrapper = styled(Box)(({ theme }) => ({
 }))
 
 const HeaderTitle = styled(Typography)({
-  fontWeight: 700,
-  lineHeight: 1.2,
-  transition: 'opacity .25s ease-in-out, margin .25s ease-in-out'
+  lineHeight: '20px',
+  letterSpacing: 0
 })
 
 const LinkStyled = styled(Link)({
@@ -76,10 +78,10 @@ const VerticalNavHeader = props => {
       if (userNavMenuBranding) {
         return 0
       } else {
-        return (collapsedNavWidth - navigationBorderWidth - 40) / 8
+        return (collapsedNavWidth - navigationBorderWidth - 28) / 8
       }
     } else {
-      return 5.5
+      return 5
     }
   }
 
@@ -112,80 +114,8 @@ const VerticalNavHeader = props => {
       {userNavMenuBranding ? (
         userNavMenuBranding(props)
       ) : (
-        <LinkStyled href='/'>
-          <svg width={40} fill='none' height={22} viewBox='0 0 268 150' xmlns='http://www.w3.org/2000/svg'>
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fill={theme.palette.primary.main}
-              transform='matrix(-0.865206 0.501417 0.498585 0.866841 195.571 0)'
-            />
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fillOpacity='0.4'
-              fill='url(#paint0_linear_7821_79167)'
-              transform='matrix(-0.865206 0.501417 0.498585 0.866841 196.084 0)'
-            />
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fill={theme.palette.primary.main}
-              transform='matrix(0.865206 0.501417 -0.498585 0.866841 173.147 0)'
-            />
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fill={theme.palette.primary.main}
-              transform='matrix(-0.865206 0.501417 0.498585 0.866841 94.1973 0)'
-            />
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fillOpacity='0.4'
-              fill='url(#paint1_linear_7821_79167)'
-              transform='matrix(-0.865206 0.501417 0.498585 0.866841 94.1973 0)'
-            />
-            <rect
-              rx='25.1443'
-              width='50.2886'
-              height='143.953'
-              fill={theme.palette.primary.main}
-              transform='matrix(0.865206 0.501417 -0.498585 0.866841 71.7728 0)'
-            />
-            <defs>
-              <linearGradient
-                y1='0'
-                x1='25.1443'
-                x2='25.1443'
-                y2='143.953'
-                id='paint0_linear_7821_79167'
-                gradientUnits='userSpaceOnUse'
-              >
-                <stop />
-                <stop offset='1' stopOpacity='0' />
-              </linearGradient>
-              <linearGradient
-                y1='0'
-                x1='25.1443'
-                x2='25.1443'
-                y2='143.953'
-                id='paint1_linear_7821_79167'
-                gradientUnits='userSpaceOnUse'
-              >
-                <stop />
-                <stop offset='1' stopOpacity='0' />
-              </linearGradient>
-            </defs>
-          </svg>
-          <HeaderTitle variant='h6' sx={{ ...menuCollapsedStyles, ...(navCollapsed && !navHover ? {} : { ml: 2 }) }}>
-            {themeConfig.templateName}
-          </HeaderTitle>
+        <LinkStyled href='/dashboards/ecommerce' aria-label={`${themeConfig.templateName} admin home`}>
+          <BrandMark hideText={navCollapsed && !navHover} />
         </LinkStyled>
       )}
 

@@ -5,9 +5,11 @@ import { Fragment } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 
+// ** Shared row styles
+import { CountTag } from 'src/@core/layouts/components/vertical/navigation/navRow'
+
 // ** MUI Imports
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import List from '@mui/material/List'
 import { styled } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
@@ -27,7 +29,7 @@ import CanViewNavLink from 'src/layouts/components/acl/CanViewNavLink'
 
 // ** Util Imports
 import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
-import { handleURLQueries } from 'src/@core/layouts/utils'
+import { isLinkActive } from 'src/@core/layouts/utils'
 
 const ListItem = styled(MuiListItem)(({ theme }) => ({
   width: 'auto',
@@ -38,10 +40,10 @@ const ListItem = styled(MuiListItem)(({ theme }) => ({
     backgroundColor: theme.palette.action.hover
   },
   '&.active, &.active:hover': {
-    backgroundColor: hexToRGBA(theme.palette.primary.main, 0.08)
+    backgroundColor: theme.palette.action.selected
   },
-  '&.active .MuiTypography-root, &.active .MuiListItemIcon-root': {
-    color: theme.palette.primary.main
+  '&.active .MuiTypography-root': {
+    fontWeight: 500
   },
   '&:focus-visible': {
     outline: 0,
@@ -55,17 +57,11 @@ const HorizontalNavLink = props => {
 
   // ** Hook & Vars
   const router = useRouter()
-  const { navSubItemIcon, menuTextTruncate } = themeConfig
-  const icon = item.icon ? item.icon : navSubItemIcon
+  const { menuTextTruncate } = themeConfig
+  const icon = item.icon
   const Wrapper = !hasParent ? List : Fragment
 
-  const isNavLinkActive = () => {
-    if (router.pathname === item.path || handleURLQueries(router, item.path)) {
-      return true
-    } else {
-      return false
-    }
-  }
+  const isNavLinkActive = () => isLinkActive(router.asPath, item.path)
 
   return (
     <CanViewNavLink navLink={item}>
@@ -89,11 +85,9 @@ const HorizontalNavLink = props => {
               ? {
                   borderRadius: '8px',
                   '&.active, &.active:hover': {
-                    backgroundColor: 'primary.main',
-                    '&:focus-visible': { backgroundColor: 'primary.dark' },
-                    '& .MuiTypography-root, & .MuiListItemIcon-root': {
-                      color: 'common.white'
-                    }
+                    backgroundColor: 'action.selected',
+                    '& .MuiTypography-root': { color: 'text.primary', fontWeight: 500 },
+                    '& .MuiListItemIcon-root': { color: 'primary.main' }
                   }
                 }
               : {
@@ -113,21 +107,16 @@ const HorizontalNavLink = props => {
                 ...(menuTextTruncate && { overflow: 'hidden' })
               }}
             >
-              <ListItemIcon sx={{ mr: hasParent ? 3 : 2.5, color: 'text.primary' }}>
-                <UserIcon icon={icon} fontSize={icon === navSubItemIcon ? '0.5rem' : '1.5rem'} />
-              </ListItemIcon>
+              {icon ? (
+                <ListItemIcon sx={{ mr: 2.5, color: 'text.secondary' }}>
+                  <UserIcon icon={icon} fontSize='1.125rem' />
+                </ListItemIcon>
+              ) : null}
               <Typography {...(menuTextTruncate && { noWrap: true })}>
                 <Translations text={item.title} />
               </Typography>
             </Box>
-            {item.badgeContent ? (
-              <Chip
-                size='small'
-                label={item.badgeContent}
-                color={item.badgeColor || 'primary'}
-                sx={{ '& .MuiChip-label': { px: 2.5, lineHeight: 1.385, textTransform: 'capitalize' } }}
-              />
-            ) : null}
+            <CountTag value={item.badgeContent} />
           </Box>
         </ListItem>
       </Wrapper>

@@ -5,7 +5,6 @@ import { useEffect, Fragment } from 'react'
 import { useRouter } from 'next/router'
 
 // ** MUI Imports
-import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import ListItem from '@mui/material/ListItem'
 import { styled } from '@mui/material/styles'
@@ -26,6 +25,9 @@ import themeConfig from 'src/configs/themeConfig'
 // ** Utils
 import { hasActiveChild, removeChildren } from 'src/@core/layouts/utils'
 
+// ** Shared row styles
+import { CountTag, ICON_SIZE, collapsedPad, rowButtonSx, rowLabelSx } from './navRow'
+
 // ** Custom Components Imports
 import VerticalNavItems from './VerticalNavItems'
 import UserIcon from 'src/layouts/components/UserIcon'
@@ -38,7 +40,7 @@ const MenuItemTextWrapper = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(2),
   justifyContent: 'space-between',
-  transition: 'opacity .25s ease-in-out',
+  transition: 'opacity .15s ease',
   ...(themeConfig.menuTextTruncate && { overflow: 'hidden' })
 }))
 
@@ -149,8 +151,10 @@ const VerticalNavGroup = props => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navHover])
-  const icon = parent && !item.icon ? themeConfig.navSubItemIcon : item.icon
-  const menuGroupCollapsedStyles = navCollapsed && !navHover ? { opacity: 0 } : { opacity: 1 }
+  const collapsed = navCollapsed && !navHover
+  const open = groupActive.includes(item.title)
+  const holdsActivePage = hasActiveChild(item, currentURL)
+  const menuGroupCollapsedStyles = collapsed ? { opacity: 0 } : { opacity: 1 }
 
   return (
     <CanViewNavGroup navGroup={item}>
@@ -160,58 +164,37 @@ const VerticalNavGroup = props => {
           className='nav-group'
           onClick={handleGroupClick}
           sx={{
-            mt: 1.5,
+            mt: 0.5,
             flexDirection: 'column',
-            transition: 'padding .25s ease-in-out',
-            px: theme =>
-              parent && item.children
-                ? '0 !important'
-                : `${theme.spacing(navCollapsed && !navHover ? 2 : 3)} !important`
+            px: parent && item.children ? '0 !important' : `${collapsed ? 8 : 12}px !important`
           }}
         >
           <ListItemButton
-            className={clsx({
-              'Mui-selected': groupActive.includes(item.title) || currentActiveGroup.includes(item.title)
-            })}
+            aria-expanded={open}
+            className={clsx({ active: collapsed && holdsActivePage })}
             sx={{
-              py: 2.25,
+              ...rowButtonSx,
               width: '100%',
-              borderRadius: '8px',
-              transition: 'padding-left .25s ease-in-out',
-              pr: navCollapsed && !navHover ? (collapsedNavWidth - navigationBorderWidth - 24 - 16) / 8 : 3,
-              pl: navCollapsed && !navHover ? (collapsedNavWidth - navigationBorderWidth - 24 - 16) / 8 : 4,
-              '&.Mui-selected': {
-                backgroundColor: 'action.selected',
-                '&:hover': {
-                  backgroundColor: 'action.selected'
-                }
-              },
-              '&.Mui-selected.Mui-focusVisible': {
-                backgroundColor: 'action.focus',
-                '&:hover': {
-                  backgroundColor: 'action.focus'
-                }
-              }
+              pr: collapsed ? collapsedPad(collapsedNavWidth, navigationBorderWidth) : 3,
+              pl: collapsed ? collapsedPad(collapsedNavWidth, navigationBorderWidth) : 3
             }}
           >
             {isSubToSub ? null : (
               <ListItemIcon
                 sx={{
-                  transition: 'margin .25s ease-in-out',
-                  ...(parent && navCollapsed && !navHover ? {} : { mr: 2 }),
-                  ...(navCollapsed && !navHover ? { mr: 0 } : {}),
-                  ...(parent && item.children ? { ml: 2, mr: 4 } : {}),
-                  color: parent && item.children ? 'text.secondary' : 'text.primary'
+                  minWidth: 0,
+                  mr: collapsed ? 0 : 2.5,
+                  color: holdsActivePage ? 'primary.main' : 'text.secondary',
+                  '& svg': { fontSize: `${ICON_SIZE}px` }
                 }}
               >
-                <UserIcon icon={icon} {...(parent && { fontSize: '0.5rem' })} />
+                <UserIcon icon={item.icon} />
               </ListItemIcon>
             )}
-            <MenuItemTextWrapper sx={{ ...menuGroupCollapsedStyles, ...(isSubToSub ? { ml: 8 } : {}) }}>
+            <MenuItemTextWrapper sx={{ ...menuGroupCollapsedStyles, ...(isSubToSub ? { ml: 4 } : {}) }}>
               <Typography
-                {...((themeConfig.menuTextTruncate || (!themeConfig.menuTextTruncate && navCollapsed && !navHover)) && {
-                  noWrap: true
-                })}
+                {...((themeConfig.menuTextTruncate || collapsed) && { noWrap: true })}
+                sx={{ ...rowLabelSx, color: 'text.primary', fontWeight: holdsActivePage ? 500 : 400 }}
               >
                 <Translations text={item.title} />
               </Typography>
@@ -220,22 +203,17 @@ const VerticalNavGroup = props => {
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
+                  gap: 1.5,
+                  color: 'text.disabled',
                   '& svg': {
-                    transition: 'transform .25s ease-in-out',
-                    ...(groupActive.includes(item.title) && {
-                      transform: direction === 'ltr' ? 'rotate(90deg)' : 'rotate(-90deg)'
-                    })
+                    fontSize: '1rem',
+                    transition: 'transform .2s ease',
+                    ...(open && { transform: direction === 'ltr' ? 'rotate(90deg)' : 'rotate(-90deg)' })
                   }
                 }}
               >
-                {item.badgeContent ? (
-                  <Chip
-                    size='small'
-                    label={item.badgeContent}
-                    color={item.badgeColor || 'primary'}
-                    sx={{ mr: 1.5, '& .MuiChip-label': { px: 2.5, lineHeight: 1.385, textTransform: 'capitalize' } }}
-                  />
-                ) : null}
+                {/* When open, the count moves to the child row it belongs to. */}
+                {open ? null : <CountTag value={item.badgeContent} />}
                 <Icon icon={direction === 'ltr' ? 'mdi:chevron-right' : 'mdi:chevron-left'} />
               </Box>
             </MenuItemTextWrapper>
@@ -248,7 +226,7 @@ const VerticalNavGroup = props => {
               pl: 0,
               width: '100%',
               ...menuGroupCollapsedStyles,
-              transition: 'all 0.25s ease-in-out'
+              '& > :first-of-type': { mt: 0.5 }
             }}
           >
             <VerticalNavItems

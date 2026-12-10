@@ -10,6 +10,8 @@ module.exports = {
   reactStrictMode: false,
   eslint: { ignoreDuringBuilds: true },
   staticPageGenerationTimeout: 30,
+  // The sidebar's "View store" link needs the shop's address in the browser.
+  env: { NEXT_PUBLIC_STOREFRONT_URL: process.env.STOREFRONT_URL || '' },
   turbopack: {},
   webpack: config => {
     config.resolve.alias = {

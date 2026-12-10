@@ -68,3 +68,22 @@ export const removeChildren = (children, openGroup, currentActiveGroup) => {
     }
   })
 }
+
+/**
+ * Whether a menu link points at the page being shown. Ignores the trailing slash the app adds to URLs.
+ * A link with a query (Orders > Pending) matches only that query; a plain link (All orders) matches its
+ * page without a query, and any page nested under it (an order's preview).
+ */
+export const isLinkActive = (asPath, itemPath) => {
+  if (!itemPath || !asPath) return false
+  const trim = p => (p.length > 1 ? p.replace(/\/+$/, '') : p)
+  const [curPath, curQuery = ''] = asPath.split('#')[0].split('?')
+  const [linkPath, linkQuery = ''] = itemPath.split('?')
+  const cur = trim(curPath)
+  const link = trim(linkPath)
+
+  if (linkQuery) return cur === link && new URLSearchParams(curQuery).toString() === new URLSearchParams(linkQuery).toString()
+  if (cur === link) return !new URLSearchParams(curQuery).has('status')
+
+  return link !== '/' && cur.startsWith(`${link}/`)
+}
