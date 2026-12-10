@@ -23,6 +23,27 @@ describe("promo_banner section", () => {
   });
   it("needs a headline", () => expect(parseSection("promo_banner", { ...valid, headline: "" }).ok).toBe(false));
   it("refuses an end date that is not a date", () => expect(parseSection("promo_banner", { ...valid, endsAt: "soon" }).ok).toBe(false));
+  it("defaults to the split layout", () => {
+    const r = parseSection("promo_banner", valid);
+    expect(r.ok && r.data.layout).toBe("split");
+  });
+  it("accepts the scene layout with an accent line and three points", () => {
+    const r = parseSection("promo_banner", {
+      ...valid,
+      layout: "scene",
+      accent: "Transform your space",
+      features: [
+        { icon: "frame", label: "Framed and ready to hang" },
+        { icon: "banknote", label: "Cash on delivery" },
+        { icon: "truck", label: "Delivery across Pakistan" },
+      ],
+    });
+    expect(r).toMatchObject({ ok: true, data: { layout: "scene", accent: "Transform your space" } });
+  });
+  it("refuses a fourth point", () =>
+    expect(parseSection("promo_banner", { ...valid, features: Array(4).fill({ icon: "gem", label: "Point" }) }).ok).toBe(false));
+  it("refuses an unknown point icon", () =>
+    expect(parseSection("promo_banner", { ...valid, features: [{ icon: "rocket", label: "Fast" }] }).ok).toBe(false));
   it("refuses a link to another scheme", () => expect(parseSection("promo_banner", { ...valid, ctaHref: "javascript:alert(1)" }).ok).toBe(false));
 });
 

@@ -54,6 +54,9 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 
 export const TRUST_BADGE_ICONS = ["truck", "shield-check", "award", "badge-check", "star"] as const;
 
+/** Icons for the promo banner's short feature points (the "scene" layout). */
+export const PROMO_FEATURE_ICONS = ["gem", "home", "truck", "banknote", "shield-check", "rotate-ccw", "frame", "star"] as const;
+
 const hidden = { hidden: z.boolean().optional() };
 
 export const sectionDataSchemas = {
@@ -159,6 +162,14 @@ export const sectionDataSchemas = {
     // The banner hides itself after this moment. Stored with its offset, for example 2026-12-15T23:59:59+05:00.
     endsAt: z.iso.datetime({ offset: true, error: "Choose an end date." }).optional(),
     tone: z.enum(["light", "dark"]).default("light"),
+    // "split": image beside the text. "scene": a wide room photo with the text on a curved panel.
+    layout: z.enum(["split", "scene"]).default("split"),
+    // Second headline line, set in script under the headline (scene layout).
+    accent: optionalText(60),
+    features: z
+      .array(z.object({ icon: z.enum(PROMO_FEATURE_ICONS), label: text(32) }))
+      .max(3, "Use up to three points.")
+      .optional(),
   }),
 } satisfies Record<SectionType, z.ZodType>;
 

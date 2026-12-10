@@ -227,6 +227,18 @@ const BADGE_ICONS = {
   star: { label: 'Star', icon: 'mdi:star-outline' }
 }
 
+// Icons for the promo banner's feature points; keys match PROMO_FEATURE_ICONS in @dec-walls/validation/cms.
+const PROMO_FEATURE_ICONS = {
+  gem: { label: 'Gem', icon: 'mdi:diamond-stone' },
+  home: { label: 'House', icon: 'mdi:home-outline' },
+  truck: { label: 'Delivery truck', icon: 'mdi:truck-outline' },
+  banknote: { label: 'Cash', icon: 'mdi:cash' },
+  'shield-check': { label: 'Shield with tick', icon: 'mdi:shield-check-outline' },
+  'rotate-ccw': { label: 'Return arrow', icon: 'mdi:undo-variant' },
+  frame: { label: 'Picture frame', icon: 'mdi:image-frame' },
+  star: { label: 'Star', icon: 'mdi:star-outline' }
+}
+
 const BadgesPreview = ({ data }) => (
   <PreviewFrame>
     <Box sx={{ display: 'flex', justifyContent: 'space-around', py: 2.5, px: 2, gap: 2 }}>
@@ -753,74 +765,160 @@ const NewsletterForm = ({ data, onChange }) => (
   </Grid>
 )
 
-const PromoBannerForm = ({ data, onChange }) => (
-  <Grid container spacing={3}>
-    <Grid item xs={12}>
-      <ImageField label='Image' value={data.imageUrl} onChange={set(data, onChange, 'imageUrl')} ratio='4 / 3' />
+const PromoBannerForm = ({ data, onChange }) => {
+  const scene = data.layout === 'scene'
+
+  return (
+    <Grid container spacing={3}>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          select
+          fullWidth
+          size='small'
+          label='Design'
+          value={data.layout || 'split'}
+          onChange={e => set(data, onChange, 'layout')(e.target.value)}
+          helperText={
+            scene
+              ? 'A wide room photo with the text on a curved panel to its right'
+              : 'The image on one side, the text on the other'
+          }
+        >
+          <MenuItem value='split'>Image beside text</MenuItem>
+          <MenuItem value='scene'>Room scene</MenuItem>
+        </TextField>
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          select
+          fullWidth
+          size='small'
+          label='Colour'
+          value={data.tone || 'light'}
+          onChange={e => set(data, onChange, 'tone')(e.target.value)}
+        >
+          <MenuItem value='light'>Light</MenuItem>
+          <MenuItem value='dark'>Dark</MenuItem>
+        </TextField>
+      </Grid>
+      <Grid item xs={12}>
+        <ImageField
+          label={scene ? 'Room photo (keep the left two-thirds clear of text)' : 'Image'}
+          value={data.imageUrl}
+          onChange={set(data, onChange, 'imageUrl')}
+          ratio={scene ? '16 / 9' : '4 / 3'}
+        />
+      </Grid>
+      <Grid item xs={12} sm={4}>
+        <Text label='Small line above (optional)' max={40} value={data.eyebrow} onChange={set(data, onChange, 'eyebrow')} />
+      </Grid>
+      <Grid item xs={12} sm={8}>
+        <Text
+          label='Headline'
+          required
+          max={80}
+          value={data.headline}
+          onChange={set(data, onChange, 'headline')}
+          helperText={scene ? 'For example Transform your walls,' : 'The offer in a few words, like Up to 30% off framed calligraphy'}
+        />
+      </Grid>
+      {scene ? (
+        <Grid item xs={12}>
+          <Text
+            label='Second line in script (optional)'
+            max={60}
+            value={data.accent}
+            onChange={set(data, onChange, 'accent')}
+            helperText='Shown under the headline in handwriting, with a stroke beneath it'
+          />
+        </Grid>
+      ) : null}
+      <Grid item xs={12}>
+        <Text label='Text under the headline (optional)' max={200} value={data.body} onChange={set(data, onChange, 'body')} />
+      </Grid>
+      {scene ? (
+        <Grid item xs={12}>
+          <Typography variant='body2' sx={{ mb: 2, color: 'text.secondary' }}>
+            Short points under the headline (optional, up to three)
+          </Typography>
+          <ListEditor
+            items={data.features || []}
+            itemLabel='Point'
+            addLabel='Add point'
+            max={3}
+            newItem={() => ({ icon: 'star', label: '' })}
+            onChange={set(data, onChange, 'features')}
+            renderItem={(item, update) => (
+              <Grid container spacing={3}>
+                <Grid item xs={12} sm={5}>
+                  <TextField
+                    select
+                    fullWidth
+                    size='small'
+                    label='Icon'
+                    value={item.icon}
+                    onChange={e => update(prev => ({ ...prev, icon: e.target.value }))}
+                  >
+                    {Object.entries(PROMO_FEATURE_ICONS).map(([value, { label, icon }]) => (
+                      <MenuItem key={value} value={value}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <Icon icon={icon} fontSize='1.125rem' />
+                          {label}
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12} sm={7}>
+                  <Text
+                    label='Text'
+                    required
+                    max={32}
+                    value={item.label}
+                    onChange={v => update(prev => ({ ...prev, label: v }))}
+                    helperText='Two or three words, like Cash on delivery'
+                  />
+                </Grid>
+              </Grid>
+            )}
+          />
+        </Grid>
+      ) : null}
+      <Grid item xs={12} sm={4}>
+        <Text label='Button text' required max={30} value={data.ctaLabel} onChange={set(data, onChange, 'ctaLabel')} />
+      </Grid>
+      <Grid item xs={12} sm={8}>
+        <LinkField
+          label='Button link'
+          value={data.ctaHref}
+          onChange={set(data, onChange, 'ctaHref')}
+          helperText='For example /collections/islamic-wall-art'
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Text
+          label='Discount code (optional)'
+          max={30}
+          value={data.code}
+          onChange={set(data, onChange, 'code')}
+          helperText='Shown with a copy button. Create the code under Marketing first'
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <TextField
+          fullWidth
+          size='small'
+          type='date'
+          label='Last day (optional)'
+          value={promoDateFromEnd(data.endsAt)}
+          onChange={e => set(data, onChange, 'endsAt')(promoEndFromDate(e.target.value))}
+          InputLabelProps={{ shrink: true }}
+          helperText='The banner hides itself after this day'
+        />
+      </Grid>
     </Grid>
-    <Grid item xs={12} sm={4}>
-      <Text label='Small line above (optional)' max={40} value={data.eyebrow} onChange={set(data, onChange, 'eyebrow')} />
-    </Grid>
-    <Grid item xs={12} sm={8}>
-      <Text
-        label='Headline'
-        required
-        max={80}
-        value={data.headline}
-        onChange={set(data, onChange, 'headline')}
-        helperText='The offer in a few words, like Up to 30% off framed calligraphy'
-      />
-    </Grid>
-    <Grid item xs={12}>
-      <Text label='Text under the headline (optional)' max={200} value={data.body} onChange={set(data, onChange, 'body')} />
-    </Grid>
-    <Grid item xs={12} sm={4}>
-      <Text label='Button text' required max={30} value={data.ctaLabel} onChange={set(data, onChange, 'ctaLabel')} />
-    </Grid>
-    <Grid item xs={12} sm={8}>
-      <LinkField
-        label='Button link'
-        value={data.ctaHref}
-        onChange={set(data, onChange, 'ctaHref')}
-        helperText='For example /collections/islamic-wall-art'
-      />
-    </Grid>
-    <Grid item xs={12} sm={4}>
-      <Text
-        label='Discount code (optional)'
-        max={30}
-        value={data.code}
-        onChange={set(data, onChange, 'code')}
-        helperText='Shown with a copy button. Create the code under Marketing first'
-      />
-    </Grid>
-    <Grid item xs={12} sm={4}>
-      <TextField
-        fullWidth
-        size='small'
-        type='date'
-        label='Last day (optional)'
-        value={promoDateFromEnd(data.endsAt)}
-        onChange={e => set(data, onChange, 'endsAt')(promoEndFromDate(e.target.value))}
-        InputLabelProps={{ shrink: true }}
-        helperText='The banner hides itself after this day'
-      />
-    </Grid>
-    <Grid item xs={12} sm={4}>
-      <TextField
-        select
-        fullWidth
-        size='small'
-        label='Colour'
-        value={data.tone || 'light'}
-        onChange={e => set(data, onChange, 'tone')(e.target.value)}
-      >
-        <MenuItem value='light'>Light</MenuItem>
-        <MenuItem value='dark'>Dark</MenuItem>
-      </TextField>
-    </Grid>
-  </Grid>
-)
+  )
+}
 
 // ── Section catalogue ──
 
