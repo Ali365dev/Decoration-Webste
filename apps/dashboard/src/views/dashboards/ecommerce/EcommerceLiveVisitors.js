@@ -1,94 +1,73 @@
+// ** Next Import
+import Link from 'next/link'
+
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import { useTheme } from '@mui/material/styles'
-import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import CardHeader from '@mui/material/CardHeader'
+import Typography from '@mui/material/Typography'
 import CardContent from '@mui/material/CardContent'
 
 // ** Icon Imports
 import Icon from 'src/@core/components/icon'
 
-// ** Custom Components Imports
-import ReactApexcharts from 'src/@core/components/react-apexcharts'
+// ** Custom Components
+import CustomChip from 'src/@core/components/mui/chip'
+import CustomAvatar from 'src/@core/components/mui/avatar'
 
-// ** Util Import
-import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
-
-const series = [
-  {
-    data: [70, 118, 92, 49, 19, 49, 23, 82, 65, 23, 49, 65, 65]
-  }
-]
-
-const EcommerceLiveVisitors = () => {
-  // ** Hook
-  const theme = useTheme()
-
-  const options = {
-    chart: {
-      parentHeightOffset: 0,
-      toolbar: { show: false }
-    },
-    grid: {
-      padding: {
-        top: -12,
-        left: -20,
-        right: -2,
-        bottom: -10
-      },
-      yaxis: {
-        lines: { show: false }
-      }
-    },
-    legend: { show: false },
-    dataLabels: { enabled: false },
-    colors: [hexToRGBA(theme.palette.success.main, 1)],
-    plotOptions: {
-      bar: {
-        borderRadius: 6,
-        columnWidth: '43%',
-        endingShape: 'rounded',
-        startingShape: 'rounded'
-      }
-    },
-    states: {
-      hover: {
-        filter: { type: 'none' }
-      },
-      active: {
-        filter: { type: 'none' }
-      }
-    },
-    xaxis: {
-      labels: { show: false },
-      axisTicks: { show: false },
-      axisBorder: { show: false }
-    },
-    yaxis: {
-      labels: { show: false }
-    }
-  }
+/** Live product sizes with five or fewer in stock, lowest first. */
+const EcommerceLiveVisitors = ({ data }) => {
+  const items = data.lowStock
 
   return (
     <Card>
       <CardHeader
-        title='Live Visitors'
-        subheader='Total 890 Visitors Are Live'
+        title='Low Stock'
+        subheader={
+          data.lowStockCount
+            ? `${data.outOfStockCount} out of stock, ${data.lowStockCount - data.outOfStockCount} with 5 or fewer left`
+            : 'Sizes with 5 or fewer left'
+        }
+        subheaderTypographyProps={{ sx: { lineHeight: 1.429 } }}
         titleTypographyProps={{ variant: 'h6' }}
-        subheaderTypographyProps={{ variant: 'caption' }}
-        sx={{ '& .MuiCardHeader-subheader': { fontSize: '0.75rem' } }}
         action={
-          <Box sx={{ display: 'flex', alignItems: 'center', '& svg': { color: 'success.main' } }}>
-            <Typography variant='body2' sx={{ color: 'success.main' }}>
-              +78.2%
-            </Typography>
-            <Icon icon='mdi:chevron-up' />
-          </Box>
+          <Button size='small' component={Link} href='/inventory'>
+            Inventory
+          </Button>
         }
       />
       <CardContent>
-        <ReactApexcharts type='bar' height={148} options={options} series={series} />
+        {items.length ? (
+          <Box sx={{ display: 'grid', gap: 4 }}>
+            {items.map(item => (
+              <Box key={`${item.sku}-${item.variant}`} sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                <CustomAvatar skin='light' variant='rounded' color={item.quantity <= 0 ? 'error' : 'warning'} sx={{ width: 38, height: 38 }}>
+                  <Icon icon='mdi:package-variant' fontSize={20} />
+                </CustomAvatar>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant='body2' noWrap sx={{ fontWeight: 600, color: 'text.primary' }}>
+                    {item.title}
+                  </Typography>
+                  {item.variant && !/^default/i.test(item.variant) ? (
+                    <Typography variant='caption' noWrap sx={{ display: 'block' }}>
+                      {item.variant}
+                    </Typography>
+                  ) : null}
+                </Box>
+                <CustomChip
+                  skin='light'
+                  size='small'
+                  color={item.quantity <= 0 ? 'error' : 'warning'}
+                  label={item.quantity <= 0 ? 'Out of stock' : `${item.quantity} left`}
+                  sx={{ height: 22, fontSize: '0.75rem', fontWeight: 500, flexShrink: 0 }}
+                />
+              </Box>
+            ))}
+          </Box>
+        ) : (
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>Every live size has more than 5 in stock.</Typography>
+        )}
       </CardContent>
     </Card>
   )

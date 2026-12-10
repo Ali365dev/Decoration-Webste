@@ -5,22 +5,20 @@ import CardHeader from '@mui/material/CardHeader'
 import CardContent from '@mui/material/CardContent'
 
 // ** Custom Components Imports
-import OptionsMenu from 'src/@core/components/option-menu'
 import ReactApexcharts from 'src/@core/components/react-apexcharts'
 
 // ** Util Import
 import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
+import { formatPKR } from 'src/@core/utils/format'
+import { shortPKR } from 'src/views/dashboards/ecommerce/dashboardUtils'
+import Typography from '@mui/material/Typography'
 
-const series = [
-  {
-    name: 'Sales',
-    data: [17165, 13850, 12375, 9567, 7880]
-  }
-]
-
-const AnalyticsSalesCountry = () => {
-  // ** Hook
+/** Revenue by delivery city, top six, from live orders. */
+const AnalyticsSalesCountry = ({ data }) => {
   const theme = useTheme()
+  const cities = data.cities
+  const series = [{ name: 'Sales', data: cities.map(c => c.revenue) }]
+  const total = cities.reduce((sum, c) => sum + c.revenue, 0)
 
   const options = {
     chart: {
@@ -36,7 +34,11 @@ const AnalyticsSalesCountry = () => {
         startingShape: 'rounded'
       }
     },
+    tooltip: {
+      y: { formatter: (v, { dataPointIndex }) => `${formatPKR(v)} · ${cities[dataPointIndex]?.orders ?? 0} orders` }
+    },
     dataLabels: {
+      formatter: v => shortPKR(v),
       offsetY: 8,
       style: {
         fontWeight: 500,
@@ -64,7 +66,8 @@ const AnalyticsSalesCountry = () => {
       hexToRGBA(theme.palette.success.light, 1),
       hexToRGBA(theme.palette.warning.light, 1),
       hexToRGBA(theme.palette.info.light, 1),
-      hexToRGBA(theme.palette.error.light, 1)
+      hexToRGBA(theme.palette.error.light, 1),
+      hexToRGBA(theme.palette.secondary.light, 1)
     ],
     legend: { show: false },
     states: {
@@ -78,9 +81,10 @@ const AnalyticsSalesCountry = () => {
     xaxis: {
       axisTicks: { show: false },
       axisBorder: { show: false },
-      categories: ['Karachi', 'Lahore', 'Islamabad', 'Faisalabad', 'Rawalpindi'],
+      categories: cities.map(c => c.city),
+      tickAmount: 3,
       labels: {
-        formatter: val => `${Number(val) / 1000}k`,
+        formatter: val => shortPKR(val).replace('Rs. ', ''),
         style: {
           fontSize: '0.875rem',
           colors: theme.palette.text.disabled
@@ -103,15 +107,9 @@ const AnalyticsSalesCountry = () => {
     <Card>
       <CardHeader
         title='Sales by City'
-        subheader='Total Rs. 42,580 Sales'
+        subheader={`${formatPKR(total)} across the top ${cities.length} cities`}
         subheaderTypographyProps={{ sx: { lineHeight: 1.429 } }}
         titleTypographyProps={{ sx: { letterSpacing: '0.15px' } }}
-        action={
-          <OptionsMenu
-            options={['Last 28 Days', 'Last Month', 'Last Year']}
-            iconButtonProps={{ size: 'small', className: 'card-more-options' }}
-          />
-        }
       />
       <CardContent
         sx={{
@@ -125,7 +123,11 @@ const AnalyticsSalesCountry = () => {
           }
         }}
       >
-        <ReactApexcharts type='bar' height={332} series={series} options={options} />
+        {cities.length ? (
+          <ReactApexcharts type='bar' height={332} series={series} options={options} />
+        ) : (
+          <Typography variant='body2' sx={{ px: 5, pb: 5, color: 'text.secondary' }}>No orders with a delivery city yet.</Typography>
+        )}
       </CardContent>
     </Card>
   )

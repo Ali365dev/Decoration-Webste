@@ -1,6 +1,3 @@
-// ** React Imports
-import { useState, useEffect } from 'react'
-
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
@@ -18,9 +15,6 @@ import CustomAvatar from 'src/@core/components/mui/avatar'
 
 // ** Utils
 import { formatPKR } from 'src/@core/utils/format'
-
-// ** Axios
-import axios from 'axios'
 
 const StatTile = ({ icon, color, label, value, sub }) => {
   const theme = useTheme()
@@ -43,26 +37,9 @@ const StatTile = ({ icon, color, label, value, sub }) => {
   )
 }
 
-const defaultSummary = { todayCount: 0, todayRevenue: 0, codCount: 0, codTotal: 0, pendingCount: 0, processingCount: 0 }
-
-const EcommerceTodaySummary = () => {
-  const [summary, setSummary] = useState(defaultSummary)
-
-  useEffect(() => {
-    axios.get('/api/admin/stats')
-      .then(res => {
-        const t = res.data?.today ?? {}
-        setSummary({
-          todayCount: t.count ?? 0,
-          todayRevenue: t.revenue ?? 0,
-          codCount: 0,
-          codTotal: 0,
-          pendingCount: t.pendingCount ?? 0,
-          processingCount: t.processingCount ?? 0,
-        })
-      })
-      .catch(() => { /* keep defaults if API unavailable */ })
-  }, [])
+/** What needs doing today: new orders, orders to confirm, paid orders to ship and reviews to approve. */
+const EcommerceTodaySummary = ({ data }) => {
+  const { today, status, totals } = data
 
   return (
     <Card>
@@ -84,18 +61,18 @@ const EcommerceTodaySummary = () => {
             <StatTile
               icon='mdi:shopping-outline'
               color='primary'
-              label="Today's Orders"
-              value={summary.todayCount}
-              sub={summary.todayCount > 0 ? formatPKR(summary.todayRevenue) : 'No orders yet'}
+              label="Today's orders"
+              value={today.orders}
+              sub={today.orders > 0 ? formatPKR(today.revenue) : 'No orders yet'}
             />
           </Grid>
           <Grid item xs={6}>
             <StatTile
-              icon='mdi:cash'
-              color='success'
-              label='COD Today'
-              value={summary.codCount}
-              sub={summary.codCount > 0 ? `Collect ${formatPKR(summary.codTotal)}` : 'No COD today'}
+              icon='mdi:clock-outline'
+              color='warning'
+              label='Pending'
+              value={status.pending}
+              sub={status.pending ? 'To confirm' : 'All confirmed'}
             />
           </Grid>
         </Grid>
@@ -105,20 +82,20 @@ const EcommerceTodaySummary = () => {
         <Grid container spacing={4}>
           <Grid item xs={6}>
             <StatTile
-              icon='mdi:clock-outline'
-              color='warning'
-              label='Pending Orders'
-              value={summary.pendingCount}
-              sub='Need attention'
+              icon='mdi:package-variant-closed'
+              color='info'
+              label='Paid'
+              value={status.paid}
+              sub={status.paid ? 'To pack and ship' : 'Nothing to ship'}
             />
           </Grid>
           <Grid item xs={6}>
             <StatTile
-              icon='mdi:cog-outline'
-              color='info'
-              label='Processing'
-              value={summary.processingCount}
-              sub='Being prepared'
+              icon='mdi:star-outline'
+              color='success'
+              label='Reviews'
+              value={totals.reviewsWaiting}
+              sub={totals.reviewsWaiting ? 'To approve' : 'None waiting'}
             />
           </Grid>
         </Grid>

@@ -1,7 +1,9 @@
+// ** Next Import
+import Link from 'next/link'
+
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Avatar from '@mui/material/Avatar'
 import { styled } from '@mui/material/styles'
 import TimelineDot from '@mui/lab/TimelineDot'
 import TimelineItem from '@mui/lab/TimelineItem'
@@ -13,8 +15,9 @@ import TimelineSeparator from '@mui/lab/TimelineSeparator'
 import TimelineConnector from '@mui/lab/TimelineConnector'
 import MuiTimeline from '@mui/lab/Timeline'
 
-// ** Custom Components Imports
-import OptionsMenu from 'src/@core/components/option-menu'
+// ** Utils
+import { formatPKR } from 'src/@core/utils/format'
+import { STATUS, timeAgo } from 'src/views/dashboards/ecommerce/dashboardUtils'
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)({
@@ -28,108 +31,56 @@ const Timeline = styled(MuiTimeline)({
   }
 })
 
-const EcommerceActivityTimeline = () => {
+const LinkStyled = styled(Link)(({ theme }) => ({
+  fontWeight: 600,
+  textDecoration: 'none',
+  color: theme.palette.primary.main
+}))
+
+const describe = item => {
+  const to = STATUS[item.toStatus]?.label ?? item.toStatus
+  if (item.kind === 'created' || (!item.fromStatus && item.toStatus === 'pending')) return 'placed'
+  if (item.fromStatus && item.fromStatus !== item.toStatus) return `moved to ${to}`
+
+  return to.toLowerCase()
+}
+
+/** Latest order events from the status history: new orders and status changes. */
+const EcommerceActivityTimeline = ({ data }) => {
+  const items = data.activity
+
   return (
     <Card>
-      <CardHeader
-        title='Activity Timeline'
-        action={
-          <OptionsMenu
-            options={['Last 28 Days', 'Last Month', 'Last Year']}
-            iconButtonProps={{ size: 'small', className: 'card-more-options' }}
-          />
-        }
-      />
+      <CardHeader title='Order Activity' titleTypographyProps={{ variant: 'h6' }} />
       <CardContent sx={{ pt: theme => `${theme.spacing(2.5)} !important` }}>
-        <Timeline sx={{ my: 0, py: 0 }}>
-          <TimelineItem>
-            <TimelineSeparator>
-              <TimelineDot color='error' />
-              <TimelineConnector />
-            </TimelineSeparator>
-            <TimelineContent sx={{ mt: 0, mb: theme => `${theme.spacing(3)} !important` }}>
-              <Box
-                sx={{
-                  mb: 3,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}
-              >
-                <Typography sx={{ mr: 2, fontWeight: 600 }}>8 Invoices have been paid</Typography>
-                <Typography variant='caption' sx={{ color: 'text.disabled' }}>
-                  Wednesday
-                </Typography>
-              </Box>
-              <Typography variant='body2' sx={{ mb: 2 }}>
-                Invoices have been paid to the company.
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <img width={24} height={24} alt='invoice.pdf' src='/images/icons/file-icons/pdf.png' />
-                <Typography variant='subtitle2' sx={{ ml: 2, fontWeight: 600 }}>
-                  bookingCard.pdf
-                </Typography>
-              </Box>
-            </TimelineContent>
-          </TimelineItem>
-
-          <TimelineItem>
-            <TimelineSeparator>
-              <TimelineDot color='primary' />
-              <TimelineConnector />
-            </TimelineSeparator>
-            <TimelineContent sx={{ mt: 0, mb: theme => `${theme.spacing(3)} !important` }}>
-              <Box
-                sx={{
-                  mb: 3,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}
-              >
-                <Typography sx={{ mr: 2, fontWeight: 600 }}>Create a new project for client 😎</Typography>
-                <Typography variant='caption' sx={{ color: 'text.disabled' }}>
-                  April, 18
-                </Typography>
-              </Box>
-              <Typography variant='body2' sx={{ mb: 2 }}>
-                Invoices have been paid to the company.
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <Avatar src='/images/avatars/1.png' sx={{ mr: 2.5, width: 24, height: 24 }} />
-                <Typography variant='body2' sx={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                  John Doe (Client)
-                </Typography>
-              </Box>
-            </TimelineContent>
-          </TimelineItem>
-
-          <TimelineItem sx={{ minHeight: 0 }}>
-            <TimelineSeparator>
-              <TimelineDot color='info' />
-              <TimelineConnector sx={{ mb: 3 }} />
-            </TimelineSeparator>
-            <TimelineContent sx={{ mt: 0, mb: theme => `${theme.spacing(0.5)} !important` }}>
-              <Box
-                sx={{
-                  mb: 3,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between'
-                }}
-              >
-                <Typography sx={{ mr: 2, fontWeight: 600 }}>Order #37745 from September</Typography>
-                <Typography variant='caption' sx={{ color: 'text.disabled' }}>
-                  January, 10
-                </Typography>
-              </Box>
-              <Typography variant='body2'>Invoices have been paid to the company.</Typography>
-            </TimelineContent>
-          </TimelineItem>
-        </Timeline>
+        {items.length ? (
+          <Timeline sx={{ my: 0, py: 0 }}>
+            {items.map((item, index) => (
+              <TimelineItem key={item.id}>
+                <TimelineSeparator>
+                  <TimelineDot color={STATUS[item.toStatus]?.color === 'secondary' ? 'grey' : STATUS[item.toStatus]?.color ?? 'primary'} />
+                  {index < items.length - 1 ? <TimelineConnector /> : null}
+                </TimelineSeparator>
+                <TimelineContent sx={{ mt: 0, mb: theme => `${theme.spacing(index < items.length - 1 ? 3 : 0)} !important` }}>
+                  <Box sx={{ mb: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    <Typography sx={{ fontWeight: 500 }} variant='body2'>
+                      <LinkStyled href={`/sales/orders/preview/${item.orderId}`}>{item.number}</LinkStyled>{' '}
+                      <Box component='span' sx={{ color: 'text.primary' }}>{describe(item)}</Box>
+                    </Typography>
+                    <Typography variant='caption' sx={{ color: 'text.disabled' }}>
+                      {timeAgo(item.createdAt)}
+                    </Typography>
+                  </Box>
+                  <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                    {item.note || formatPKR(item.total)}
+                  </Typography>
+                </TimelineContent>
+              </TimelineItem>
+            ))}
+          </Timeline>
+        ) : (
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>No order activity yet.</Typography>
+        )}
       </CardContent>
     </Card>
   )

@@ -1,111 +1,78 @@
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Divider from '@mui/material/Divider'
+import CardHeader from '@mui/material/CardHeader'
 import Typography from '@mui/material/Typography'
 import CardContent from '@mui/material/CardContent'
-import CircularProgress from '@mui/material/CircularProgress'
+import { useTheme } from '@mui/material/styles'
 
-// ** Icon Imports
-import Icon from 'src/@core/components/icon'
+// ** Custom Components Imports
+import ReactApexcharts from 'src/@core/components/react-apexcharts'
 
-const EcommerceImpressionsOrders = () => {
+// ** Utils
+import { formatPKR } from 'src/@core/utils/format'
+import { methodLabel } from 'src/views/dashboards/ecommerce/dashboardUtils'
+
+/** How customers pay: orders per payment method (cancelled and refunded orders left out). */
+const EcommerceImpressionsOrders = ({ data }) => {
+  const theme = useTheme()
+  const payments = data.payments
+  const total = payments.reduce((sum, p) => sum + p.orders, 0)
+  const colors = [theme.palette.primary.main, theme.palette.success.main, theme.palette.warning.main, theme.palette.info.main, theme.palette.error.main]
+
+  const options = {
+    legend: { show: false },
+    stroke: { width: 3, colors: [theme.palette.background.paper] },
+    labels: payments.map(p => methodLabel(p.method)),
+    colors,
+    dataLabels: { enabled: false },
+    tooltip: { y: { formatter: v => `${v} ${v === 1 ? 'order' : 'orders'}` } },
+    states: {
+      hover: { filter: { type: 'none' } },
+      active: { filter: { type: 'none' } }
+    },
+    plotOptions: {
+      pie: {
+        donut: {
+          size: '72%',
+          labels: {
+            show: true,
+            name: { offsetY: 20, fontSize: '0.8rem', color: theme.palette.text.secondary },
+            value: { offsetY: -14, fontWeight: 600, fontSize: '1.4rem', color: theme.palette.text.primary },
+            total: { show: true, label: 'Orders', color: theme.palette.text.secondary, formatter: () => String(total) }
+          }
+        }
+      }
+    }
+  }
+
   return (
     <Card>
-      <CardContent sx={{ py: theme => `${theme.spacing(6.625)} !important` }}>
-        <Box sx={{ my: 1.375, display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ mr: 6.5, display: 'flex', position: 'relative' }}>
-            <CircularProgress
-              size={60}
-              value={100}
-              thickness={5}
-              variant='determinate'
-              sx={{
-                position: 'absolute',
-                color: 'customColors.trackBg',
-                '& .MuiCircularProgress-circle': { strokeWidth: 4 }
-              }}
-            />
-            <CircularProgress
-              size={60}
-              value={65}
-              thickness={5}
-              color='primary'
-              variant='determinate'
-              sx={{ '& .MuiCircularProgress-circle': { strokeWidth: 4, strokeLinecap: 'round' } }}
-            />
-            <Box
-              sx={{
-                mt: -3,
-                ml: -2.5,
-                top: '50%',
-                left: '50%',
-                display: 'flex',
-                position: 'absolute',
-                color: 'primary.main'
-              }}
-            >
-              <Icon icon='mdi:cellphone-link' fontSize={20} />
+      <CardHeader title='Payment Methods' subheader='How customers chose to pay' titleTypographyProps={{ variant: 'h6' }} />
+      <CardContent>
+        {total ? (
+          <>
+            <ReactApexcharts type='donut' height={200} series={payments.map(p => p.orders)} options={options} />
+            <Box sx={{ mt: 4, display: 'grid', gap: 2.5 }}>
+              {payments.map((p, i) => (
+                <Box key={p.method} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: colors[i % colors.length], flexShrink: 0 }} />
+                  <Typography variant='body2' sx={{ flex: 1, color: 'text.primary' }}>
+                    {methodLabel(p.method)}
+                  </Typography>
+                  <Typography variant='body2' sx={{ color: 'text.secondary', mr: 2 }}>
+                    {p.orders}
+                  </Typography>
+                  <Typography variant='body2' sx={{ fontWeight: 600, minWidth: 96, textAlign: 'right' }}>
+                    {formatPKR(p.revenue)}
+                  </Typography>
+                </Box>
+              ))}
             </Box>
-          </Box>
-          <div>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
-              <Typography variant='h6' sx={{ mr: 1.75 }}>
-                84k
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', '& svg': { color: 'error.main' } }}>
-                <Typography variant='subtitle2' sx={{ color: 'error.main' }}>
-                  -24%
-                </Typography>
-                <Icon icon='mdi:chevron-down' fontSize='1.25rem' />
-              </Box>
-            </Box>
-            <Typography variant='body2'>Total Impressions</Typography>
-          </div>
-        </Box>
-      </CardContent>
-      <Divider sx={{ my: '0 !important' }} />
-      <CardContent sx={{ py: theme => `${theme.spacing(6.625)} !important` }}>
-        <Box sx={{ my: 1.375, display: 'flex', alignItems: 'center' }}>
-          <Box sx={{ mr: 6.5, position: 'relative' }}>
-            <CircularProgress
-              size={60}
-              value={100}
-              thickness={5}
-              variant='determinate'
-              sx={{
-                position: 'absolute',
-                color: 'customColors.trackBg',
-                '& .MuiCircularProgress-circle': { strokeWidth: 4 }
-              }}
-            />
-            <CircularProgress
-              size={60}
-              thickness={5}
-              value={35}
-              color='warning'
-              variant='determinate'
-              sx={{ '& .MuiCircularProgress-circle': { strokeWidth: 4, strokeLinecap: 'round' } }}
-            />
-            <Box sx={{ mt: -3, ml: -2.5, position: 'absolute', top: '50%', left: '50%', color: 'warning.main' }}>
-              <Icon icon='mdi:shopping-outline' fontSize={20} />
-            </Box>
-          </Box>
-          <div>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
-              <Typography variant='h6' sx={{ mr: 1.75 }}>
-                22k
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', '& svg': { color: 'success.main' } }}>
-                <Typography variant='subtitle2' sx={{ color: 'success.main' }}>
-                  +15%
-                </Typography>
-                <Icon icon='mdi:chevron-up' fontSize='1.25rem' />
-              </Box>
-            </Box>
-            <Typography variant='body2'>Total Orders</Typography>
-          </div>
-        </Box>
+          </>
+        ) : (
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>No paid orders yet.</Typography>
+        )}
       </CardContent>
     </Card>
   )

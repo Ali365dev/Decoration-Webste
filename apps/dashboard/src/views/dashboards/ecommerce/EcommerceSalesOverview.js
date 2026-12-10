@@ -11,75 +11,54 @@ import Icon from 'src/@core/components/icon'
 
 // ** Custom Components Imports
 import CustomAvatar from 'src/@core/components/mui/avatar'
-import OptionsMenu from 'src/@core/components/option-menu'
 
-const salesData = [
-  {
-    stats: '8,458',
-    color: 'primary',
-    title: 'Customers',
-    icon: <Icon icon='mdi:account-outline' />
-  },
-  {
-    stats: 'Rs. 28.5k',
-    color: 'warning',
-    title: 'Total Profit',
-    icon: <Icon icon='mdi:poll' />
-  },
-  {
-    color: 'info',
-    stats: '2,450k',
-    title: 'Transactions',
-    icon: <Icon icon='mdi:trending-up' />
-  }
-]
+// ** Utils
+import { shortPKR } from 'src/views/dashboards/ecommerce/dashboardUtils'
 
-const renderStats = () => {
-  return salesData.map((sale, index) => (
-    <Grid item xs={12} sm={4} key={index}>
-      <Box key={index} sx={{ display: 'flex', alignItems: 'center' }}>
-        <CustomAvatar skin='light' variant='rounded' color={sale.color} sx={{ mr: 4 }}>
-          {sale.icon}
-        </CustomAvatar>
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <Typography variant='h6' sx={{ fontWeight: 600 }}>
-            {sale.stats}
-          </Typography>
-          <Typography variant='caption'>{sale.title}</Typography>
-        </Box>
-      </Box>
-    </Grid>
-  ))
-}
+/** All-time store totals: customers, products live on the shop, and orders. */
+const EcommerceSalesOverview = ({ data }) => {
+  const { totals } = data
 
-const EcommerceSalesOverview = () => {
+  const stats = [
+    { stats: totals.customers.toLocaleString('en-PK'), color: 'primary', title: 'Customers', icon: 'mdi:account-outline' },
+    {
+      stats: totals.publishedProducts.toLocaleString('en-PK'),
+      color: 'warning',
+      title: totals.products > totals.publishedProducts ? `Products live of ${totals.products}` : 'Products live',
+      icon: 'mdi:tag-outline'
+    },
+    { stats: totals.orders.toLocaleString('en-PK'), color: 'info', title: 'Orders', icon: 'mdi:cart-outline' }
+  ]
+
   return (
     <Card>
       <CardHeader
         sx={{ pb: 3.25 }}
-        title='Sales Overview'
+        title='Store Overview'
         titleTypographyProps={{ variant: 'h6' }}
-        action={
-          <OptionsMenu
-            options={['Last 28 Days', 'Last Month', 'Last Year']}
-            iconButtonProps={{ size: 'small', className: 'card-more-options' }}
-          />
-        }
         subheader={
-          <Box sx={{ display: 'flex', alignItems: 'center', '& svg': { color: 'success.main' } }}>
-            <Typography variant='caption' sx={{ mr: 1.5 }}>
-              Total 42.5k Sales
-            </Typography>
-            <Typography variant='subtitle2' sx={{ color: 'success.main' }}>
-              +18%
-            </Typography>
-            <Icon icon='mdi:chevron-up' fontSize={20} />
-          </Box>
+          <Typography variant='caption'>
+            {shortPKR(totals.revenue)} in sales since the store opened
+          </Typography>
         }
       />
       <CardContent>
         <Grid container spacing={6}>
-          {renderStats()}
+          {stats.map(item => (
+            <Grid item xs={12} sm={4} key={item.title}>
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <CustomAvatar skin='light' variant='rounded' color={item.color} sx={{ mr: 4 }}>
+                  <Icon icon={item.icon} />
+                </CustomAvatar>
+                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Typography variant='h6' sx={{ fontWeight: 600 }}>
+                    {item.stats}
+                  </Typography>
+                  <Typography variant='caption'>{item.title}</Typography>
+                </Box>
+              </Box>
+            </Grid>
+          ))}
         </Grid>
       </CardContent>
     </Card>

@@ -1,3 +1,6 @@
+// ** Next Import
+import Link from 'next/link'
+
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
@@ -6,6 +9,9 @@ import Typography from '@mui/material/Typography'
 import CardContent from '@mui/material/CardContent'
 import Grid from '@mui/material/Grid'
 import { styled, useTheme } from '@mui/material/styles'
+
+// ** Utils
+import { change, shortPKR } from 'src/views/dashboards/ecommerce/dashboardUtils'
 
 // Styled Grid component
 const StyledGrid = styled(Grid)(({ theme }) => ({
@@ -28,9 +34,20 @@ const Img = styled('img')(({ theme }) => ({
   }
 }))
 
-const AnalyticsCongratulations = () => {
-  // ** Hook
+const greeting = () => {
+  const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Asia/Karachi' }))
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+
+  return 'Good evening'
+}
+
+/** Store welcome: revenue for the last 30 days against the 30 before, and a link to the orders waiting. */
+const AnalyticsCongratulations = ({ data }) => {
   const theme = useTheme()
+  const revenue = data.last30.revenue
+  const delta = change(revenue, data.last30.prevRevenue)
+  const pending = data.status.pending
 
   return (
     <Card sx={{ position: 'relative' }}>
@@ -38,26 +55,33 @@ const AnalyticsCongratulations = () => {
         <Grid container spacing={6}>
           <Grid item xs={12} sm={6}>
             <Typography variant='h5' sx={{ mb: 4.5 }}>
-              Congratulations{' '}
-              <Box component='span' sx={{ fontWeight: 'bold' }}>
-                John
-              </Box>
-              ! 🎉
+              {greeting()}
             </Typography>
             <Typography variant='body2'>
-              You have done{' '}
-              <Box component='span' sx={{ fontWeight: 600 }}>
-                68%
+              <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>
+                {shortPKR(revenue)}
               </Box>{' '}
-              😎 more sales today.
+              in sales over the last 30 days
+              {data.last30.prevRevenue ? (
+                <>
+                  ,{' '}
+                  <Box component='span' sx={{ fontWeight: 600, color: delta.trend === 'positive' ? 'success.main' : 'error.main' }}>
+                    {delta.text}
+                  </Box>{' '}
+                  on the 30 days before
+                </>
+              ) : null}
+              .
             </Typography>
             <Typography sx={{ mb: 4.5 }} variant='body2'>
-              Check your new badge in your profile.
+              {pending ? `${pending} ${pending === 1 ? 'order is' : 'orders are'} waiting to be confirmed.` : 'No orders are waiting.'}
             </Typography>
-            <Button variant='contained'>View Profile</Button>
+            <Button variant='contained' component={Link} href={pending ? '/sales/orders?status=pending' : '/sales/orders'}>
+              {pending ? 'Review pending orders' : 'View orders'}
+            </Button>
           </Grid>
           <StyledGrid item xs={12} sm={6}>
-            <Img alt='Congratulations John' src={`/images/cards/illustration-john-${theme.palette.mode}.png`} />
+            <Img alt='' src={`/images/cards/illustration-john-${theme.palette.mode}.png`} />
           </StyledGrid>
         </Grid>
       </CardContent>

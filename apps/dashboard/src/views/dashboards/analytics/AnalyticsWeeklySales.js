@@ -12,143 +12,116 @@ import Icon from 'src/@core/components/icon'
 
 // ** Custom Components Imports
 import CustomAvatar from 'src/@core/components/mui/avatar'
-import OptionsMenu from 'src/@core/components/option-menu'
 import ReactApexcharts from 'src/@core/components/react-apexcharts'
 
 // ** Util Import
 import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
+import { formatPKR } from 'src/@core/utils/format'
+import { change, shortPKR } from 'src/views/dashboards/ecommerce/dashboardUtils'
 
-const series = [
-  {
-    type: 'column',
-    name: 'Earning',
-    data: [90, 52, 67, 45, 75, 55, 48]
-  },
-  {
-    type: 'column',
-    name: 'Expense',
-    data: [-53, -29, -67, -84, -60, -40, -77]
-  },
-  {
-    type: 'line',
-    name: 'Expense',
-    data: [73, 20, 50, -20, 58, 15, 31]
-  }
-]
-
-const AnalyticsWeeklySales = () => {
-  // ** Hook
+/** Daily sales for the last 30 days: revenue as columns, order count as a line. */
+const AnalyticsWeeklySales = ({ data }) => {
   const theme = useTheme()
+  const { daily, last30 } = data
+  const revenueChange = change(last30.revenue, last30.prevRevenue)
+  const ordersChange = change(last30.orders, last30.prevOrders)
+
+  const series = [
+    { type: 'column', name: 'Revenue', data: daily.map(d => d.revenue) },
+    { type: 'line', name: 'Orders', data: daily.map(d => d.orders) }
+  ]
 
   const options = {
     chart: {
-      stacked: true,
+      offsetY: -8,
+      offsetX: -8,
       parentHeightOffset: 0,
       toolbar: { show: false }
     },
     plotOptions: {
-      bar: {
-        borderRadius: 8,
-        columnWidth: '57%',
-        endingShape: 'flat',
-        startingShape: 'rounded'
-      }
+      bar: { borderRadius: 4, columnWidth: '55%' }
     },
-    markers: {
-      size: 4,
-      strokeWidth: 3,
-      fillOpacity: 1,
-      strokeOpacity: 1,
-      colors: [theme.palette.background.paper],
-      strokeColors: hexToRGBA(theme.palette.warning.main, 1)
-    },
-    stroke: {
-      curve: 'smooth',
-      width: [0, 0, 3],
-      colors: [hexToRGBA(theme.palette.warning.main, 1)]
-    },
-    colors: [hexToRGBA(theme.palette.primary.main, 1), hexToRGBA(theme.palette.primary.main, 0.12)],
     dataLabels: { enabled: false },
-    states: {
-      hover: {
-        filter: { type: 'none' }
-      },
-      active: {
-        filter: { type: 'none' }
-      }
-    },
+    stroke: { width: [0, 3], curve: 'smooth' },
+    markers: { size: 0, hover: { size: 5 } },
     legend: { show: false },
+    colors: [hexToRGBA(theme.palette.primary.main, 0.85), theme.palette.warning.main],
     grid: {
-      yaxis: {
-        lines: { show: false }
-      },
-      padding: {
-        top: -28,
-        left: -6,
-        right: -8,
-        bottom: -5
-      }
+      strokeDashArray: 7,
+      borderColor: theme.palette.divider,
+      padding: { left: 8, right: 0, bottom: -6 }
+    },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      y: [{ formatter: v => formatPKR(v) }, { formatter: v => `${v} ${v === 1 ? 'order' : 'orders'}` }]
+    },
+    states: {
+      hover: { filter: { type: 'none' } },
+      active: { filter: { type: 'none' } }
     },
     xaxis: {
+      categories: daily.map(d => d.day),
+      tickAmount: 6,
       axisTicks: { show: false },
       axisBorder: { show: false },
-      categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
       labels: {
+        rotate: 0,
+        hideOverlappingLabels: true,
+        formatter: v => (v ? new Date(`${v}T00:00:00`).toLocaleDateString('en-PK', { day: 'numeric', month: 'short' }) : v),
         style: { colors: theme.palette.text.disabled }
       }
     },
-    yaxis: {
-      max: 100,
-      min: -90,
-      show: false
-    }
+    yaxis: [
+      { min: 0, labels: { formatter: v => shortPKR(v), style: { colors: theme.palette.text.disabled } } },
+      { opposite: true, min: 0, forceNiceScale: true, labels: { formatter: v => Math.round(v), style: { colors: theme.palette.text.disabled } } }
+    ]
   }
 
   return (
     <Card>
       <CardHeader
-        title='Weekly Sales'
-        subheader='Total 85.4k Sales'
+        title='Sales, last 30 days'
+        subheader='Revenue each day, with the number of orders'
         subheaderTypographyProps={{ sx: { lineHeight: 1.429 } }}
         titleTypographyProps={{ sx: { letterSpacing: '0.15px' } }}
-        action={
-          <OptionsMenu
-            options={['Refresh', 'Edit', 'Share']}
-            iconButtonProps={{ size: 'small', className: 'card-more-options' }}
-          />
-        }
       />
-      <CardContent
-        sx={{
-          '& .apexcharts-series[rel="2"]': { transform: 'translateY(-8px)' },
-          pt: { xs: `${theme.spacing(0)} !important`, md: `${theme.spacing(2.5)} !important` }
-        }}
-      >
-        <Grid container sx={{ mb: [4, 4, 7.25] }}>
+      <CardContent sx={{ pt: `${theme.spacing(1)} !important` }}>
+        <Grid container sx={{ mb: 5 }}>
           <Grid item xs={6}>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <CustomAvatar skin='light' sx={{ mr: 4 }} variant='rounded'>
-                <Icon icon='mdi:trending-up' />
+                <Icon icon='mdi:cash-multiple' />
               </CustomAvatar>
               <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                <Typography variant='caption'>Net Income</Typography>
-                <Typography sx={{ fontWeight: 600 }}>Rs. 438.5k</Typography>
+                <Typography variant='caption'>Revenue</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
+                  <Typography sx={{ fontWeight: 600 }}>{formatPKR(last30.revenue)}</Typography>
+                  <Typography variant='caption' sx={{ color: revenueChange.trend === 'positive' ? 'success.main' : 'error.main', fontWeight: 600 }}>
+                    {revenueChange.text}
+                  </Typography>
+                </Box>
               </Box>
             </Box>
           </Grid>
           <Grid item xs={6}>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <CustomAvatar skin='light' sx={{ mr: 4 }} color='warning' variant='rounded'>
-                <Icon icon='mdi:cash' />
+                <Icon icon='mdi:cart-outline' />
               </CustomAvatar>
               <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                <Typography variant='caption'>Expense</Typography>
-                <Typography sx={{ fontWeight: 600 }}>Rs. 22.4k</Typography>
+                <Typography variant='caption'>Orders</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
+                  <Typography sx={{ fontWeight: 600 }}>{last30.orders}</Typography>
+                  <Typography variant='caption' sx={{ color: ordersChange.trend === 'positive' ? 'success.main' : 'error.main', fontWeight: 600 }}>
+                    {ordersChange.text}
+                  </Typography>
+                </Box>
               </Box>
             </Box>
           </Grid>
         </Grid>
-        <ReactApexcharts type='line' height={251} series={series} options={options} />
+        <ReactApexcharts type='line' height={240} series={series} options={options} />
       </CardContent>
     </Card>
   )

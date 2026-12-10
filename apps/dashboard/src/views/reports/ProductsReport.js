@@ -12,9 +12,8 @@ import CardContent from '@mui/material/CardContent'
 // ** Third Party Imports
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
-// ** Services Import
-import { getOrders } from 'src/services/orders'
-import { getProducts } from 'src/services/products'
+// ** Third Party
+import axios from 'axios'
 
 /**
  * Products report: top-selling products, modeled on the Recharts bar chart
@@ -23,32 +22,20 @@ import { getProducts } from 'src/services/products'
  */
 const ProductsReport = () => {
   const theme = useTheme()
-  const [orders, setOrders] = useState([])
-  const [products, setProducts] = useState([])
+  const [top, setTop] = useState([])
 
+  // Best sellers by revenue over the last 90 days, from the same live query as the dashboard.
   useEffect(() => {
-    getOrders().then(data => setOrders(data.orders))
-    getProducts().then(data => setProducts(data.products))
+    axios.get('/api/admin/dashboard').then(res => setTop(res.data?.topProducts ?? []))
   }, [])
 
-  const chartData = useMemo(() => {
-    const qtyByProduct = {}
-    orders.forEach(order => {
-      order.items.forEach(item => {
-        qtyByProduct[item.productId] = (qtyByProduct[item.productId] || 0) + item.qty
-      })
-    })
-
-    return Object.entries(qtyByProduct)
-      .map(([productId, qty]) => {
-        const product = products.find(p => p.id === Number(productId))
-
-        return { name: product ? product.name : `Product #${productId}`, qty }
-      })
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 8)
-      .map(row => ({ ...row, name: row.name.length > 22 ? `${row.name.slice(0, 22)}...` : row.name }))
-  }, [orders, products])
+  const chartData = useMemo(
+    () =>
+      [...top]
+        .sort((a, b) => b.quantity - a.quantity)
+        .map(row => ({ name: row.title.length > 22 ? `${row.title.slice(0, 22)}...` : row.title, qty: row.quantity })),
+    [top]
+  )
 
   const totalUnitsSold = chartData.reduce((sum, row) => sum + row.qty, 0)
 
@@ -56,7 +43,7 @@ const ProductsReport = () => {
     <Grid container spacing={6}>
       <Grid item xs={12}>
         <Card>
-          <CardHeader title='Top-Selling Products' subheader={`${totalUnitsSold} units sold across top 8 products`} />
+          <CardHeader title='Top-Selling Products' subheader={`${totalUnitsSold} units sold across the top ${chartData.length} products, last 90 days`} />
           <CardContent>
             <Box sx={{ height: 400 }}>
               <ResponsiveContainer>
