@@ -1,5 +1,5 @@
 {
   "buildCommand": "cd ../.. && npm --prefix apps/dashboard run build",
-  "installCommand": "cd ../.. && npm install",
+  "installCommand": "cd ../.. && npm install && npm install --prefix apps/dashboard",
   "outputDirectory": ".next"
 }
