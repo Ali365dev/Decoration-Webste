@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/json-ld";
+import { articleJsonLd, breadcrumbJsonLd, buildPageMetadata, isoDate } from "@/lib/seo/metadata";
 import { BLOG_POSTS } from "@/lib/site-content";
 
 export function generateStaticParams() {
@@ -23,6 +24,8 @@ export async function generateMetadata({
     description: post.excerpt,
     path: `/blogs/${post.slug}`,
     imageUrl: post.image,
+    type: "article",
+    publishedTime: isoDate(post.date),
   });
 }
 
@@ -39,6 +42,14 @@ export default async function BlogPostPage({
 
   return (
     <article className="bg-paper">
+      <JsonLd data={articleJsonLd({ ...post, publishedTime: isoDate(post.date) })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Journal", path: "/blogs" },
+          { name: post.title, path: `/blogs/${post.slug}` },
+        ])}
+      />
       <div className="container-page py-14 md:py-20">
         <Link
           href="/blogs"

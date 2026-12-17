@@ -44,11 +44,10 @@ export function FaqAccordion() {
                       />
                     </button>
                   </h3>
-                  {isOpen ? (
-                    <p className="max-w-[620px] pb-6 text-[15px] leading-[1.8] text-body">
-                      {item.a}
-                    </p>
-                  ) : null}
+                  {/* Closed answers stay in the page, hidden, so search engines can read them. */}
+                  <p hidden={!isOpen} className="max-w-[620px] pb-6 text-[15px] leading-[1.8] text-body">
+                    {item.a}
+                  </p>
                 </div>
               );
             })}

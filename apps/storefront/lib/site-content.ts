@@ -273,13 +273,15 @@ export type Catalogue = {
   season: string;
   pages: number;
   image: string;
+  /** The collection the catalogue covers. */
+  href: string;
 };
 
 export const CATALOGUES: Catalogue[] = [
-  { title: "Bedding & bath", season: "Autumn / Winter 2026", pages: 48, image: "/home/cat-1.jpg" },
-  { title: "Living & décor", season: "Autumn / Winter 2026", pages: 36, image: "/home/cat-4.jpg" },
-  { title: "Dining & table", season: "Autumn / Winter 2026", pages: 28, image: "/home/cat-5.jpg" },
-  { title: "Wall art", season: "New collection", pages: 24, image: "/home/hero-3.jpg" },
+  { title: "Bedding & bath", season: "Autumn / Winter 2026", pages: 48, image: "/home/cat-1.jpg", href: "/collections/bedding" },
+  { title: "Living & décor", season: "Autumn / Winter 2026", pages: 36, image: "/home/cat-4.jpg", href: "/collections/home-decor" },
+  { title: "Dining & table", season: "Autumn / Winter 2026", pages: 28, image: "/home/cat-5.jpg", href: "/collections/bedding" },
+  { title: "Wall art", season: "New collection", pages: 24, image: "/home/hero-3.jpg", href: "/collections/canvas-and-wall-art" },
 ];
 
 export type BlogPost = {

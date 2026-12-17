@@ -74,7 +74,7 @@ export function CartClient({ recommendations }: { recommendations: ProductDto[] 
         </Link>
       </header>
 
-      <main className={s.main}>
+      <div className={s.main}>
         <div className={s.titleRow}>
           <h1 className={s.pageTitle}>Your bag</h1>
           {items.length > 0 && (
@@ -262,7 +262,7 @@ export function CartClient({ recommendations }: { recommendations: ProductDto[] 
             </div>
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

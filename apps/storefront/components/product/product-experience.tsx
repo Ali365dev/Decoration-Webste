@@ -16,9 +16,9 @@ import { MAX_QUANTITY } from "@/lib/bag";
 import { DELIVERY_FEE, FREE_DELIVERY_THRESHOLD, formatRs } from "@/lib/money";
 import { productTags } from "@/lib/product-tags";
 import { DELIVERY_TIME, RETURN_WINDOW_DAYS, WHATSAPP_NUMBER, whatsappLink } from "@/lib/store-facts";
-import { activeVariants } from "@/lib/variants";
+import { activeVariants, frameGroup } from "@/lib/variants";
 import { optionsForSize, resolveFrameChoice } from "@dec-walls/domain/catalog/addons";
-import { ProductOptions, frameGroup, hasSizeChoice } from "@/components/product/product-options";
+import { ProductOptions, hasSizeChoice } from "@/components/product/product-options";
 import { ProductSpecs } from "@/components/product/product-specs";
 import { SizeGuide } from "@/components/product/size-guide";
 
@@ -29,11 +29,13 @@ function formatPrice(amount: number, currency: string) {
 export function ProductExperience({
   product,
   collectionSlug = "new-in",
+  collectionName = "New In",
   recommendedProducts = [],
   reviews = [],
 }: {
   product: ProductDto;
   collectionSlug?: string;
+  collectionName?: string;
   recommendedProducts?: ProductDto[];
   reviews?: ReviewDto[];
 }) {
@@ -168,7 +170,7 @@ export function ProductExperience({
   return (
     <>
       <nav className="product-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Home</Link><span>/</span><Link href={`/collections/${collectionSlug}`}>{collectionSlug.replaceAll("-", " ")}</Link><span>/</span><span>{product.name}</span>
+        <Link href="/">Home</Link><span>/</span><Link href={`/collections/${collectionSlug}`}>{collectionName}</Link><span>/</span><span>{product.name}</span>
       </nav>
       <div className="product-detail-layout">
         <ProductGallery

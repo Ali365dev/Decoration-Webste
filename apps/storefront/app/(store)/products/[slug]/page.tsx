@@ -1,6 +1,9 @@
 import { ProductExperience } from "@/components/product/product-experience";
-import { buildPageMetadata, breadcrumbJsonLd, productJsonLd } from "@/lib/seo/metadata";
-import { getCollectionProducts, getProductBySlug, getProductReviews } from "@dec-walls/domain/catalog";
+import { ProductStructuredData } from "@/components/seo/product-json-ld";
+import { getCollections, getVisibleProduct, homeCollection } from "@/lib/product-page";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import { productDescription } from "@/lib/seo/text";
+import { getCollectionProducts, getProductReviews } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import productStyles from "@/components/product/product-detail.module.css";
@@ -9,33 +12,37 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product) return {};
-  return buildPageMetadata({ title: product.name, description: product.description, path: `/products/${slug}`, imageUrl: product.primaryImageUrl });
+  const product = await getVisibleProduct(slug);
+  if (!product) return { title: "Product not found" };
+  return buildPageMetadata({
+    title: product.name,
+    description: productDescription(product),
+    path: `/products/${product.slug}`,
+    imageUrl: product.primaryImageUrl,
+  });
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getVisibleProduct(slug);
   if (!product) notFound();
-  const [recommendedProducts, reviews] = await Promise.all([
+  const [recommendedProducts, reviews, collections] = await Promise.all([
     getCollectionProducts("new-in"),
     getProductReviews(product.id),
+    getCollections(),
   ]);
-
-  const productSchema = productJsonLd({ name: product.name, description: product.description, slug: product.slug, price: product.price, imageUrl: product.primaryImageUrl });
-  const breadcrumbSchema = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: product.name, path: `/products/${product.slug}` }]);
+  const collection = homeCollection(product, collections);
 
   return (
-    <main className={`container-page product-page ${productStyles.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+    <div className={`container-page product-page ${productStyles.page}`}>
+      <ProductStructuredData product={product} collection={collection} reviews={reviews} />
       <ProductExperience
         product={product}
-        collectionSlug={product.slug === "capp-169-qf-rp" ? "bedding" : "new-in"}
+        collectionSlug={collection?.slug}
+        collectionName={collection?.name}
         recommendedProducts={recommendedProducts}
         reviews={reviews}
       />
-    </main>
+    </div>
   );
 }

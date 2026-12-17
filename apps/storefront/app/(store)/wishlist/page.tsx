@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/seo/metadata";
 import { WishlistGrid } from "@/components/product/wishlist-grid";
 
-export const metadata: Metadata = { title: "Wishlist" };
+export const metadata: Metadata = { title: "Wishlist", robots: NO_INDEX };
 
 export default function WishlistPage() {
   return (

@@ -227,6 +227,16 @@ export async function listProducts(
   return { items, page, pageSize, total };
 }
 
+/** Every published product's address and last change, for the sitemap. Not paged, so none are left out. */
+export async function listPublishedProductLinks(): Promise<{ slug: string; updatedAt: Date | null }[]> {
+  const db = getDb();
+  if (!db) return homeProducts.filter((p) => p.status === "published").map((p) => ({ slug: p.slug, updatedAt: null }));
+  return db
+    .select({ slug: productsTable.slug, updatedAt: productsTable.updatedAt })
+    .from(productsTable)
+    .where(eq(productsTable.status, "published"));
+}
+
 export async function getProductBySlug(slug: string): Promise<ProductDto | null> {
   const db = getDb();
 

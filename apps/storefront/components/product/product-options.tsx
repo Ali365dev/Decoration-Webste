@@ -6,13 +6,10 @@ import { Ruler } from "lucide-react";
 import { formatRs } from "@/lib/money";
 import { parseDimensions } from "@/lib/dimensions";
 import styles from "./product-detail.module.css";
+import { frameGroup } from "@/lib/variants";
 
 export function hasSizeChoice(variants: ProductVariantDto[]): boolean {
   return variants.length > 1;
-}
-
-export function frameGroup(product: ProductDto): AddonGroupDto | null {
-  return (product.addons ?? []).find((g) => g.group.toLowerCase() === "frame") ?? product.addons?.[0] ?? null;
 }
 
 /**

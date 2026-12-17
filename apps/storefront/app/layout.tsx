@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Great_Vibes, Montserrat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "./cart-context";
+import { siteUrl } from "@/lib/seo/site-url";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -22,11 +23,13 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Dec Walls",
     template: "%s | Dec Walls",
   },
-  description: "Decorative walls and home textiles",
+  description: "Wall art, home decor and home textiles, delivered across Pakistan.",
+  robots: { "max-image-preview": "large" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

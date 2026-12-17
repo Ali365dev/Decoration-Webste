@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/pages/page-hero";
 import { Reveal } from "@/components/motion/reveal";
@@ -28,7 +29,7 @@ export default function CataloguesPage() {
           <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
             {CATALOGUES.map((catalogue, index) => (
               <Reveal key={catalogue.title} as="article" delayMs={(index % 4) * 70} className="group">
-                <a href="#" className="block">
+                <Link href={catalogue.href} className="block">
                   <div className="relative aspect-[3/4] overflow-hidden rounded-[14px] bg-canvas">
                     <Image
                       src={catalogue.image}
@@ -52,7 +53,7 @@ export default function CataloguesPage() {
                     />
                   </div>
                   <p className="mt-2 font-mono text-[12px] text-grey">{catalogue.pages} pages</p>
-                </a>
+                </Link>
               </Reveal>
             ))}
           </div>

@@ -1,49 +1,55 @@
 import { ProductExperience } from "@/components/product/product-experience";
-import { buildPageMetadata, breadcrumbJsonLd, productJsonLd } from "@/lib/seo/metadata";
-import { getCollectionProducts, getProductBySlug, getProductReviews } from "@dec-walls/domain/catalog";
+import { ProductStructuredData } from "@/components/seo/product-json-ld";
+import { getCollections, getVisibleProduct } from "@/lib/product-page";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import { productDescription } from "@/lib/seo/text";
+import { getCollectionProducts, getProductReviews } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import productStyles from "@/components/product/product-detail.module.css";
 
 type Props = { params: Promise<{ slug: string; productSlug: string }> };
 
 async function resolveProduct(productSlug: string) {
-  return getProductBySlug(productSlug === "fpbs-199" ? "silk-plain-bed-sheet-set" : productSlug);
+  return getVisibleProduct(productSlug === "fpbs-199" ? "silk-plain-bed-sheet-set" : productSlug);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, productSlug } = await params;
+  const { productSlug } = await params;
   const product = await resolveProduct(productSlug);
-  if (!product) return {};
+  if (!product) return { title: "Product not found" };
+  // The same product opens under every collection it is in. One address is named as the original,
+  // so search engines don't treat them as copies competing with each other.
   return buildPageMetadata({
     title: product.name,
-    description: product.description,
-    path: `/collections/${slug}/products/${productSlug}`,
+    description: productDescription(product),
+    path: `/products/${product.slug}`,
     imageUrl: product.primaryImageUrl,
   });
 }
 
 export default async function CollectionProductPage({ params }: Props) {
   const { slug, productSlug } = await params;
-  const product = await resolveProduct(productSlug);
+  const [product, collections] = await Promise.all([resolveProduct(productSlug), getCollections()]);
   if (!product) notFound();
+  const collection = collections.find((item) => item.slug === slug);
+  // Any made-up or removed collection would otherwise open as yet another copy of the product.
+  if (!collection) permanentRedirect(`/products/${product.slug}`);
   const [recommendedProducts, reviews] = await Promise.all([
     getCollectionProducts("new-in"),
     getProductReviews(product.id),
   ]);
 
-  const productSchema = productJsonLd({ name: product.name, description: product.description, slug: product.slug, price: product.price, imageUrl: product.primaryImageUrl });
-  const breadcrumbSchema = breadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: slug.replaceAll("-", " "), path: `/collections/${slug}` },
-    { name: product.name, path: `/collections/${slug}/products/${productSlug}` },
-  ]);
-
   return (
-    <main className={`container-page product-page ${productStyles.page}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <ProductExperience product={product} collectionSlug={slug} recommendedProducts={recommendedProducts} reviews={reviews} />
-    </main>
+    <div className={`container-page product-page ${productStyles.page}`}>
+      <ProductStructuredData product={product} collection={collection} reviews={reviews} />
+      <ProductExperience
+        product={product}
+        collectionSlug={collection.slug}
+        collectionName={collection.name}
+        recommendedProducts={recommendedProducts}
+        reviews={reviews}
+      />
+    </div>
   );
 }

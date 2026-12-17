@@ -1,6 +1,7 @@
 import { CmsBlockRenderer } from "@/components/cms/cms-block-renderer";
-import { buildPageMetadata } from "@/lib/seo/metadata";
-import { getPublishedPageBySlug } from "@dec-walls/domain/cms";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildPageMetadata, organizationJsonLd, webSiteJsonLd } from "@/lib/seo/metadata";
+import { getPublishedPageBySlug, getSiteContact } from "@dec-walls/domain/cms";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -18,11 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const page = await getPublishedPageBySlug("home");
+  const [page, contact] = await Promise.all([getPublishedPageBySlug("home"), getSiteContact()]);
   if (!page) notFound();
 
   return (
     <>
+      <JsonLd data={organizationJsonLd(contact)} />
+      <JsonLd data={webSiteJsonLd()} />
       {page.blocks
         .slice()
         .sort((a, b) => a.sortOrder - b.sortOrder)
