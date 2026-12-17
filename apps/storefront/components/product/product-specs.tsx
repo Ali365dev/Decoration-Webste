@@ -3,7 +3,7 @@ import { getProductType } from "@dec-walls/domain/catalog/product-types";
 import styles from "./product-detail.module.css";
 
 /** The product's details as a label/value list, using its type's spec labels. Renders nothing when empty. */
-export function ProductSpecs({ product }: { product: ProductDto }) {
+export function ProductSpecs({ product, sku }: { product: ProductDto; sku?: string }) {
   const type = getProductType(product.productType);
   const specs = product.specs ?? {};
   const rows = type.specs
@@ -13,6 +13,7 @@ export function ProductSpecs({ product }: { product: ProductDto }) {
   const hasMaterial = type.specs.some((f) => f.key === "material" && specs.material?.trim());
   if (!hasMaterial && product.material?.trim()) rows.unshift({ label: "Material", value: product.material.trim() });
   if (product.color?.trim()) rows.push({ label: "Colour", value: product.color.trim() });
+  if (sku) rows.push({ label: "Product code", value: sku });
 
   if (!rows.length) return null;
 

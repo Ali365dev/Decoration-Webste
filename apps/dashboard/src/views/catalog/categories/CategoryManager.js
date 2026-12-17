@@ -41,6 +41,7 @@ import { uploadImage } from 'src/services/uploads'
 
 // ** Utils Import
 import exportToCSV from 'src/@core/utils/exportCsv'
+import { squarePhoto } from 'src/utils/photo'
 
 const statusColors = {
   published: 'success',
@@ -87,7 +88,7 @@ const CategoryManager = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deletingCategory, setDeletingCategory] = useState(null)
   const [editing, setEditing] = useState(null)
-  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
+  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 25 })
 
   // Form state
   const [name, setName] = useState('')
@@ -110,7 +111,7 @@ const CategoryManager = () => {
       { label: 'Name', value: r => r.name },
       { label: 'Slug', value: r => r.slug || autoSlug(r.name) },
       { label: 'Parent', value: r => allCategories.find(c => c.id === r.parentId)?.name ?? '' },
-      { label: 'Products', value: r => r.productCount ?? 0 },
+      { label: 'Products', value: r => r.totalProducts },
       { label: 'Status', value: r => r.status || 'published' }
     ])
   }
@@ -277,16 +278,18 @@ const CategoryManager = () => {
       minWidth: 240,
       headerName: 'Category',
       renderCell: ({ row }) => (
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', pl: row.parentId ? 8 : 0 }}>
           <CustomAvatar
-            src={row.image}
+            src={squarePhoto(row.image || row.productPhoto)}
+            skin='light'
+            color='secondary'
             variant='rounded'
-            sx={{ mr: 3, width: 38, height: 38 }}
+            sx={{ mr: 4, width: 64, height: 64 }}
           >
             <Icon icon='mdi:tag-outline' />
           </CustomAvatar>
           <Box>
-            <Typography noWrap variant='body2' sx={{ fontWeight: 600, color: 'text.primary' }}>
+            <Typography noWrap variant='body2' sx={{ fontWeight: row.parentId ? 500 : 700, color: 'text.primary' }}>
               {row.name}
             </Typography>
             <Typography noWrap variant='caption' sx={{ color: 'text.disabled' }}>
@@ -306,7 +309,7 @@ const CategoryManager = () => {
 
         return (
           <Typography variant='body2' sx={{ color: parent ? 'text.primary' : 'text.disabled' }}>
-            {parent ? parent.name : '— Top level'}
+            {parent ? parent.name : 'Main category'}
           </Typography>
         )
       }
@@ -319,7 +322,7 @@ const CategoryManager = () => {
       headerAlign: 'center',
       align: 'center',
       renderCell: ({ row }) => (
-        <Typography variant='body2'>{row.productCount ?? 0}</Typography>
+        <Typography variant='body2'>{row.totalProducts}</Typography>
       )
     },
     {
@@ -386,7 +389,7 @@ const CategoryManager = () => {
             </Box>
             <Box>
               <Typography variant='h5' fontWeight={600}>{categories.filter(c => !c.parentId).length}</Typography>
-              <Typography variant='body2' color='text.secondary'>Top-Level Categories</Typography>
+              <Typography variant='body2' color='text.secondary'>Main Categories</Typography>
             </Box>
           </CardContent>
         </Card>
@@ -449,9 +452,10 @@ const CategoryManager = () => {
 
           <DataGrid
             autoHeight
+            rowHeight={84}
             rows={categories}
             columns={columns}
-            pageSizeOptions={[10, 25, 50]}
+            pageSizeOptions={[10, 25, 50, 100]}
             paginationModel={paginationModel}
             onPaginationModelChange={setPaginationModel}
             disableRowSelectionOnClick
@@ -501,6 +505,11 @@ const CategoryManager = () => {
                     <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
                       Click to upload image
                     </Typography>
+                    {editing?.productPhoto ? (
+                      <Typography variant='caption' color='text.secondary'>
+                        Until then, the list shows a photo of one of its products
+                      </Typography>
+                    ) : null}
                     <Typography variant='caption' color='text.disabled'>
                       PNG, JPG, WEBP up to 2MB
                     </Typography>

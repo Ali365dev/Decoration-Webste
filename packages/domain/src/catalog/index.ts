@@ -100,6 +100,10 @@ const seedCollections = collectionsFromNav();
 type DbProduct = typeof productsTable.$inferSelect;
 type DbImage = typeof productImages.$inferSelect;
 
+function isOnSale(row: DbProduct): boolean {
+  return row.compareAtAmount !== null && parseFloat(row.compareAtAmount) > parseFloat(row.priceAmount);
+}
+
 function mapProduct(
   row: DbProduct,
   images: DbImage[],
@@ -123,8 +127,9 @@ function mapProduct(
     description: row.description ?? null,
     status: row.status as ProductDto["status"],
     price: { amount: parseFloat(row.priceAmount), currency: row.priceCurrency },
-    compareAtPrice: row.compareAtAmount
-      ? { amount: parseFloat(row.compareAtAmount), currency: row.priceCurrency }
+    // Only a higher old price is a sale.
+    compareAtPrice: isOnSale(row)
+      ? { amount: parseFloat(row.compareAtAmount!), currency: row.priceCurrency }
       : null,
     primaryImageUrl: primary?.url ?? null,
     hoverImageUrl: hover?.url ?? null,
@@ -325,7 +330,7 @@ export async function getCollectionProducts(slug: string): Promise<ProductDto[]>
       .select()
       .from(productsTable)
       .where(and(eq(productsTable.status, "published")));
-    const saleRows = rows.filter((r) => r.compareAtAmount !== null);
+    const saleRows = rows.filter(isOnSale);
     const ids = saleRows.map((r) => r.id);
     if (!ids.length) return [];
     const [images, colLinks, catLinks] = await Promise.all([

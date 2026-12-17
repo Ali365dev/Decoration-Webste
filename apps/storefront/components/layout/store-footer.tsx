@@ -1,5 +1,6 @@
 "use client";
 
+import { useNewsletter } from "@/hooks/use-newsletter";
 import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -137,14 +138,8 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
     const icon = SOCIAL_ICONS.find((i) => i.network === entry.network);
     return icon ? [{ ...icon, href: entry.href }] : [];
   });
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const { email, setEmail, status, error, submit } = useNewsletter("footer");
   const desktop = useIsDesktop();
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (email) setSubmitted(true);
-  }
 
   return (
     <footer className="bg-[#161412] text-[#f3efe9]">
@@ -207,10 +202,10 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
           <p className="mb-5 max-w-[340px] text-[14px] leading-relaxed text-[#f3efe9]/60">
             New collections and members-only offers, a few times a month
           </p>
-          {submitted ? (
+          {status === "done" ? (
             <p className="text-[14px] text-[#f3efe9]">Thanks, you are on the list</p>
           ) : (
-            <form onSubmit={handleSubmit} className="flex max-w-[400px] items-center rounded-full border border-white/15 bg-white/[0.04] p-1 transition-colors focus-within:border-white/40">
+            <form onSubmit={submit} className="flex max-w-[400px] items-center rounded-full border border-white/15 bg-white/[0.04] p-1 transition-colors focus-within:border-white/40">
               <label htmlFor="footer-email" className="sr-only">
                 Email address
               </label>
@@ -227,6 +222,7 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
               />
               <button
                 type="submit"
+                disabled={status === "sending"}
                 aria-label="Subscribe"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f3efe9] text-[#161412] transition-colors duration-300 hover:bg-[#f05e2d] hover:text-white"
               >
@@ -234,6 +230,7 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
               </button>
             </form>
           )}
+          {error ? <p role="alert" className="mt-3 text-[13px] text-[#ffc2a8]">{error}</p> : null}
         </FooterSection>
       </div>
 

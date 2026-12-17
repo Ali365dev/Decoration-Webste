@@ -8,13 +8,6 @@ import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/app/cart-context";
 import { CartDrawer } from "@/components/layout/cart-drawer";
 
-function formatPrice(amount: number) {
-  return `Rs.${amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 function IconSearch({ className }: { className?: string }) {
   return (
     <svg
@@ -622,7 +615,9 @@ export function StoreHeader({
                       item.id === "home" ? "font-semibold" : "font-medium"
                     } ${
                       sale
-                        ? "text-[#f05e2d] hover:text-[#d94e20]"
+                        ? transparent
+                          ? "text-[#f05e2d] hover:text-[#d94e20]"
+                          : "text-[#c2410c] hover:text-[#9a3412]"
                         : transparent
                         ? "text-white hover:text-white/75"
                         : "text-[#111111] hover:text-[#f05e2d]"

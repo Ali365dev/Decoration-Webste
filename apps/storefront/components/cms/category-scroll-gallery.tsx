@@ -2,10 +2,10 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ShoppingBag } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CmsImage } from "@/components/cms/cms-image";
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect";
 
 type Tile = { label: string; href: string; image: string; badge?: string; ctaLabel?: string };
@@ -88,7 +88,7 @@ export function CategoryScrollGallery({
     <div ref={sectionRef} className="lg:flex lg:h-[770px] lg:max-h-[770px] lg:flex-col lg:justify-center">
       {eyebrow ? (
         <div className="px-6 pb-5 pt-10 sm:px-10 md:pt-12">
-          <p className="text-[17px] font-bold uppercase tracking-[0.25em] text-ink underline underline-offset-4">{eyebrow}</p>
+          <h2 className="text-[length:var(--page-title-size)] font-medium leading-[1.3] tracking-[var(--heading-letter-spacing)] text-ink">{eyebrow}</h2>
         </div>
       ) : null}
 
@@ -116,7 +116,7 @@ export function CategoryScrollGallery({
                   className="absolute inset-0 z-10"
                 />
 
-                <Image
+                <CmsImage
                   src={tile.image}
                   alt={tile.label}
                   fill
@@ -126,40 +126,28 @@ export function CategoryScrollGallery({
 
                 {/* Discount badge — top-left */}
                 {tile.badge ? (
-                  <div className="absolute left-0 top-0 z-20 bg-[#f05e2d] px-3 py-2 text-[1.1rem] font-bold leading-none text-white">
+                  <div className="absolute left-0 top-0 z-20 bg-[#c2410c] px-3 py-2 text-[16px] font-semibold leading-none text-white">
                     {tile.badge}
                   </div>
                 ) : null}
 
-                {/* Shopping bag button — bottom-right, with pulse ring */}
-                <button
-                  type="button"
-                  aria-label="View all products"
-                  className="absolute bottom-3 right-2 z-20 flex h-9 w-9 items-center justify-center md:bottom-4 md:right-4"
+                {/* Shows the card is a link; the whole photo is already clickable */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-4 right-4 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white text-ink transition-transform duration-300 group-hover:translate-x-1"
                 >
-                  {/* Pulse ring */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-full bg-white/80 animate-ping opacity-30"
-                  />
-                  {/* Circle */}
-                  <span className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 shadow-md backdrop-blur-[2px] transition-colors duration-200 hover:bg-white">
-                    <ShoppingBag size={15} strokeWidth={1.75} className="opacity-80" />
-                  </span>
-                </button>
+                  <ArrowRight size={18} strokeWidth={1.5} />
+                </span>
               </div>
 
               {/* Card footer */}
               <div className="px-1 pb-4 pt-4">
-                <h2
-                  className="w-full text-[clamp(1.6rem,2.5vw,2.6rem)] font-bold leading-[1.15] tracking-normal text-ink"
-                  style={{ fontFamily: "var(--font-playfair, serif)" }}
-                >
+                <h3 className="w-full text-[clamp(1.375rem,1.9vw,1.75rem)] font-medium leading-[1.25] tracking-[-0.01em] text-ink">
                   {tile.label}
-                </h2>
+                </h3>
                 <Link
                   href={tile.href}
-                  className="mt-1 block text-[13px] font-bold uppercase tracking-[0.04em] text-ink underline underline-offset-2"
+                  className="mt-1 inline-block py-1 text-[15px] font-medium text-ink underline decoration-1 underline-offset-4"
                 >
                   {tile.ctaLabel ?? "Shop Now"}
                 </Link>

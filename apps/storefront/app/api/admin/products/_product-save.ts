@@ -1,3 +1,4 @@
+import { NEW_LABEL } from "../../../../lib/product-tags";
 import type { Database } from "@dec-walls/db/client";
 import {
   products,
@@ -10,6 +11,7 @@ import { and, asc, eq, inArray, like, notInArray, or } from "drizzle-orm";
 import {
   ConflictError,
   buildVariantRows,
+  variantOldPrice,
   nextFreeSlug,
   planVariantChanges,
   slugify,
@@ -68,6 +70,7 @@ const productFields = (input: ProductInput) => ({
   ...(input.optionLabel !== undefined ? { optionLabel: input.optionLabel } : {}),
   ...(input.specs !== undefined ? { specs: input.specs } : {}),
   ...(input.addons !== undefined ? { addons: input.addons } : {}),
+  ...(input.isNew !== undefined ? { label: input.isNew ? NEW_LABEL : null } : {}),
 });
 
 export async function createProduct(db: Database, input: ProductInput): Promise<{ id: string; slug: string }> {
@@ -82,7 +85,7 @@ export async function createProduct(db: Database, input: ProductInput): Promise<
       const slug = nextFreeSlug(base, taken.map((t) => t.slug));
 
       const [created] = await tx.insert(products).values({ slug, ...productFields(input) }).returning({ id: products.id, slug: products.slug });
-      await tx.insert(productVariants).values(variants.map((v) => ({ ...v, productId: created.id })));
+      await tx.insert(productVariants).values(variants.map((v) => ({ ...v, compareAtAmount: variantOldPrice(input, v, null), productId: created.id })));
       await writeLinks(tx, created.id, input);
       await writeImages(tx, created.id, input);
       await rememberProductValues(tx, input);
@@ -97,7 +100,7 @@ export async function updateProduct(db: Database, id: string, input: ProductInpu
   const variants = buildVariantRows(input);
   try {
     return await db.transaction(async (tx) => {
-      // Slug and label are never changed here.
+      // Slug is never changed here; label only when the form sends isNew.
       const [updated] = await tx
         .update(products)
         .set({ ...productFields(input), updatedAt: new Date() })
@@ -105,16 +108,20 @@ export async function updateProduct(db: Database, id: string, input: ProductInpu
         .returning({ id: products.id });
       if (!updated) return null;
 
-      const existing = await tx.select({ id: productVariants.id, sku: productVariants.sku }).from(productVariants).where(eq(productVariants.productId, id));
+      const existing = await tx.select({ id: productVariants.id, sku: productVariants.sku, compareAtAmount: productVariants.compareAtAmount }).from(productVariants).where(eq(productVariants.productId, id));
       const plan = planVariantChanges(existing, variants);
       if (plan.deactivate.length) {
         await tx.update(productVariants).set({ isActive: false, isDefault: false }).where(inArray(productVariants.id, plan.deactivate));
       }
       for (const { id: variantId, row } of plan.update) {
-        await tx.update(productVariants).set(row).where(eq(productVariants.id, variantId));
+        const saved = existing.find((e) => e.id === variantId)?.compareAtAmount ?? null;
+        await tx
+          .update(productVariants)
+          .set({ ...row, compareAtAmount: variantOldPrice(input, row, saved) })
+          .where(eq(productVariants.id, variantId));
       }
       if (plan.insert.length) {
-        await tx.insert(productVariants).values(plan.insert.map((v) => ({ ...v, productId: id })));
+        await tx.insert(productVariants).values(plan.insert.map((v) => ({ ...v, compareAtAmount: variantOldPrice(input, v, null), productId: id })));
       }
       await writeLinks(tx, id, input);
       await writeImages(tx, id, input);

@@ -18,6 +18,8 @@ import CardHeader from '@mui/material/CardHeader'
 import InputLabel from '@mui/material/InputLabel'
 import Typography from '@mui/material/Typography'
 import FormControl from '@mui/material/FormControl'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Switch from '@mui/material/Switch'
 import CardContent from '@mui/material/CardContent'
 import FormHelperText from '@mui/material/FormHelperText'
 import InputAdornment from '@mui/material/InputAdornment'
@@ -37,7 +39,7 @@ import Icon from 'src/@core/components/icon'
 
 // ** Services Import
 import { createProduct, updateProduct, apiError } from 'src/services/products'
-import { toApiPayload, sizeTitlesOf } from 'src/services/productMapping'
+import { percentOff, toApiPayload, sizeTitlesOf } from 'src/services/productMapping'
 import { PRODUCT_TYPE_OPTIONS, getProductType, defaultTypeForCategory } from './productTypes'
 import FramePriceTable from './FramePriceTable'
 import { getAttributes } from 'src/services/attributes'
@@ -85,7 +87,16 @@ const schema = yup.object().shape({
   sku: yup.string().required('SKU is required'),
   categoryId: yup.string().required('Category is required'),
   price: yup.number().typeError('Price is required').positive().required(),
-  comparePrice: yup.number().typeError('Required').min(0).required(),
+  comparePrice: yup
+    .number()
+    .transform((value, original) => (original === '' || original === null ? null : value))
+    .nullable()
+    .typeError('Enter a number')
+    .min(0)
+    .test('higher', 'Must be higher than the price', function (value) {
+      return !value || value > Number(this.parent.price)
+    }),
+  isNew: yup.boolean(),
   stock: yup.number().typeError('Required').min(0).required(),
   description: yup.string()
 })
@@ -143,7 +154,8 @@ const ProductForm = ({ product, categories, collections }) => {
     material: product?.material || '',
     categoryId: product?.categoryId || '',
     price: product?.price ?? '',
-    comparePrice: product?.comparePrice ?? '',
+    comparePrice: product?.comparePrice || '',
+    isNew: product?.isNew ?? false,
     stock: product?.stock ?? 0,
     status: product?.status || 'draft',
     description: product?.description || ''
@@ -157,6 +169,7 @@ const ProductForm = ({ product, categories, collections }) => {
 
   // Until a type is chosen, it follows the category (a clock category gives Wall clock, and so on).
   const categoryId = watch('categoryId')
+  const salePercent = percentOff(watch('price'), watch('comparePrice'))
   const categorySlug = categories.find(c => c.id === categoryId)?.slug
   const typeKey = productType || defaultTypeForCategory(categorySlug)
   const type = getProductType(typeKey)
@@ -283,7 +296,11 @@ const ProductForm = ({ product, categories, collections }) => {
                       control={control}
                       render={({ field }) => (
                         <Select {...field} label='Category *' labelId='cat-label'>
-                          {categories.map(c => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                          {categories.map(c => (
+                            <MenuItem key={c.id} value={c.id} sx={c.parentId ? { pl: 8 } : { fontWeight: 600 }}>
+                              {c.name}
+                            </MenuItem>
+                          ))}
                         </Select>
                       )}
                     />
@@ -315,13 +332,19 @@ const ProductForm = ({ product, categories, collections }) => {
                       control={control}
                       render={({ field }) => (
                         <TextField
-                          {...field} type='number' fullWidth label='Compare-at Price'
+                          {...field} type='number' fullWidth label='Price before sale'
                           error={Boolean(errors.comparePrice)}
                           InputProps={{ startAdornment: <InputAdornment position='start'>Rs.</InputAdornment> }}
                         />
                       )}
                     />
-                    {errors.comparePrice && <FormHelperText sx={{ color: 'error.main' }}>{errors.comparePrice.message}</FormHelperText>}
+                    {errors.comparePrice ? (
+                      <FormHelperText sx={{ color: 'error.main' }}>{errors.comparePrice.message}</FormHelperText>
+                    ) : (
+                      <FormHelperText>
+                        {salePercent ? `On sale: shoppers see a -${salePercent}% tag` : 'Fill in to put this product on sale'}
+                      </FormHelperText>
+                    )}
                   </FormControl>
                 </Grid>
                 <Grid item xs={12} sm={4}>
@@ -606,6 +629,19 @@ const ProductForm = ({ product, categories, collections }) => {
                   )}
                 />
               </FormControl>
+              <Box sx={{ mb: 5 }}>
+                <Controller
+                  name='isNew'
+                  control={control}
+                  render={({ field: { value, onChange, ...field } }) => (
+                    <FormControlLabel
+                      label='Mark as new'
+                      control={<Switch {...field} checked={Boolean(value)} onChange={e => onChange(e.target.checked)} />}
+                    />
+                  )}
+                />
+                <FormHelperText sx={{ mt: 0 }}>Shows a New tag and adds the product to New In</FormHelperText>
+              </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <Button type='submit' fullWidth variant='contained' disabled={submitting}>
                   {product ? 'Save Changes' : 'Create Product'}

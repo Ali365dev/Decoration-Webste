@@ -44,6 +44,7 @@ const attributeFields = {
       return out;
     }),
   addons: z.array(addonGroupSchema).max(2).optional(),
+  isNew: z.boolean().optional(),
 };
 
 const productObjectSchema = z.object({
@@ -87,6 +88,9 @@ const productObjectSchema = z.object({
 // A frame price is keyed by a size (variant title); a key that is not one of the product's sizes
 // would never be offered, so it is refused rather than saved silently.
 export const productInputSchema = productObjectSchema.superRefine((input, ctx) => {
+  if (input.compareAtAmount !== null && input.compareAtAmount <= input.priceAmount) {
+    ctx.addIssue({ code: "custom", path: ["compareAtAmount"], message: "The price before sale must be higher than the price" });
+  }
   if (!input.addons?.length) return;
   const sizes = new Set((input.variants.length ? input.variants.map((v) => v.title) : ["Default"]).map((t) => t.trim().toLowerCase()));
   input.addons.forEach((group, g) =>
@@ -160,6 +164,17 @@ export function buildVariantRows(input: ProductInput): VariantRow[] {
     seen.add(r.sku);
   }
   return rows;
+}
+
+/**
+ * A size's price before the sale. The form has one old price for the product: it belongs to sizes sold at
+ * the product's own price. Other sizes keep the old price a percentage sale gave them, while it is still higher.
+ */
+export function variantOldPrice(input: ProductInput, row: Pick<VariantRow, "priceAmount">, saved: string | null): string | null {
+  if (input.compareAtAmount === null) return null;
+  const price = Number(row.priceAmount);
+  if (price === input.priceAmount) return String(input.compareAtAmount);
+  return saved !== null && Number(saved) > price ? saved : null;
 }
 
 export function planVariantChanges(

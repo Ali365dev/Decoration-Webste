@@ -8,6 +8,14 @@ const toNumber = v => {
 return Number.isFinite(n) ? n : 0
 }
 
+/** The "-12%" tag shoppers see, or null when the old price is empty or not higher than the price. */
+export function percentOff(price, oldPrice) {
+  const now = toNumber(price)
+  const was = toNumber(oldPrice)
+
+  return now > 0 && was > now ? Math.max(1, Math.round((1 - now / was) * 100)) : null
+}
+
 /** API product (list row or detail) → the shape the dashboard UI uses. */
 export function fromApiProduct(p) {
   const apiImages = [...(p.images ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
@@ -28,7 +36,8 @@ export function fromApiProduct(p) {
     sku: first?.sku ?? '',
     stock: first?.inventoryQuantity ?? 0,
     material: p.material ?? '',
-    label: p.label ?? null,
+    isNew: p.label === 'NEW IN',
+    percentOff: percentOff(p.priceAmount ?? p.price_amount, p.compareAtAmount),
     images: ordered.length
       ? ordered.map(i => ({ url: i.url, publicId: i.storagePath ?? null }))
       : p.primaryImageUrl
@@ -101,6 +110,7 @@ export function toApiPayload(form, { collectionIds, variants, images, attributes
     priceAmount: toNumber(form.price),
     compareAtAmount: toNumber(form.comparePrice),
     material: form.material || null,
+    ...(typeof form.isNew === 'boolean' ? { isNew: form.isNew } : {}),
     sku: form.sku,
     stock: Math.trunc(toNumber(form.stock)),
     categoryId: form.categoryId || null,

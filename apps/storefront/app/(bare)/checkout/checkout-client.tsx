@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, Copy, FileText, Lock, ShoppingBag, Upload, X } from "lucide-react";
 import { useCart } from "@/app/cart-context";
+import { CouponField } from "@/components/cart/coupon-field";
+import { useCoupon } from "@/hooks/use-coupon";
 import { describeLine } from "@/lib/cart-line";
+import type { CheckoutPrefill } from "@/lib/checkout-prefill";
 import { deliveryFee, formatRs, FREE_DELIVERY_THRESHOLD } from "@/lib/money";
+import { CITIES, PROVINCES } from "@/lib/pakistan";
+import { PAYMENT_METHODS, isMethodAvailable, type PaymentConfig, type PaymentMethod, type PaymentMethodCfg } from "@/lib/payment-config";
+import { DELIVERY_TIME } from "@/lib/store-facts";
 import s from "./checkout.module.css";
 
-type PaymentMethod = "cod" | "bank" | "jazzcash" | "easypaisa";
-const METHODS: PaymentMethod[] = ["cod", "bank", "jazzcash", "easypaisa"];
 const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   cod: "Cash on delivery",
   bank: "Bank transfer",
@@ -26,44 +30,7 @@ const PAYMENT_HINTS: Record<PaymentMethod, string> = {
 interface ContactForm { email: string; phone: string; whatsapp: string }
 interface ShippingForm { fullName: string; phone: string; province: string; city: string; area: string; address: string; instructions: string }
 
-const PROVINCES = [
-  { value: "punjab", label: "Punjab" },
-  { value: "sindh", label: "Sindh" },
-  { value: "kpk", label: "Khyber Pakhtunkhwa" },
-  { value: "balochistan", label: "Balochistan" },
-  { value: "ajk", label: "Azad Jammu & Kashmir" },
-  { value: "gb", label: "Gilgit-Baltistan" },
-  { value: "ict", label: "Islamabad Capital Territory" },
-];
-
-const CITIES: Record<string, string[]> = {
-  punjab: ["Lahore", "Rawalpindi", "Faisalabad", "Multan", "Sialkot", "Gujranwala", "Gujrat", "Bahawalpur", "Sargodha", "Sheikhupura", "Rahim Yar Khan", "Sahiwal"],
-  sindh: ["Karachi", "Hyderabad", "Sukkur", "Larkana", "Nawabshah", "Mirpurkhas", "Khairpur"],
-  kpk: ["Peshawar", "Abbottabad", "Mardan", "Swat", "Nowshera", "Kohat", "Mansehra", "Haripur"],
-  balochistan: ["Quetta", "Turbat", "Khuzdar", "Hub", "Gwadar", "Chaman"],
-  ajk: ["Muzaffarabad", "Mirpur", "Rawalakot", "Bhimber"],
-  gb: ["Gilgit", "Skardu", "Hunza", "Ghanche"],
-  ict: ["Islamabad"],
-};
 const OTHER_CITY = "__other";
-
-type PaymentMethodCfg = {
-  enabled?: boolean;
-  bankName?: string;
-  accountTitle?: string;
-  accountNumber?: string;
-  iban?: string;
-  mobileNumber?: string;
-  instructions?: string;
-};
-type LivePaymentConfig = Record<PaymentMethod, PaymentMethodCfg>;
-
-const DEFAULT_PAYMENT_CONFIG: LivePaymentConfig = {
-  bank: { enabled: true, bankName: "Meezan Bank", accountTitle: "Dec Walls Pvt Ltd", accountNumber: "02601-0101010-7", iban: "PK36MEZN0001260101010107", instructions: "Transfer the exact order amount and upload the receipt below." },
-  jazzcash: { enabled: true, accountTitle: "Dec Walls", mobileNumber: "0300-1234567", instructions: "Send the exact amount to this number and upload the payment screenshot." },
-  easypaisa: { enabled: true, accountTitle: "Dec Walls", mobileNumber: "0345-7654321", instructions: "Send the exact amount to this number and upload the payment screenshot." },
-  cod: { enabled: true },
-};
 
 const PHONE_RE = /^(\+92|0092|0)?3\d{2}[\s-]?\d{7}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -217,7 +184,7 @@ function Confirmation({ placed }: { placed: Placed }) {
         <dl className={s.receipt}>
           <div><dt>Order number</dt><dd className={s.mono}>{placed.number}</dd></div>
           <div><dt>Payment</dt><dd>{PAYMENT_LABELS[placed.method]}</dd></div>
-          <div><dt>Delivery</dt><dd>3–5 working days</dd></div>
+          <div><dt>Delivery</dt><dd>{DELIVERY_TIME}</dd></div>
           <div className={s.receiptTotal}><dt>Total</dt><dd>{formatRs(placed.total)}</dd></div>
         </dl>
 
@@ -234,25 +201,26 @@ function Confirmation({ placed }: { placed: Placed }) {
 
 // ── Main ───────────────────────────────────────────────────────
 
-export function CheckoutClient() {
-  const { items, subtotal, clearCart } = useCart();
-  const [paymentConfig, setPaymentConfig] = useState<LivePaymentConfig>(DEFAULT_PAYMENT_CONFIG);
+export function CheckoutClient({ paymentConfig, prefill }: { paymentConfig: PaymentConfig; prefill: CheckoutPrefill | null }) {
+  const { ready, items, subtotal, clearCart } = useCart();
+  const coupon = useCoupon();
+  const methods = PAYMENT_METHODS.filter((m) => isMethodAvailable(paymentConfig, m));
 
-  useEffect(() => {
-    fetch("/api/payments/config")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (data) setPaymentConfig((prev) => ({ ...prev, ...data })); })
-      .catch(() => {});
-  }, []);
-
-  const [contact, setContact] = useState<ContactForm>({ email: "", phone: "", whatsapp: "" });
-  const [shipping, setShipping] = useState<ShippingForm>({ fullName: "", phone: "", province: "", city: "", area: "", address: "", instructions: "" });
-  const [cityChoice, setCityChoice] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
-  const [couponInput, setCouponInput] = useState("");
-  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponBusy, setCouponBusy] = useState(false);
+  const [contact, setContact] = useState<ContactForm>({ email: prefill?.email ?? "", phone: prefill?.phone ?? "", whatsapp: "" });
+  const [shipping, setShipping] = useState<ShippingForm>({
+    fullName: prefill?.fullName ?? "",
+    phone: "",
+    province: prefill?.province ?? "",
+    city: prefill?.city ?? "",
+    area: "",
+    address: prefill?.address ?? "",
+    instructions: "",
+  });
+  const [cityChoice, setCityChoice] = useState(() =>
+    prefill?.city ? (CITIES[prefill.province]?.includes(prefill.city) ? prefill.city : OTHER_CITY) : "",
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(methods[0] ?? "cod");
+  const moreRef = useRef<HTMLDetailsElement>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
   const [txnId, setTxnId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -266,47 +234,17 @@ export function CheckoutClient() {
   const attemptKey = useRef<string>("");
   useEffect(() => { attemptKey.current = newAttemptKey(); }, [cartSignature, paymentMethod]);
 
-  const methods = METHODS.filter((m) => paymentConfig[m]?.enabled !== false);
   const shippingFee = deliveryFee(subtotal);
-  const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+  const { discount } = coupon;
   const total = subtotal + shippingFee - discount;
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
   const cities = shipping.province ? (CITIES[shipping.province] ?? []) : [];
 
-  const validateCoupon = useCallback(async (code: string, forSubtotal: number) => {
-    setCouponBusy(true);
-    try {
-      const res = await fetch(`/api/coupons/validate?code=${encodeURIComponent(code)}&subtotal=${forSubtotal}`);
-      const data = (await res.json()) as { valid: boolean; discountAmount: number; message: string | null };
-      if (data.valid) {
-        setCoupon({ code, discount: data.discountAmount });
-        setCouponError(null);
-      } else {
-        setCoupon(null);
-        setCouponError(data.message ?? "That code is not valid");
-      }
-    } catch {
-      setCouponError("Could not check the code. Try again.");
-    } finally {
-      setCouponBusy(false);
-    }
-  }, []);
-
-  // The discount depends on the subtotal, so check the code again when the bag changes.
-  const couponCode = coupon?.code;
-  const couponSubtotal = useRef(0);
-  useEffect(() => {
-    if (!couponCode || subtotal <= 0 || couponSubtotal.current === subtotal) return;
-    couponSubtotal.current = subtotal;
-    void validateCoupon(couponCode, subtotal);
-  }, [subtotal, couponCode, validateCoupon]);
-
-  const applyCoupon = () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    couponSubtotal.current = subtotal;
-    void validateCoupon(code, subtotal);
-  };
+  const fieldProps = (key: string, extra = "") => ({
+    className: `${s.input} ${extra} ${errors[key] ? s.inputError : ""}`,
+    "aria-invalid": Boolean(errors[key]),
+    "aria-describedby": errors[key] ? `${key}-error` : undefined,
+  });
 
   const clearError = (key: string) => setErrors((p) => (p[key] ? { ...p, [key]: "" } : p));
 
@@ -314,11 +252,11 @@ export function CheckoutClient() {
     const e: Record<string, string> = {};
     if (!EMAIL_RE.test(contact.email.trim())) e.email = "Enter an email like name@example.com";
     if (!PHONE_RE.test(contact.phone.trim())) e.phone = "Enter a valid mobile number";
-    if (contact.whatsapp.trim() && !PHONE_RE.test(contact.whatsapp.trim())) e.whatsapp = "Enter a valid mobile number";
     if (shipping.fullName.trim().length < 2) e.fullName = "Enter the recipient's name";
+    if (shipping.address.trim().length < 5) e.address = "Enter house, street and block";
     if (!shipping.province) e.province = "Choose a province";
     if (!shipping.city.trim()) e.city = "Choose or type a city";
-    if (shipping.address.trim().length < 5) e.address = "Enter house, street and block";
+    if (contact.whatsapp.trim() && !PHONE_RE.test(contact.whatsapp.trim())) e.whatsapp = "Enter a valid mobile number";
     if (paymentMethod !== "cod" && !receipt) e.receipt = "Upload the receipt so we can confirm your payment";
     return Object.fromEntries(Object.entries(e).filter(([, v]) => v));
   };
@@ -331,6 +269,8 @@ export function CheckoutClient() {
     if (Object.keys(e).length) {
       setErrors(e);
       const first = Object.keys(e)[0];
+      // This field sits in the closed optional part; open it so the error can be seen.
+      if (e.whatsapp && moreRef.current) moreRef.current.open = true;
       document.getElementById(first)?.focus();
       return;
     }
@@ -357,7 +297,7 @@ export function CheckoutClient() {
           shipping,
           paymentMethod,
           items: items.map((i) => ({ id: i.id, slug: i.slug, name: i.name, price: i.price, quantity: i.quantity, imageUrl: i.imageUrl ?? null, size: i.size, addons: i.addons ?? [] })),
-          couponCode: coupon?.code ?? "",
+          couponCode: coupon.coupon?.code ?? "",
           discount,
           receiptPath,
           transactionId: paymentMethod === "cod" ? "" : txnId.trim(),
@@ -394,6 +334,8 @@ export function CheckoutClient() {
     </header>
   );
 
+  if (!ready) return <div className={s.page} aria-busy="true">{header}</div>;
+
   if (items.length === 0) {
     return (
       <div className={s.page}>
@@ -408,7 +350,8 @@ export function CheckoutClient() {
     );
   }
 
-  const summary = (
+  // Shown twice, folded on phones and beside the form on desktop, so the field needs its own id in each.
+  const summary = (couponId: string) => (
     <>
       <ul className={s.lines}>
         {items.map((item) => (
@@ -430,32 +373,7 @@ export function CheckoutClient() {
         ))}
       </ul>
 
-      <div className={s.couponBlock}>
-        {coupon ? (
-          <div className={s.couponApplied}>
-            <span><span className={s.mono}>{coupon.code}</span> applied</span>
-            <button type="button" className={s.linkBtn} onClick={() => { setCoupon(null); setCouponInput(""); }}>Remove</button>
-          </div>
-        ) : (
-          <div className={s.couponRow}>
-            <label htmlFor="coupon" className="sr-only">Discount code</label>
-            <input
-              id="coupon"
-              type="text"
-              className={s.input}
-              placeholder="Discount code"
-              autoComplete="off"
-              value={couponInput}
-              onChange={(e) => { setCouponInput(e.target.value); setCouponError(null); }}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }}
-            />
-            <button type="button" className={s.applyBtn} onClick={applyCoupon} disabled={!couponInput.trim() || couponBusy}>
-              {couponBusy ? "Checking" : "Apply"}
-            </button>
-          </div>
-        )}
-        {couponError && <p className={s.errorText}>{couponError}</p>}
-      </div>
+      <div className={s.couponBlock}><CouponField coupon={coupon} id={couponId} /></div>
 
       <dl className={s.totals}>
         <div><dt>Subtotal</dt><dd>{formatRs(subtotal)}</dd></div>
@@ -484,7 +402,7 @@ export function CheckoutClient() {
           </span>
           <span className={s.mobileTotal}>{formatRs(total)}</span>
         </button>
-        {summaryOpen && <div className={s.mobileSummaryBody}>{summary}</div>}
+        {summaryOpen && <div className={s.mobileSummaryBody}>{summary("coupon-mobile")}</div>}
       </div>
 
       <div className={s.layout}>
@@ -492,32 +410,34 @@ export function CheckoutClient() {
           <h1 className={s.pageTitle}>Checkout</h1>
 
           <Section step={1} title="Contact">
-            <Field id="email" label="Email" error={errors.email}>
-              <input id="email" type="email" autoComplete="email" inputMode="email" className={`${s.input} ${errors.email ? s.inputError : ""}`} placeholder="name@example.com" value={contact.email} aria-invalid={Boolean(errors.email)} onChange={(e) => { setContact((p) => ({ ...p, email: e.target.value })); clearError("email"); }} />
-            </Field>
+            <p className={s.accountLine}>
+              {prefill ? (
+                <>Signed in as {prefill.email}</>
+              ) : (
+                <><Link href="/account">Sign in</Link> to fill in your saved details, or carry on as a guest.</>
+              )}
+            </p>
             <div className={s.row2}>
-              <Field id="phone" label="Mobile number" error={errors.phone}>
-                <input id="phone" type="tel" autoComplete="tel" inputMode="tel" className={`${s.input} ${errors.phone ? s.inputError : ""}`} placeholder="0300 1234567" value={contact.phone} aria-invalid={Boolean(errors.phone)} onChange={(e) => { setContact((p) => ({ ...p, phone: e.target.value })); clearError("phone"); }} />
+              <Field id="email" label="Email" error={errors.email}>
+                <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="name@example.com" value={contact.email} {...fieldProps("email")} onChange={(e) => { setContact((p) => ({ ...p, email: e.target.value })); clearError("email"); }} />
               </Field>
-              <Field id="whatsapp" label="WhatsApp" hint="Optional" error={errors.whatsapp}>
-                <input id="whatsapp" type="tel" inputMode="tel" className={`${s.input} ${errors.whatsapp ? s.inputError : ""}`} placeholder="If different from mobile" value={contact.whatsapp} onChange={(e) => { setContact((p) => ({ ...p, whatsapp: e.target.value })); clearError("whatsapp"); }} />
+              <Field id="phone" label="Mobile number" error={errors.phone}>
+                <input id="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="0300 1234567" value={contact.phone} {...fieldProps("phone")} onChange={(e) => { setContact((p) => ({ ...p, phone: e.target.value })); clearError("phone"); }} />
               </Field>
             </div>
           </Section>
 
-          <Section step={2} title="Delivery">
-            <div className={s.row2}>
-              <Field id="fullName" label="Full name" error={errors.fullName}>
-                <input id="fullName" type="text" autoComplete="name" className={`${s.input} ${errors.fullName ? s.inputError : ""}`} value={shipping.fullName} aria-invalid={Boolean(errors.fullName)} onChange={(e) => { setShipping((p) => ({ ...p, fullName: e.target.value })); clearError("fullName"); }} />
-              </Field>
-              <Field id="shipPhone" label="Phone for the courier" hint="Optional">
-                <input id="shipPhone" type="tel" inputMode="tel" className={s.input} placeholder="If different from mobile" value={shipping.phone} onChange={(e) => setShipping((p) => ({ ...p, phone: e.target.value }))} />
-              </Field>
-            </div>
+          <Section step={2} title="Delivery address">
+            <Field id="fullName" label="Full name" error={errors.fullName}>
+              <input id="fullName" type="text" autoComplete="name" value={shipping.fullName} {...fieldProps("fullName")} onChange={(e) => { setShipping((p) => ({ ...p, fullName: e.target.value })); clearError("fullName"); }} />
+            </Field>
+            <Field id="address" label="Address" error={errors.address}>
+              <input id="address" type="text" autoComplete="street-address" placeholder="House, street, block, area" value={shipping.address} {...fieldProps("address")} onChange={(e) => { setShipping((p) => ({ ...p, address: e.target.value })); clearError("address"); }} />
+            </Field>
             <div className={s.row2}>
               <Field id="province" label="Province" error={errors.province}>
                 <div className={s.selectWrap}>
-                  <select id="province" autoComplete="address-level1" className={`${s.input} ${s.select} ${errors.province ? s.inputError : ""}`} value={shipping.province} aria-invalid={Boolean(errors.province)} onChange={(e) => { setShipping((p) => ({ ...p, province: e.target.value, city: "" })); setCityChoice(""); clearError("province"); }}>
+                  <select id="province" autoComplete="address-level1" value={shipping.province} {...fieldProps("province", s.select)} onChange={(e) => { setShipping((p) => ({ ...p, province: e.target.value, city: "" })); setCityChoice(""); clearError("province"); }}>
                     <option value="">Choose province</option>
                     {PROVINCES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                   </select>
@@ -527,7 +447,7 @@ export function CheckoutClient() {
               <Field id="city" label="City" error={errors.city}>
                 {cities.length > 0 && cityChoice !== OTHER_CITY ? (
                   <div className={s.selectWrap}>
-                    <select id="city" autoComplete="address-level2" className={`${s.input} ${s.select} ${errors.city ? s.inputError : ""}`} value={cityChoice} aria-invalid={Boolean(errors.city)} onChange={(e) => { const v = e.target.value; setCityChoice(v); setShipping((p) => ({ ...p, city: v === OTHER_CITY ? "" : v })); clearError("city"); }}>
+                    <select id="city" autoComplete="address-level2" value={cityChoice} {...fieldProps("city", s.select)} onChange={(e) => { const v = e.target.value; setCityChoice(v); setShipping((p) => ({ ...p, city: v === OTHER_CITY ? "" : v })); clearError("city"); }}>
                       <option value="">Choose city</option>
                       {cities.map((c) => <option key={c} value={c}>{c}</option>)}
                       <option value={OTHER_CITY}>Another city</option>
@@ -535,31 +455,43 @@ export function CheckoutClient() {
                     <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
                   </div>
                 ) : (
-                  <input id="city" type="text" autoComplete="address-level2" disabled={!shipping.province} className={`${s.input} ${errors.city ? s.inputError : ""}`} placeholder={shipping.province ? "Type your city" : "Choose a province first"} value={shipping.city} aria-invalid={Boolean(errors.city)} onChange={(e) => { setShipping((p) => ({ ...p, city: e.target.value })); clearError("city"); }} />
+                  <input id="city" type="text" autoComplete="address-level2" disabled={!shipping.province} placeholder={shipping.province ? "Type your city" : "Choose a province first"} value={shipping.city} {...fieldProps("city")} onChange={(e) => { setShipping((p) => ({ ...p, city: e.target.value })); clearError("city"); }} />
                 )}
               </Field>
             </div>
-            <Field id="address" label="Address" error={errors.address}>
-              <input id="address" type="text" autoComplete="street-address" className={`${s.input} ${errors.address ? s.inputError : ""}`} placeholder="House, street, block" value={shipping.address} aria-invalid={Boolean(errors.address)} onChange={(e) => { setShipping((p) => ({ ...p, address: e.target.value })); clearError("address"); }} />
-            </Field>
-            <Field id="area" label="Area" hint="Optional">
-              <input id="area" type="text" className={s.input} placeholder="Gulberg, DHA, Bahria Town" value={shipping.area} onChange={(e) => setShipping((p) => ({ ...p, area: e.target.value }))} />
-            </Field>
-            <Field id="instructions" label="Note for the courier" hint="Optional">
-              <textarea id="instructions" className={`${s.input} ${s.textarea}`} placeholder="Nearby landmark, best time to call" value={shipping.instructions} onChange={(e) => setShipping((p) => ({ ...p, instructions: e.target.value }))} />
-            </Field>
+
+            <details ref={moreRef} className={s.more}>
+              <summary>
+                Add a courier note, WhatsApp or second phone
+                <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+              </summary>
+              <div className={s.moreBody}>
+                <Field id="instructions" label="Note for the courier" hint="Optional">
+                  <textarea id="instructions" className={`${s.input} ${s.textarea}`} placeholder="Nearby landmark, best time to call" value={shipping.instructions} onChange={(e) => setShipping((p) => ({ ...p, instructions: e.target.value }))} />
+                </Field>
+                <div className={s.row2}>
+                  <Field id="whatsapp" label="WhatsApp" hint="Optional" error={errors.whatsapp}>
+                    <input id="whatsapp" type="tel" inputMode="tel" placeholder="If different from mobile" value={contact.whatsapp} {...fieldProps("whatsapp")} onChange={(e) => { setContact((p) => ({ ...p, whatsapp: e.target.value })); clearError("whatsapp"); }} />
+                  </Field>
+                  <Field id="shipPhone" label="Phone for the courier" hint="Optional">
+                    <input id="shipPhone" type="tel" inputMode="tel" className={s.input} placeholder="If different from mobile" value={shipping.phone} onChange={(e) => setShipping((p) => ({ ...p, phone: e.target.value }))} />
+                  </Field>
+                </div>
+              </div>
+            </details>
 
             <div className={s.deliveryLine}>
               <div>
                 <p className={s.deliveryName}>Standard delivery</p>
-                <p className={s.deliveryMeta}>3–5 working days across Pakistan</p>
+                <p className={s.deliveryMeta}>{DELIVERY_TIME} across Pakistan</p>
               </div>
               <span className={s.deliveryPrice}>{shippingFee === 0 ? "Free" : formatRs(shippingFee)}</span>
             </div>
           </Section>
 
           <Section step={3} title="Payment">
-            <div className={s.methods} role="radiogroup" aria-label="Payment method">
+            {methods.length === 0 && <p className={s.apiError} role="alert">We cannot take payments right now. Please <Link href="/pages/contact">contact us</Link> to order.</p>}
+            <div className={`${s.methods} ${methods.length === 1 ? s.methodsSingle : ""}`} role="radiogroup" aria-label="Payment method">
               {methods.map((m) => (
                 <label key={m} className={`${s.method} ${paymentMethod === m ? s.methodActive : ""}`}>
                   <input type="radio" name="payment" value={m} checked={paymentMethod === m} onChange={() => { setPaymentMethod(m); clearError("receipt"); }} className={s.radio} />
@@ -571,7 +503,7 @@ export function CheckoutClient() {
               ))}
             </div>
 
-            {paymentMethod === "cod" ? (
+            {methods.length === 0 ? null : paymentMethod === "cod" ? (
               <p className={s.codNote}>Pay {formatRs(total)} in cash when the courier hands over the parcel.</p>
             ) : (
               <div className={s.transfer}>
@@ -586,7 +518,7 @@ export function CheckoutClient() {
 
           {apiError && <p className={s.apiError} role="alert">{apiError}</p>}
 
-          <button type="submit" className={s.placeBtn} disabled={loading}>
+          <button type="submit" className={s.placeBtn} disabled={loading || methods.length === 0}>
             {loading ? (
               <><span className={s.spinner} aria-hidden="true" />Placing order</>
             ) : (
@@ -599,7 +531,7 @@ export function CheckoutClient() {
         <aside className={s.side} aria-label="Order summary">
           <div className={s.sideInner}>
             <h2 className={s.sideTitle}>Order summary</h2>
-            {summary}
+            {summary("coupon")}
           </div>
         </aside>
       </div>

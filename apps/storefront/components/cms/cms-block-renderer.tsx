@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Award, BadgeCheck, ShieldCheck, Star, Truck, type LucideIcon } from "lucide-react";
 import { AnnouncementTicker } from "@/components/layout/announcement-ticker";
+import { FREE_DELIVERY_THRESHOLD, formatRs } from "@/lib/money";
 import { ProductCard } from "@/components/product/product-card";
 import { Reveal } from "@/components/motion/reveal";
 import { resolveProductGridBlock } from "@dec-walls/domain/cms";
@@ -13,6 +14,28 @@ import { VideoShowcase } from "@/components/cms/video-showcase";
 import { CollectionTabs } from "@/components/cms/collection-tabs";
 import { NewsletterSignup } from "@/components/cms/newsletter-signup";
 import { PromoBanner, type PromoBannerData } from "@/components/cms/promo-banner";
+
+/**
+ * Only what a product card shows. Section props are sent to the browser inside the page, and full products
+ * (gallery, specs, descriptions, repeated in every tab) made the home page very heavy.
+ */
+function forCards(products: ProductDto[]): ProductDto[] {
+  return products.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: null,
+    status: p.status,
+    price: p.price,
+    compareAtPrice: p.compareAtPrice,
+    primaryImageUrl: p.primaryImageUrl,
+    hoverImageUrl: p.hoverImageUrl,
+    label: p.label,
+  }));
+}
+
+/** Heading for a product section that was saved without one. */
+const GRID_TITLES: Record<string, string> = { sale: "On sale", "new-in": "New in" };
 
 type Review = { name: string; location?: string; rating: number; quote: string };
 
@@ -55,8 +78,14 @@ function TrustBadges({ items }: { items: TrustBadgeItem[] }) {
               as="div"
               className="flex flex-col items-center gap-3 rounded-xl bg-canvas px-6 py-10 text-center"
             >
-              <Icon size={24} strokeWidth={1.75} className="text-[#f05e2d]" />
-              <span className="whitespace-nowrap text-sm font-medium text-ink">{item.label}</span>
+              <Icon size={24} strokeWidth={1.75} className="text-[#a85a24]" />
+              <span className="text-[15px] font-medium leading-snug text-ink">
+                {item.label}
+                {/* Delivery is only free above a total, so the badge says so */}
+                {item.icon === "truck" ? (
+                  <span className="mt-1 block text-[14px] font-normal text-body">On orders over {formatRs(FREE_DELIVERY_THRESHOLD)}</span>
+                ) : null}
+              </span>
             </Reveal>
           );
         })}
@@ -81,7 +110,7 @@ function CustomerReviews({
       <div className="mx-auto max-w-[1410px]">
         <div className="mx-auto mb-12 max-w-2xl text-center md:mb-14">
           {eyebrow ? (
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-[#f05e2d]">
+            <p className="mb-2 text-[14px] font-medium text-[#a85a24]">
               {eyebrow}
             </p>
           ) : null}
@@ -104,7 +133,7 @@ function CustomerReviews({
               delayMs={Math.min(index, 5) * 70}
               className="flex h-full w-[84%] shrink-0 snap-start flex-col rounded-lg border border-line-soft bg-paper p-6 shadow-[0_1px_2px_rgba(17,17,17,0.04)] sm:w-auto"
             >
-              <div className="mb-3 flex gap-1 text-[#f05e2d]">
+              <div className="mb-3 flex gap-1 text-[#a85a24]">
                 {Array.from({ length: 5 }).map((_, starIndex) => (
                   <Star
                     key={starIndex}
@@ -151,7 +180,8 @@ async function ProductGrid({
   subtitle?: string;
   collectionSlug: string;
 }) {
-  const products = await resolveProductGridBlock(collectionSlug);
+  const products = forCards((await resolveProductGridBlock(collectionSlug)).slice(0, 8));
+  if (!products.length) return null;
   return (
     <Reveal as="section" className="bg-paper px-[var(--space-15)] py-[60px] md:px-[var(--full-width-padding)]">
       <div className="mb-[var(--space-30)] text-center">
@@ -164,9 +194,10 @@ async function ProductGrid({
           </p>
         ) : null}
       </div>
-      <div className="mx-auto grid max-w-[1410px] grid-cols-2 gap-x-[var(--space-15)] gap-y-[var(--space-30)] md:grid-cols-3 md:gap-x-[var(--space-30)] lg:grid-cols-4">
-        {products.slice(0, 8).map((product: ProductDto, index) => (
-          <Reveal key={product.id} delayMs={index * 70}>
+      {/* Fewer products than columns sit in the middle instead of leaving a gap on the right. */}
+      <div className="mx-auto flex max-w-[1410px] flex-wrap justify-center gap-x-[var(--space-15)] gap-y-[var(--space-30)] md:gap-x-[var(--space-30)]">
+        {products.map((product, index) => (
+          <Reveal key={product.id} delayMs={index * 70} className="w-[calc((100%-var(--space-15))/2)] md:w-[calc((100%-2*var(--space-30))/3)] lg:w-[calc((100%-3*var(--space-30))/4)]">
             <ProductCard product={product} />
           </Reveal>
         ))}
@@ -174,7 +205,7 @@ async function ProductGrid({
       <div className="mt-10 text-center">
         <Link
           href={`/collections/${collectionSlug}`}
-          className="inline-block rounded-pill border border-line bg-paper px-[55px] py-[13.6px] text-xs font-medium uppercase tracking-wide text-ink transition-all duration-[0.4s] hover:border-ink hover:bg-ink hover:text-white"
+          className="inline-block rounded-pill border border-ink/30 bg-paper px-10 py-[14px] text-[14px] font-medium text-ink transition-all duration-[0.4s] hover:border-ink hover:bg-ink hover:text-white"
         >
           View all
         </Link>
@@ -210,7 +241,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
       );
       const productsBySlug: Record<string, ProductDto[]> = {};
       tabs.forEach((tab, i) => {
-        productsBySlug[tab.collectionSlug] = sets[i] ?? [];
+        productsBySlug[tab.collectionSlug] = forCards(sets[i] ?? []);
       });
       return (
         <Reveal as="div">
@@ -221,7 +252,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
     case "product_grid":
       return (
         <ProductGrid
-          title={String(block.data.title ?? "Products")}
+          title={String(block.data.title ?? GRID_TITLES[String(block.data.collectionSlug)] ?? "Products")}
           subtitle={
             block.data.subtitle ? String(block.data.subtitle) : undefined
           }
@@ -289,7 +320,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
       ).filter(Boolean);
       const allProductSets = await Promise.all(slugs.map((s) => resolveProductGridBlock(s)));
       const productsBySlug: Record<string, ProductDto[]> = {};
-      slugs.forEach((s, i) => { productsBySlug[s] = allProductSets[i] ?? []; });
+      slugs.forEach((s, i) => { productsBySlug[s] = forCards(allProductSets[i] ?? []); });
       return (
         <CategoryShowcase
           bannerImage={String(block.data.bannerImage ?? "/home/hero-1.jpg")}

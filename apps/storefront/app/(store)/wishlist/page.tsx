@@ -1,3 +1,8 @@
+import type { Metadata } from "next";
+import { WishlistGrid } from "@/components/product/wishlist-grid";
+
+export const metadata: Metadata = { title: "Wishlist" };
+
 export default function WishlistPage() {
   return (
     <section className="container-page py-16">
@@ -10,7 +15,8 @@ export default function WishlistPage() {
       >
         Wishlist
       </h1>
-      <p className="text-body">Save pieces you love while you shop.</p>
+      <p className="mb-8 text-body">Pieces you save are kept on this device.</p>
+      <WishlistGrid />
     </section>
   );
 }

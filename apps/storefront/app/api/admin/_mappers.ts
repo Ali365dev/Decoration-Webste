@@ -1,3 +1,5 @@
+import { toDashboardPaymentStatus } from "../../../lib/payment-status";
+
 export interface OrderRow {
   id: string;
   number: string;
@@ -43,7 +45,7 @@ export function mapOrderRow(row: OrderRow) {
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     customerName: row.customerName ?? "Guest",
     customerEmail: row.customerEmail ?? "",
-    paymentStatus: row.paymentStatus ?? "pending",
+    paymentStatus: toDashboardPaymentStatus(row.paymentStatus),
     paymentMethod: row.paymentMethod ?? "cod",
     receiptPath: row.receiptPath ?? null,
     paymentId: row.paymentId ?? null,
@@ -73,5 +75,36 @@ export function mapVariantRow(row: VariantRow) {
     productName: row.productName,
     productSlug: row.productSlug,
     productStatus: row.productStatus,
+  };
+}
+
+export interface PaymentRow {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  orderStatus: string;
+  method: string;
+  amount: number | string;
+  transactionId: string | null;
+  receiptPath: string | null;
+  createdAt: Date;
+  contactName: string | null;
+  accountName: string | null;
+  phone: string | null;
+}
+
+export function mapPaymentRow(row: PaymentRow) {
+  return {
+    id: row.id,
+    orderId: row.orderId,
+    orderNumber: row.orderNumber,
+    orderStatus: row.orderStatus,
+    method: row.method,
+    amount: Number(row.amount),
+    transactionId: row.transactionId ?? "",
+    receiptPath: row.receiptPath ?? null,
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+    customerName: row.contactName ?? row.accountName ?? "Guest",
+    phone: row.phone ?? "",
   };
 }

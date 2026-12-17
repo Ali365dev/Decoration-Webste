@@ -13,5 +13,7 @@ export function errorResponse(err: unknown): NextResponse {
     return NextResponse.json({ error: (err as Error).message }, { status });
   }
   console.error("[admin api]", err);
-  return NextResponse.json({ error: err instanceof Error ? err.message : "Unknown error" }, { status: 500 });
+  // Database errors carry the whole SQL query; that belongs in the log above, not on the admin's screen.
+  const message = err instanceof Error && !err.message.startsWith("Failed query") ? err.message : "Something went wrong. Check the current status, then try again.";
+  return NextResponse.json({ error: message }, { status: 500 });
 }

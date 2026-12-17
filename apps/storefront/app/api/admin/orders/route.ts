@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@dec-walls/db/client";
 import { orders, customers, orderStatusHistory, payments, refunds } from "@dec-walls/db/schema";
 import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { toDbPaymentStatus } from "@/lib/payment-status";
 import { guardAdmin } from "../_guard";
 import { mapOrderRow } from "../_mappers";
 import { errorResponse } from "../_respond";
@@ -79,7 +80,7 @@ export async function PATCH(req: NextRequest) {
   const db = getDb();
   if (!db) return NextResponse.json({ error: "Database not configured" }, { status: 503 });
   try {
-    const { paymentId, paymentStatus, refundAmount, refundReason } = await req.json();
+    const { paymentId, paymentStatus, refundAmount, refundReason, expectedStatus } = await req.json();
     if (!paymentId || !paymentStatus) return NextResponse.json({ error: "paymentId and paymentStatus required" }, { status: 400 });
 
     // Load current payment to prevent duplicate refund records
@@ -89,29 +90,41 @@ export async function PATCH(req: NextRequest) {
       .where(eq(payments.id, paymentId));
 
     if (!current) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-    if (!["pending", "paid", "failed", "refunded"].includes(paymentStatus)) {
-      return NextResponse.json({ error: "Unknown payment status" }, { status: 400 });
-    }
-    if (current.status === paymentStatus) return NextResponse.json({ ok: true });
+    const next = toDbPaymentStatus(paymentStatus);
+    if (!next) return NextResponse.json({ error: "Unknown payment status" }, { status: 400 });
 
-    await db.update(payments).set({ status: paymentStatus }).where(eq(payments.id, paymentId));
-    await db.insert(orderStatusHistory).values({
-      orderId: current.orderId,
-      kind: "payment",
-      fromStatus: current.status,
-      toStatus: paymentStatus,
-      note: null,
-    });
+    const changedMeanwhile = () =>
+      NextResponse.json({ error: "This payment was already updated. Check the order for its current status." }, { status: 409 });
+    if (expectedStatus && current.status !== toDbPaymentStatus(expectedStatus)) return changedMeanwhile();
+    if (current.status === next) return NextResponse.json({ ok: true });
 
-    // Create refund record when transitioning TO refunded
-    if (paymentStatus === "refunded" && current?.status !== "refunded") {
-      const amount = refundAmount ?? current?.amount ?? "0";
-      await db.insert(refunds).values({
-        paymentId,
-        amount: String(amount),
-        reason: refundReason ?? "Admin initiated refund",
+    // The payment, its history line and any refund are saved together or not at all.
+    const saved = await db.transaction(async (tx) => {
+      // Only from the status read above, so a decision never overwrites someone else's (e.g. a cancelled order).
+      const updated = await tx
+        .update(payments)
+        .set({ status: next })
+        .where(and(eq(payments.id, paymentId), eq(payments.status, current.status)))
+        .returning({ id: payments.id });
+      if (!updated.length) return false;
+
+      await tx.insert(orderStatusHistory).values({
+        orderId: current.orderId,
+        kind: "payment",
+        fromStatus: current.status,
+        toStatus: next,
+        note: null,
       });
-    }
+      if (next === "refunded") {
+        await tx.insert(refunds).values({
+          paymentId,
+          amount: String(refundAmount ?? current.amount),
+          reason: refundReason ?? "Admin initiated refund",
+        });
+      }
+      return true;
+    });
+    if (!saved) return changedMeanwhile();
 
     return NextResponse.json({ ok: true });
   } catch (err) {

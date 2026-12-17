@@ -1,4 +1,4 @@
-// Collection service — reads from the real storefront admin API (read-only).
+// Collection service — reads from the real storefront admin API.
 
 import axios from 'axios'
 
@@ -9,6 +9,8 @@ function mapCollection(c) {
     name: c.name,
     description: c.description ?? '',
     productCount: c.productCount ?? 0,
+    onSaleCount: c.onSaleCount ?? 0,
+    newCount: c.newCount ?? 0,
     productIds: c.productIds ?? [],
     thumbnailUrl: c.thumbnailUrl ?? null,
     status: c.status ?? 'published',
@@ -29,15 +31,17 @@ export const getCollections = async ({ q = '' } = {}) => {
   }
 }
 
-// Write operations — keep fake endpoints; create/edit blocked in UI
+/** `data` is `{ name, description, status, productIds }`; productIds is the full list, not just additions. */
 export const createCollection = async data => {
-  const response = await axios.post('/apps/collections/add-collection', { data })
-  return response.data.collection
+  const response = await axios.post('/api/admin/collections', data)
+
+  return response.data?.data
 }
 
 export const updateCollection = async (id, data) => {
-  const response = await axios.put(`/apps/collections/update-collection/${id}`, { data })
-  return response.data.collection
+  const response = await axios.put(`/api/admin/collections/${id}`, data)
+
+  return response.data?.data
 }
 
 export const deleteCollection = async id => {

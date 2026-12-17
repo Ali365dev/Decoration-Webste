@@ -1,0 +1,16 @@
+.block { display: grid; gap: 8px; margin-bottom: 20px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid rgb(17 17 17 / 16%); border-radius: 10px; background: #fff; color: #111; font-size: 14px; }
+.input::placeholder { color: #79736c; }
+.input:focus { border-color: #111; outline: none; box-shadow: 0 0 0 3px rgb(17 17 17 / 6%); }
+.apply { height: 48px; padding: 0 20px; border: 1px solid #111; border-radius: 24px; background: #fff; color: #111; font-size: 13px; font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
+.apply:hover:not(:disabled) { background: #111; color: #fff; }
+.apply:disabled { border-color: rgb(17 17 17 / 16%); color: #79736c; cursor: not-allowed; }
+.applied { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; border: 1px solid rgb(17 17 17 / 8%); border-radius: 10px; background: #fff; color: #111; }
+.applied strong { font-weight: 500; }
+.remove { min-height: 40px; color: #57534e; font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+.remove:hover { color: #111; }
+.apply:focus-visible, .remove:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.error { margin: 0; color: #b42318; font-size: 13px; line-height: 1.5; }
+/* 16px stops iPhones zooming the page when a field is tapped. */
+@media (max-width: 600px) { .input { font-size: 16px; } }

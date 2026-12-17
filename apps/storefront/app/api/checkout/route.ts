@@ -24,6 +24,8 @@ import {
 import { parseAddonGroups, type PricedAddon } from "@dec-walls/domain/catalog/addons";
 import { getSignedInUser, resolveCustomerId } from "./_checkout-customer";
 import { validateCoupon } from "../coupons/_coupon-helpers";
+import { loadPublicPaymentConfig } from "../payments/_load-config";
+import { isMethodAvailable } from "../../../lib/payment-config";
 
 type PricedLine = {
   productId: string;
@@ -119,6 +121,11 @@ export async function POST(req: NextRequest) {
       .from(orders)
       .where(eq(orders.idempotencyKey, idempotencyKey));
     if (existing) return NextResponse.json({ orderNumber: existing.number, orderId: existing.id, total: Number(existing.total) });
+  }
+
+  // A page left open can still offer a method that has since been switched off.
+  if (!isMethodAvailable(await loadPublicPaymentConfig(), input.paymentMethod)) {
+    return NextResponse.json({ error: "That payment method is not available. Reload the page and choose another." }, { status: 409 });
   }
 
   let lines: PricedLine[];

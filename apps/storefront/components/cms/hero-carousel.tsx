@@ -4,9 +4,9 @@ import gsap from "gsap";
 import { Observer } from "gsap/Observer";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CmsImage } from "@/components/cms/cms-image";
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect";
 
 export type HeroSlide = {
@@ -45,28 +45,67 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const [leaving, setLeaving] = useState<number | null>(null);
   const [direction, setDirection] = useState<Direction>("down");
   const [hasMoved, setHasMoved] = useState(false);
+  // Only the first photo loads with the page; the rest wait so they never slow it down.
+  const [loadRest, setLoadRest] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const activeRef = useRef(0);
   const animatingRef = useRef(false);
   const goToRef = useRef<(target: number) => void>(() => {});
 
+  useEffect(() => {
+    const start = () => setLoadRest(true);
+    if (document.readyState === "complete") {
+      const timer = window.setTimeout(start, 200);
+      return () => window.clearTimeout(timer);
+    }
+    window.addEventListener("load", start, { once: true });
+    return () => window.removeEventListener("load", start);
+  }, []);
+
   useIsomorphicLayoutEffect(() => {
     const section = sectionRef.current;
     if (!section || slideCount < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // No pinning or wipes: the slide buttons simply swap the slide.
+      goToRef.current = (target) => {
+        setLoadRest(true);
+        setActive(target);
+      };
+      return;
+    }
 
     gsap.registerPlugin(ScrollTrigger, Observer, ScrollToPlugin);
 
     let pinnedST: ScrollTrigger | undefined;
 
     const ctx = gsap.context(() => {
+      // Scrollbar drags, the back button and "scroll to top" move the page without goTo: show the slide
+      // that belongs to the new position.
+      const syncToScroll = (self: ScrollTrigger) => {
+        if (animatingRef.current) return;
+        const target = Math.round(self.progress * (slideCount - 1));
+        const from = activeRef.current;
+        if (target === from) return;
+        activeRef.current = target;
+        setLoadRest(true);
+        setDirection(target > from ? "down" : "up");
+        setLeaving(from);
+        setActive(target);
+        setHasMoved(true);
+        gsap.delayedCall(0.9, () => {
+          if (!animatingRef.current) setLeaving(null);
+        });
+      };
+
       const st = ScrollTrigger.create({
         trigger: section,
         start: "top top",
         end: () => `+=${(slideCount - 1) * window.innerHeight}`,
         pin: true,
         anticipatePin: 1,
+        onUpdate: syncToScroll,
+        onRefresh: syncToScroll,
       });
       pinnedST = st;
 
@@ -77,6 +116,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         if (target === from) return;
 
         animatingRef.current = true;
+        setLoadRest(true);
         activeRef.current = target;
         setDirection(target > from ? "down" : "up");
         setLeaving(from);
@@ -170,14 +210,19 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             className={`hero-fp-slide ${state}`}
           >
             <div className="hero-fp-media" aria-hidden="true">
-              <Image
-                src={slide.image}
-                alt=""
-                fill
-                priority={index === 0}
-                sizes="100vw"
-                className="hero-fp-image"
-              />
+              {index === 0 || loadRest ? (
+                <CmsImage
+                  src={slide.image}
+                  alt=""
+                  fill
+                  preload={index === 0}
+                  loading={index === 0 ? undefined : "eager"}
+                  fetchPriority={index === 0 ? "high" : "low"}
+                  // Tall screens crop the sides, so the photo is drawn wider than the screen.
+                  sizes="(max-aspect-ratio: 1/1) 120vh, 100vw"
+                  className="hero-fp-image"
+                />
+              ) : null}
             </div>
             <div className="hero-fp-shade" aria-hidden="true" />
 

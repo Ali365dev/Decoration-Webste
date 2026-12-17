@@ -7,11 +7,6 @@ import { formatRs } from "@/lib/money";
 import { parseDimensions } from "@/lib/dimensions";
 import styles from "./product-detail.module.css";
 
-/** Active variants in display order. A lone "Default" variant means there is no choice to make. */
-export function activeVariants(product: ProductDto): ProductVariantDto[] {
-  return (product.variants ?? []).filter((v) => v.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
 export function hasSizeChoice(variants: ProductVariantDto[]): boolean {
   return variants.length > 1;
 }

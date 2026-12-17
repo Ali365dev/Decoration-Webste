@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@dec-walls/db/client";
 import { products } from "@dec-walls/db/schema";
@@ -34,6 +35,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
     const input = productInputSchema.parse(await req.json());
     const updated = await updateProduct(db, id, input);
     if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    revalidatePath("/", "layout");
     return NextResponse.json({ data: updated });
   } catch (err) {
     return errorResponse(err);
@@ -57,5 +59,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     .returning({ id: products.id, status: products.status });
 
   if (!archived) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  revalidatePath("/", "layout");
   return NextResponse.json({ data: archived });
 }

@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
     "@dec-walls/validation",
   ],
   images: {
+    // Keep converted photos for 31 days; a new dashboard upload always gets a new address.
+    minimumCacheTTL: 2678400,
+    // No 3840: the largest photos are 2400 wide, and it only made the first visitor wait longer.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2400],
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co" },
       { protocol: "https", hostname: "res.cloudinary.com" },

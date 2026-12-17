@@ -31,25 +31,33 @@
 .primaryPhoto { z-index: 1; }
 .hoverPhoto { z-index: 2; opacity: 0; }
 
-.badge {
+.badges {
   position: absolute;
   z-index: 5;
   top: 10px;
   left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.badge {
   display: block;
   padding: 5px 12px;
   border-radius: 22px;
   background: #fff;
-  color: #777;
+  color: #111;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 24px;
   text-align: center;
   text-transform: uppercase;
   pointer-events: none;
 }
 
-.saleBadge { background: #f05e2d; color: #fff; }
+.saleBadge { background: #c2410c; color: #fff; }
 
 .actions {
   position: absolute;
@@ -194,7 +202,7 @@
 @media (max-width: 767px) {
   /* The grid gap already separates cards on phones; side padding only shrank the photos. */
   .card { margin-bottom: 0; padding-inline: 0; }
-  .badge { top: 10px; left: 10px; padding: 4px 10px; font-size: 12px; line-height: 21px; }
+  .badge { padding: 4px 10px; font-size: 12px; line-height: 21px; }
   .details { padding-top: 11px; }
   .name { font-size: 12px; line-height: 1.45; }
   .priceRow { margin-top: 4px; font-size: 12px; }

@@ -1,11 +1,11 @@
 "use client";
 
 import type { ProductDto } from "@dec-walls/types";
-import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, useEffect } from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { motion, useInView, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
+import { CmsImage } from "@/components/cms/cms-image";
 import { ProductCard } from "@/components/product/product-card";
 
 type CategoryNav = { label: string; href: string };
@@ -166,17 +166,16 @@ export function CategoryShowcase({
           className="absolute inset-x-0 -inset-y-[14%]"
           style={reduceMotion ? undefined : { y: imageY, scale: imageScale }}
         >
-          <Image
+          <CmsImage
             src={bannerImage}
             alt={heading}
             fill
-            sizes="100vw"
+            sizes="(max-width: 767px) 220vw, 100vw"
             className="object-cover object-center"
-            priority
           />
         </motion.div>
-        {/* Dark gradient only at the bottom for text legibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+        {/* Same warm wash as the hero: dark behind the copy, clear over the rest of the photo */}
+        <div className="showcase-shade absolute inset-0" aria-hidden="true" />
         <motion.div
           className="absolute bottom-0 left-0 px-8 pb-10 md:px-14 md:pb-14"
           style={reduceMotion ? undefined : { y: textY }}
@@ -187,10 +186,10 @@ export function CategoryShowcase({
             whileInView="shown"
             viewport={{ once: true, amount: 0.6 }}
             variants={headingWords}
-            className="flex flex-wrap gap-x-[0.28em] text-[clamp(2.8rem,7vw,6rem)] font-black uppercase leading-[0.95] tracking-[0.02em] text-white"
+            className="flex flex-wrap gap-x-[0.28em] text-[clamp(2.5rem,5.4vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-white"
           >
             {heading.split(/\s+/).filter(Boolean).map((word, i) => (
-              <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-[0.06em]">
+              <span key={i} aria-hidden="true" className="inline-block overflow-hidden pb-[0.16em]">
                 <motion.span variants={headingWord} className="inline-block will-change-transform">
                   {word}
                 </motion.span>
@@ -205,9 +204,10 @@ export function CategoryShowcase({
           >
             <Link
               href={ctaHref}
-              className="showcase-cta mt-4 inline-block text-[11px] font-semibold uppercase tracking-[0.25em] text-white"
+              className="showcase-cta mt-3 inline-flex h-[52px] items-center gap-2.5 rounded-full bg-white px-7 text-[15px] font-medium text-ink"
             >
               {ctaLabel ?? "Shop Now"}
+              <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" />
             </Link>
           </motion.div>
         </motion.div>

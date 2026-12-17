@@ -25,10 +25,18 @@ export async function GET(req: NextRequest) {
       imageUrl: categories.imageUrl,
       imageStoragePath: categories.imageStoragePath,
       productCount: sql<number>`count(${categoryProducts.productId})`.mapWith(Number),
+      productPhoto: sql<string | null>`(
+        SELECT pi.url FROM product_images pi
+        INNER JOIN category_products cp ON cp.product_id = pi.product_id
+        WHERE cp.category_id = ${categories.id}
+        ORDER BY pi.is_primary DESC, cp.sort_order ASC, pi.sort_order ASC
+        LIMIT 1
+      )`,
     })
     .from(categories)
     .leftJoin(categoryProducts, eq(categoryProducts.categoryId, categories.id))
-    .groupBy(categories.id);
+    .groupBy(categories.id)
+    .orderBy(categories.sortOrder, categories.name);
 
   return NextResponse.json({ data: rows });
 }

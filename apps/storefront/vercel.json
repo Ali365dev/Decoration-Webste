@@ -1,7 +1,8 @@
 {
   "buildCommand": "cd ../.. && npm run build --workspace=apps/storefront",
   "installCommand": "cd ../.. && npm install",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "regions": ["sin1"]
 }
 
 

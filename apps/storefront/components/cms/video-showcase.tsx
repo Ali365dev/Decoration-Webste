@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
@@ -24,6 +25,8 @@ export function VideoShowcase({
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  // The video downloads only once the section is close to the screen.
+  const [near, setNear] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [textVisible, setTextVisible] = useState(false);
@@ -37,6 +40,19 @@ export function VideoShowcase({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "600px 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   /* Autoplay when scrolled into view, pause when out */
   useEffect(() => {
     const section = sectionRef.current;
@@ -48,7 +64,7 @@ export function VideoShowcase({
         if (!entry) return;
         if (entry.isIntersecting) {
           setTextVisible(true);
-          if (!reducedMotion) {
+          if (!reducedMotion && near) {
             video.play().then(() => setPlaying(true)).catch(() => {});
           }
         } else {
@@ -61,7 +77,7 @@ export function VideoShowcase({
 
     observer.observe(section);
     return () => observer.disconnect();
-  }, [reducedMotion]);
+  }, [reducedMotion, near]);
 
   /* Subtle scroll-driven scale */
   useEffect(() => {
@@ -102,12 +118,12 @@ export function VideoShowcase({
       style={{ height: "clamp(500px, 75vh, 900px)" }}
     >
       {/* Poster fallback */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={posterSrc}
         alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-center"
+        fill
+        sizes="100vw"
+        className="object-cover object-center"
         style={{
           opacity: videoLoaded ? 0 : 1,
           transition: "opacity 1400ms ease",
@@ -117,13 +133,12 @@ export function VideoShowcase({
       {/* Video */}
       <video
         ref={videoRef}
-        src={activeSrc}
-        poster={posterSrc}
+        src={near ? activeSrc : undefined}
         muted
         loop
         playsInline
-        preload="auto"
-        onCanPlayThrough={() => setVideoLoaded(true)}
+        preload={near ? "auto" : "none"}
+        onCanPlay={() => setVideoLoaded(true)}
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"
         style={{
@@ -147,7 +162,7 @@ export function VideoShowcase({
 
       {/* Text — bottom-left */}
       <div
-        className="absolute bottom-0 left-0 max-w-lg px-10 pb-14 md:px-16 md:pb-16"
+        className="absolute bottom-0 left-0 max-w-lg px-6 pb-10 md:px-14 md:pb-14"
         style={{
           opacity: textVisible ? 1 : 0,
           transform: textVisible ? "none" : "translateY(20px)",
@@ -156,23 +171,21 @@ export function VideoShowcase({
             : "opacity 900ms cubic-bezier(0.22,1,0.36,1) 200ms, transform 900ms cubic-bezier(0.22,1,0.36,1) 200ms",
         }}
       >
-        {/* Heading — large italic serif */}
         <h2
-          className="mb-4 font-serif text-[clamp(2rem,4.5vw,3.6rem)] font-normal italic leading-[1.08] text-white"
-          style={{ textShadow: "0 2px 20px rgba(0,0,0,0.3)" }}
+          className="mb-4 text-balance text-[clamp(2.25rem,4.4vw,4rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-white"
         >
           {heading}
         </h2>
 
         {/* Description */}
-        <p className="mb-6 max-w-sm text-[clamp(0.8rem,1.3vw,0.95rem)] font-normal leading-relaxed text-white/80">
+        <p className="mb-6 max-w-sm text-[16px] leading-relaxed text-white/90">
           {description}
         </p>
 
-        {/* CTA — underline style */}
+        {/* Same button as the hero and category banners */}
         <Link
           href={cta.href}
-          className="inline-block border-b border-white/70 pb-[2px] text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-all duration-200 hover:border-white hover:text-white/90"
+          className="showcase-cta inline-flex h-[52px] items-center rounded-full bg-white px-7 text-[15px] font-medium text-ink"
         >
           {cta.label}
         </Link>
@@ -183,7 +196,7 @@ export function VideoShowcase({
         type="button"
         onClick={togglePlay}
         aria-label={playing ? "Pause video" : "Play video"}
-        className="absolute bottom-6 right-6 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur-sm transition-all duration-200 hover:border-white/70 hover:bg-black/45"
+        className="absolute bottom-6 right-6 flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur-sm transition-all duration-200 hover:border-white/70 hover:bg-black/45"
       >
         {playing
           ? <Pause size={13} strokeWidth={2} />

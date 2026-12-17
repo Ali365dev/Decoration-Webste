@@ -11,7 +11,8 @@ const REFRESH_MS = 60 * 1000
 
 /**
  * Counts of work waiting (pending orders, payments to verify, reviews to approve) for the sidebar.
- * Refreshes after each page change and once a minute while the tab is visible; failures keep the last counts.
+ * Refreshes after each page change and once a minute while the tab is visible, and when a page
+ * dispatches 'nav-counts:refresh' after finishing some of that work; failures keep the last counts.
  */
 const useNavCounts = () => {
   const router = useRouter()
@@ -32,10 +33,12 @@ const useNavCounts = () => {
 
     load()
     const timer = setInterval(load, REFRESH_MS)
+    window.addEventListener('nav-counts:refresh', load)
 
     return () => {
       alive = false
       clearInterval(timer)
+      window.removeEventListener('nav-counts:refresh', load)
     }
   }, [router.asPath])
 

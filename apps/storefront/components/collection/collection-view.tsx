@@ -1,6 +1,7 @@
 "use client";
 
 import { Reveal } from "@/components/motion/reveal";
+import { formatRs } from "@/lib/money";
 import { ProductCard } from "@/components/product/product-card";
 import type { ProductDto } from "@dec-walls/types";
 import { AnimatePresence, motion } from "framer-motion";
@@ -127,7 +128,7 @@ export function CollectionView({ products, collectionSlug }: CollectionViewProps
           <input type="range" min="0" max={priceLimit} value={minPrice} aria-label="Minimum price slider" onChange={(event) => setMinPrice(Math.min(Number(event.target.value), maxPrice))} />
           <input type="range" min="0" max={priceLimit} value={maxPrice} aria-label="Maximum price slider" onChange={(event) => setMaxPrice(Math.max(Number(event.target.value), minPrice))} />
         </div>
-        <p className="filter-price-note">Rs.{minPrice.toLocaleString("en-PK")} – Rs.{maxPrice.toLocaleString("en-PK")}</p>
+        <p className="filter-price-note">{formatRs(minPrice)} – {formatRs(maxPrice)}</p>
       </fieldset>
       <button type="button" className="collection-clear-filters" onClick={() => { setSelectedCategories([]); setInStockOnly(false); setMinPrice(0); setMaxPrice(priceLimit); }}>Clear all filters</button>
     </>

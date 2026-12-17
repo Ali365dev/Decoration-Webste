@@ -38,6 +38,9 @@ import Icon from 'src/@core/components/icon'
 // ** Services Import
 import { getOrders, deleteOrder, updateOrder, updatePaymentStatus } from 'src/services/orders'
 
+// ** Utils
+import { unpaidShipments } from 'src/utils/orderGuards'
+
 // ** Export Util
 import exportToCSV from 'src/@core/utils/exportCsv'
 
@@ -49,6 +52,7 @@ import { formatPKR, formatKarachiDate } from 'src/@core/utils/format'
 import CustomChip from 'src/@core/components/mui/chip'
 import CustomAvatar from 'src/@core/components/mui/avatar'
 import OptionsMenu from 'src/@core/components/option-menu'
+import ConfirmDialog from 'src/views/apps/invoice/ConfirmDialog'
 import TableHeader from 'src/views/apps/invoice/list/TableHeader'
 
 const LinkStyled = styled(Link)(({ theme }) => ({
@@ -201,6 +205,9 @@ const OrderList = () => {
   const [selectedRows, setSelectedRows] = useState([])
   const [statusValue, setStatusValue] = useState(statusFromQuery)
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
+  const [orderToDelete, setOrderToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [unpaidBulk, setUnpaidBulk] = useState(null)
   const [receiptDialog, setReceiptDialog] = useState({ open: false, path: null })
 
   useEffect(() => {
@@ -237,10 +244,12 @@ const OrderList = () => {
     router.replace({ pathname: '/sales/orders', query: next ? { status: next } : {} }, undefined, { shallow: true })
   }
 
-  const handleDelete = id => {
-    deleteOrder(id)
-      .then(() => { toast.success('Order deleted'); fetchOrders() })
+  const handleDelete = () => {
+    setDeleting(true)
+    deleteOrder(orderToDelete.id)
+      .then(() => { toast.success('Order deleted'); setOrderToDelete(null); fetchOrders() })
       .catch(() => toast.error('Unable to delete order'))
+      .finally(() => setDeleting(false))
   }
 
   const handleExport = () => {
@@ -262,12 +271,22 @@ const OrderList = () => {
     router.replace({ pathname: '/sales/orders', query: status ? { status } : {} }, undefined, { shallow: true })
   }
 
-  const handleBulkStatusChange = async status => {
-    if (!selectedRows.length) return
-    await Promise.all(selectedRows.map(id => updateOrder(id, { status })))
-    toast.success(`${selectedRows.length} order${selectedRows.length > 1 ? 's' : ''} marked as ${status}`)
+  const saveBulkStatus = async status => {
+    const results = await Promise.allSettled(selectedRows.map(id => updateOrder(id, { status })))
+    const failed = results.filter(r => r.status === 'rejected').length
+    const done = results.length - failed
+    if (done) toast.success(`${done} order${done > 1 ? 's' : ''} marked as ${status}`)
+    if (failed) toast.error(`${failed} order${failed > 1 ? 's' : ''} could not be moved to ${status}`)
     setSelectedRows([])
     fetchOrders()
+  }
+
+  // Prepaid orders that are not paid yet need a second look before they go out.
+  const handleBulkStatusChange = status => {
+    if (!selectedRows.length) return
+    const unpaid = unpaidShipments(rows.filter(r => selectedRows.includes(r.id)), status)
+    if (unpaid.length) setUnpaidBulk({ status, numbers: unpaid.map(o => o.orderNumber) })
+    else saveBulkStatus(status)
   }
 
   const handleUpdatePaymentStatus = async (paymentId, paymentStatus) => {
@@ -368,7 +387,7 @@ const OrderList = () => {
       renderCell: ({ row }) => (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Tooltip title='Delete'>
-            <IconButton size='small' onClick={() => handleDelete(row.id)}>
+            <IconButton size='small' onClick={() => setOrderToDelete(row)}>
               <Icon icon='mdi:delete-outline' fontSize={18} />
             </IconButton>
           </Tooltip>
@@ -498,6 +517,27 @@ const OrderList = () => {
         path={receiptDialog.path}
         onClose={() => setReceiptDialog({ open: false, path: null })}
       />
+
+      <ConfirmDialog
+        open={Boolean(orderToDelete)}
+        title={`Delete order ${orderToDelete?.orderNumber ?? ''}?`}
+        confirmLabel='Delete order'
+        busy={deleting}
+        onConfirm={handleDelete}
+        onClose={() => setOrderToDelete(null)}
+      >
+        This permanently removes the order with its items, address and payment record. It cannot be undone. To stop an order but keep its record, cancel it instead.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={Boolean(unpaidBulk)}
+        title='Some orders are not paid'
+        confirmLabel={`Mark ${unpaidBulk?.status ?? ''} anyway`}
+        onConfirm={() => { saveBulkStatus(unpaidBulk.status); setUnpaidBulk(null) }}
+        onClose={() => setUnpaidBulk(null)}
+      >
+        These prepaid orders are not marked paid: {unpaidBulk?.numbers.join(', ')}. Check their payments before sending them.
+      </ConfirmDialog>
     </>
   )
 }

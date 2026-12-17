@@ -1,7 +1,8 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@dec-walls/db/client";
-import { collectionProducts, productImages, products } from "@dec-walls/db/schema";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { categoryProducts, collectionProducts, productImages, products } from "@dec-walls/db/schema";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { guardAdmin } from "../_guard";
 import { errorResponse } from "../_respond";
 import { productInputSchema } from "./_product-input";
@@ -66,6 +67,10 @@ export async function GET(req: NextRequest) {
       createdAt: products.createdAt,
       updatedAt: products.updatedAt,
       primaryImageUrl: firstImage.url,
+      categoryId: sql<string | null>`(
+        SELECT cp.category_id FROM ${categoryProducts} cp WHERE cp.product_id = ${products.id}
+        ORDER BY cp.sort_order, cp.created_at LIMIT 1
+      )`,
     })
     .from(products)
     .leftJoin(firstImage, eq(firstImage.productId, products.id))
@@ -84,6 +89,7 @@ export async function POST(req: NextRequest) {
   try {
     const input = productInputSchema.parse(await req.json());
     const created = await createProduct(db, input);
+    revalidatePath("/", "layout");
     return NextResponse.json({ data: created }, { status: 201 });
   } catch (err) {
     return errorResponse(err);

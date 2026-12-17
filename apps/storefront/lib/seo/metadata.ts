@@ -43,7 +43,7 @@ export function productJsonLd(product: {
       "@type": "Offer",
       priceCurrency: product.price.currency,
       price: product.price.amount,
-      availability: "https://schema.org/InStock",
+      // No availability until stock is tracked: the catalogue has no real quantities yet.
     },
   };
 }

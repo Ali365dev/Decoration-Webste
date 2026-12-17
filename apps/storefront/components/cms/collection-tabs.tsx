@@ -22,7 +22,7 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Tabbed product row. A dark pill slides between the tabs; the row drifts
+ * Tabbed product row. A grey button slides between the tabs; the row drifts
  * slowly and loops without a seam (the list is rendered twice and the scroll
  * position wraps by one set width). The drift pauses on hover, focus, touch,
  * while the section is off screen, and for reduced motion.
@@ -235,7 +235,6 @@ export function CollectionTabs({
             ) : null}
             {tabs.map((tab, index) => {
               const isActive = index === active;
-              const count = productsBySlug[tab.collectionSlug]?.length ?? 0;
               return (
                 <button
                   key={`${tab.label}-${index}`}
@@ -250,12 +249,9 @@ export function CollectionTabs({
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => select(index)}
                   onKeyDown={(e) => onTabKey(e, index)}
-                  className={`${styles.tab} ${isActive ? styles.tabActive : ""} ${
-                    /^sale$/i.test(tab.label.trim()) ? styles.tabSale : ""
-                  }`}
+                  className={`${styles.tab} ${isActive ? styles.tabActive : ""}`}
                 >
-                  <span>{tab.label}</span>
-                  {count ? <span className={styles.count}>{count}</span> : null}
+                  {tab.label}
                 </button>
               );
             })}

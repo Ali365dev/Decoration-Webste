@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { describeLine } from "@/lib/cart-line";
+import { toDashboardPaymentStatus } from "@/lib/payment-status";
 import { getDb } from "@dec-walls/db/client";
 import {
   orders,
@@ -153,7 +154,7 @@ export async function GET(
           }
         : null,
       paymentMethod: payment?.method ?? "cod",
-      paymentStatus: payment?.status ?? "pending",
+      paymentStatus: toDashboardPaymentStatus(payment?.status),
       paymentId: payment?.id ?? null,
       receiptPath: payment?.receiptPath ?? null,
       transactionId: payment?.providerRef ?? null,
@@ -236,19 +237,19 @@ export async function PUT(
 
         // COD: the courier collected the cash on delivery
         if (status === "delivered" && payment?.method === "cod" && payment.status === "pending") {
-          await tx.update(payments).set({ status: "paid" }).where(eq(payments.id, payment.id));
-          await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "paid", note: "Cash collected on delivery" });
+          await tx.update(payments).set({ status: "verified" }).where(eq(payments.id, payment.id));
+          await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "verified", note: "Cash collected on delivery" });
         }
 
         if (status === "cancelled" || status === "returned") {
-          if (payment?.status === "paid") {
+          if (payment?.status === "verified") {
             // Paid orders are refunded in full; the admin can adjust the refund record afterwards.
             await tx.update(payments).set({ status: "refunded" }).where(eq(payments.id, payment.id));
             await tx.insert(refunds).values({ paymentId: payment.id, amount: String(payment.amount), reason: `Order ${status}` });
-            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "paid", toStatus: "refunded", note: `Order ${status}` });
+            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "verified", toStatus: "refunded", note: `Order ${status}` });
           } else if (payment?.status === "pending") {
-            await tx.update(payments).set({ status: "failed" }).where(eq(payments.id, payment.id));
-            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "failed", note: `Order ${status}` });
+            await tx.update(payments).set({ status: "rejected" }).where(eq(payments.id, payment.id));
+            await tx.insert(orderStatusHistory).values({ orderId: id, kind: "payment", fromStatus: "pending", toStatus: "rejected", note: `Order ${status}` });
           }
           // Give the discount code's use back so it counts against its limit only for live orders.
           await tx

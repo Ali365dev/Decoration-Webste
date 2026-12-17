@@ -119,15 +119,15 @@
 }
 
 /* ── Scene layout ────────────────────────────────────────────────────────────────────────────────
-   Room photo on the left, a warm panel on the right whose edge curves into the photo, a small tan
-   swoosh in the corner. The photo carries the colour; the panel is calm so the offer reads first. */
+   Room photo on the left, a warm panel on the right whose edge curves into the photo, and quiet
+   arches in the corner that repeat the prints on the wall. The photo carries the colour; the panel is calm so the offer reads first. */
 
 .sceneBand {
   --ink: #111;
   --ink-2: #57534e;
-  --ink-3: #8a847c;
+  --ink-3: #6b645c;
   --panel: #f4ede4;
-  --swoosh: #d9b48f;
+  --arch: #d9b48f;
   --accent: #a85a24; /* warm terracotta, from the room's cushions; 4.6:1 on the panel */
   --rule: rgba(17, 17, 17, 0.28);
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -138,7 +138,7 @@
 .scene {
   position: relative;
   max-width: 1320px;
-  min-height: 480px;
+  min-height: 540px;
   margin: 0 auto;
   overflow: hidden;
   border-radius: 16px;
@@ -151,45 +151,39 @@
 
 .sceneCurve { position: absolute; inset: 0 0 0 auto; width: 58%; height: 100%; }
 .scenePanelFill { fill: var(--panel); }
-.sceneSwoosh { fill: var(--swoosh); opacity: 0.7; }
+.sceneArches { position: absolute; right: -28px; bottom: -8px; width: 176px; height: 176px; }
+.sceneArches path { fill: none; stroke: var(--arch); stroke-width: 5; opacity: 0.55; }
 
 .sceneCopy {
   position: absolute;
   inset: 0 0 0 auto;
-  width: 44%;
+  width: 43%;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: 20px;
-  padding: 40px 48px 40px 24px;
-  text-align: center;
+  padding: 40px 48px 40px 0;
 }
 
 .sceneEyebrow {
-  display: flex;
-  align-items: center;
-  gap: 16px;
   margin: 0;
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
   font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
 }
-.sceneEyebrow::before, .sceneEyebrow::after { content: ""; width: 56px; height: 1px; background: var(--rule); }
 
 .sceneHeadline {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   margin: 0;
   color: var(--ink);
   font-family: var(--font-montserrat, sans-serif);
-  font-size: clamp(26px, 2.5vw, 42px);
-  font-weight: 500;
+  font-size: clamp(30px, 3vw, 46px);
+  font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
 .sceneAccent {
@@ -203,14 +197,15 @@
   line-height: 1.1;
   letter-spacing: 0;
 }
-.sceneUnderline { position: absolute; left: 18%; right: 18%; bottom: 0; width: 64%; height: 12px; overflow: visible; }
+.sceneUnderline { position: absolute; left: 0; bottom: 0; width: 72%; height: 12px; overflow: visible; }
 .sceneUnderline path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 .sceneBody { max-width: 40ch; margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; }
 
 .sceneFeatures {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
@@ -218,18 +213,17 @@
 .sceneFeature {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 20px;
+  gap: 8px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.35;
-  text-align: left;
 }
-.sceneFeature span { max-width: 11ch; }
 .sceneFeature svg { flex-shrink: 0; }
-.sceneFeature + .sceneFeature { border-left: 1px solid var(--rule); }
 
-.sceneMeta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.sceneMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+/* The end date reads as part of the offer, so it uses the stronger text colour. */
+.sceneBand .ends { color: var(--ink-2); font-size: 15px; }
 
 .sceneCta {
   display: inline-flex;
@@ -250,34 +244,32 @@
 .sceneCta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* Dark tone */
-.sceneDark .scene { --panel: #1b1917; --swoosh: #7a5638; --accent: #e3a66f; --rule: rgba(255, 255, 255, 0.28); }
-.sceneDark .sceneEyebrow, .sceneDark .sceneHeadline, .sceneDark .sceneFeature { color: #fff; }
-.sceneDark .sceneBody, .sceneDark .ends { color: rgba(255, 255, 255, 0.72); }
+.sceneDark .scene { --panel: #1b1917; --arch: #7a5638; --accent: #e3a66f; --rule: rgba(255, 255, 255, 0.28); }
+.sceneDark .sceneHeadline, .sceneDark .sceneFeature { color: #fff; }
+.sceneDark .sceneEyebrow, .sceneDark .sceneBody, .sceneDark .ends { color: rgba(255, 255, 255, 0.72); }
 .sceneDark .sceneCta { background: #f7f5f2; color: #111; }
 .sceneDark .sceneCta:hover { background: #fff; }
 .sceneDark .sceneCta:focus-visible { outline-color: #fff; }
 
 @media (max-width: 1279px) {
-  .sceneCopy { width: 48%; padding-right: 32px; gap: 16px; }
-  .sceneFeature { padding: 0 14px; font-size: 13px; }
+  .sceneCopy { width: 45%; padding-right: 32px; gap: 16px; }
+  .sceneFeature { font-size: 14px; }
 }
 
 /* Tablet and phone: photo on top, panel underneath, no curve. */
 @media (max-width: 1023px) {
   .scene { aspect-ratio: auto; min-height: 0; display: flex; flex-direction: column; }
-  .sceneMedia { position: relative; inset: auto; width: 100%; aspect-ratio: 16 / 10; }
+  .sceneMedia { position: relative; inset: auto; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }
+  /* These photos leave an empty right edge for the desktop panel; crop it here. */
+  .sceneMedia img { transform: scale(1.16); transform-origin: left center; }
   .sceneCurve { display: none; }
-  .sceneCopy { position: static; width: 100%; padding: 32px 24px 36px; }
+  .sceneCopy { inset: auto; width: 100%; padding: 32px 24px 36px; position: relative; z-index: 1; }
+  .sceneArches { width: 168px; height: 168px; right: -28px; opacity: 0.6; }
 }
 
 @media (max-width: 767px) {
   .sceneBand { padding: 32px 16px; }
-  .sceneEyebrow::before, .sceneEyebrow::after { width: 28px; }
   .sceneFeatures { flex-direction: column; gap: 12px; align-items: flex-start; }
-  .sceneFeature { padding: 0; }
-  .sceneFeature span { max-width: none; }
-  .sceneFeature + .sceneFeature { border-left: 0; }
-  .sceneCta { width: 100%; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

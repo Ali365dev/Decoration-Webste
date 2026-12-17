@@ -11,7 +11,7 @@ export const apiError = err => err?.response?.data?.error || err?.message || 'So
 
 const mapProduct = fromApiProduct
 
-export const getProducts = async ({ q = '', status = '', categoryId = '' } = {}) => {
+export const getProducts = async ({ q = '', status = '', categoryIds = [], tag = '' } = {}) => {
   const response = await axios.get('/api/admin/products')
   const all = (response.data?.data ?? []).map(mapProduct)
   const text = q.trim().toLowerCase()
@@ -19,7 +19,8 @@ export const getProducts = async ({ q = '', status = '', categoryId = '' } = {})
   const products = all.filter(p =>
     (!text || p.name.toLowerCase().includes(text) || p.sku.toLowerCase().includes(text)) &&
     (!status || p.status === status) &&
-    (!categoryId || p.categoryId === categoryId)
+    (!categoryIds.length || categoryIds.includes(p.categoryId)) &&
+    (!tag || (tag === 'new' ? p.isNew : p.percentOff !== null))
   )
 
   return {
@@ -47,6 +48,16 @@ export const updateProduct = async (id, data) => {
   const response = await axios.put(`/api/admin/products/${id}`, data)
   
 return response.data?.data
+}
+
+/**
+ * Sale and New tags for `productIds` or a whole `collectionId`.
+ * `{ action: 'discount', percent }`, `{ action: 'end-sale' }` or `{ action: 'new', isNew }`. Returns `{ updated }`.
+ */
+export const applyTags = async body => {
+  const response = await axios.post('/api/admin/products/tags', body)
+
+  return response.data?.data
 }
 
 export const deleteProduct = async id => {

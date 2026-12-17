@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useNewsletter } from "@/hooks/use-newsletter";
 
 export function NewsletterSignup({
   eyebrow,
@@ -16,20 +16,13 @@ export function NewsletterSignup({
   placeholder?: string;
   ctaLabel?: string;
 }) {
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email) return;
-    setSubmitted(true);
-  }
+  const { email, setEmail, status, error, submit } = useNewsletter("home");
 
   return (
     <section className="bg-ink px-4 py-16 text-white sm:px-6 md:px-8 md:py-20 lg:px-12">
       <div className="mx-auto max-w-[720px] text-center">
         {eyebrow ? (
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-white/60">
+          <p className="mb-3 text-[14px] font-medium text-white/70">
             {eyebrow}
           </p>
         ) : null}
@@ -42,13 +35,13 @@ export function NewsletterSignup({
           </p>
         ) : null}
 
-        {submitted ? (
-          <p className="mt-8 text-sm font-semibold uppercase tracking-[0.1em] text-[#f05e2d]">
-            Thanks for subscribing!
+        {status === "done" ? (
+          <p role="status" className="mt-8 text-[16px] font-medium text-white">
+            Thanks, you are on the list
           </p>
         ) : (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={submit}
             className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row"
           >
             <label className="sr-only" htmlFor="newsletter-email">
@@ -68,18 +61,20 @@ export function NewsletterSignup({
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder={placeholder ?? "Enter your email address"}
-                className="h-12 w-full rounded-pill border border-white/20 bg-white/5 pl-11 pr-4 text-sm text-white outline-none placeholder:text-white/40 focus:border-white/50"
+                className="h-12 w-full rounded-pill border border-white/20 bg-white/5 pl-11 pr-4 text-sm text-white outline-none placeholder:text-white/60 focus:border-white/50"
                 suppressHydrationWarning
               />
             </div>
             <button
               type="submit"
-              className="inline-flex h-12 shrink-0 items-center justify-center rounded-pill bg-white px-7 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors duration-200 hover:bg-[#f05e2d] hover:text-white"
+              disabled={status === "sending"}
+              className="inline-flex h-12 shrink-0 items-center justify-center rounded-pill bg-white px-7 text-[14px] font-medium text-ink transition-colors duration-200 hover:bg-[#f4ede4] disabled:opacity-60"
             >
-              {ctaLabel ?? "Subscribe"}
+              {status === "sending" ? "Subscribing…" : (ctaLabel ?? "Subscribe")}
             </button>
           </form>
         )}
+        {error ? <p role="alert" className="mt-4 text-[14px] text-[#ffc2a8]">{error}</p> : null}
       </div>
     </section>
   );

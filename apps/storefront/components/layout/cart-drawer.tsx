@@ -6,14 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCart } from "@/app/cart-context";
 import { describeLine } from "@/lib/cart-line";
+import { formatRs } from "@/lib/money";
 import styles from "./cart-drawer.module.css";
-
-function formatPrice(amount: number) {
-  return `Rs.${amount.toLocaleString("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
 
 function IconClose() {
   return (
@@ -86,7 +80,7 @@ export function CartDrawer({
       className={`${styles.backdrop} ${visible ? styles.visible : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping cart"
+      aria-label="Your bag"
     >
       {/* Backdrop overlay */}
       <div
@@ -118,7 +112,7 @@ export function CartDrawer({
                 letterSpacing: 0,
               }}
             >
-              Cart
+              Your bag
             </h2>
             {totalItems > 0 && (
               <span
@@ -143,7 +137,7 @@ export function CartDrawer({
           </div>
           <button
             type="button"
-            aria-label="Close cart"
+            aria-label="Close bag"
             onClick={onClose}
             style={{
               display: "inline-flex",
@@ -186,7 +180,7 @@ export function CartDrawer({
             }}
           >
             <p style={{ fontSize: 14, color: "#888", margin: 0 }}>
-              Your cart is empty
+              Your bag is empty
             </p>
             <Link
               href="/collections/new-in"
@@ -275,7 +269,7 @@ export function CartDrawer({
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {formatPrice(item.price * item.quantity)}
+                    {formatRs(item.price * item.quantity)}
                   </p>
 
                   {/* Qty + remove */}
@@ -367,12 +361,12 @@ export function CartDrawer({
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {formatPrice(subtotal)}
+              {formatRs(subtotal)}
             </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <Link href="/cart" onClick={onClose} className={styles.btnOutline}>
-              View cart
+              View bag
             </Link>
             <Link href="/checkout" onClick={onClose} className={styles.btnFill}>
               Checkout

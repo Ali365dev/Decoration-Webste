@@ -5,6 +5,7 @@ import {
   nextFreeSlug,
   buildVariantRows,
   planVariantChanges,
+  variantOldPrice,
   InputError,
   type ProductInput,
 } from "../../apps/storefront/app/api/admin/products/_product-input";
@@ -35,6 +36,16 @@ describe("productInputSchema", () => {
     expect(() => parse({ priceAmount: 0 })).toThrow();
     expect(() => parse({ stock: -1 })).toThrow();
     expect(() => parse({ status: "deleted" })).toThrow();
+  });
+
+  it("rejects an old price that is not higher than the price", () => {
+    expect(() => parse({ compareAtAmount: 1999 })).toThrow();
+    expect(parse({ compareAtAmount: 2500 }).compareAtAmount).toBe(2500);
+  });
+
+  it("leaves isNew out when the form does not send it", () => {
+    expect(parse().isNew).toBeUndefined();
+    expect(parse({ isNew: true }).isNew).toBe(true);
   });
 
   it("accepts numeric strings from form inputs", () => {
@@ -133,5 +144,19 @@ describe("product attributes input", () => {
     expect(p.specs).toBeUndefined();
     expect(p.addons).toBeUndefined();
     expect(p.productType).toBeUndefined();
+  });
+});
+
+describe("variantOldPrice", () => {
+  const sale = parse({ priceAmount: 800, compareAtAmount: 1000 });
+  it("gives the product's old price to sizes at the product's price", () => {
+    expect(variantOldPrice(sale, { priceAmount: "800" }, null)).toBe("1000");
+  });
+  it("keeps another size's own old price only while it is higher", () => {
+    expect(variantOldPrice(sale, { priceAmount: "1600" }, "2000.00")).toBe("2000.00");
+    expect(variantOldPrice(sale, { priceAmount: "2100" }, "2000.00")).toBeNull();
+  });
+  it("clears old prices when the sale ends", () => {
+    expect(variantOldPrice(parse({ compareAtAmount: null }), { priceAmount: "1600" }, "2000.00")).toBeNull();
   });
 });

@@ -4,7 +4,7 @@
 .page {
   --ink: #111;
   --ink-2: #57534e;
-  --ink-3: #8a847c;
+  --ink-3: #6f6a64;
   --line: rgba(17, 17, 17, 0.08);
   --surface: #fff;
   --accent: #f05e2d;
@@ -44,9 +44,8 @@
 .pageTitle {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-playfair, serif);
-  font-size: 36px;
-  font-weight: 400;
+  font-size: 30px;
+  font-weight: 500;
   line-height: 1.2;
 }
 .titleCount { color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -90,18 +89,18 @@
 .itemMeta { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; }
 .itemUnit { margin: 4px 0 0; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-.removeBtn {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -4px -8px 0 0;
-  border-radius: 8px;
-  color: var(--ink-3);
-  transition: color 150ms var(--ease), background-color 150ms var(--ease);
-}
-.removeBtn:hover { background: #f2efea; color: var(--ink); }
+.itemActions { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
+/* Undo after removing */
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-bottom: 16px; padding: 0 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.loading { min-height: 320px; }
+
+/* Saved for later */
+.later { margin-top: 64px; }
+.laterGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin: 20px 0 0; padding: 0; list-style: none; }
+.laterItem { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.laterThumb { display: grid; place-items: center; width: 88px; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: #efece7; color: var(--ink-3); }
+.laterThumb img { width: 100%; height: 100%; object-fit: cover; }
 
 .itemBottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .stepper {
@@ -123,9 +122,9 @@
 .stepper span { min-width: 24px; color: var(--ink); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
 .lineTotal { color: var(--ink); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.itemsFoot { display: flex; justify-content: flex-end; padding: 12px 4px 0; }
 .textBtn {
-  color: var(--ink-3);
+  min-height: 40px;
+  color: var(--ink-2);
   font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -176,7 +175,7 @@
 }
 .primaryBtn:hover { background: #2b2926; }
 .primaryBtn:active { transform: scale(0.99); }
-.primaryBtn:focus-visible, .removeBtn:focus-visible, .stepper button:focus-visible, .textBtn:focus-visible, .backLink:focus-visible {
+.primaryBtn:focus-visible, .stepper button:focus-visible, .textBtn:focus-visible, .backLink:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -201,7 +200,7 @@
 /* Recommendations */
 .recs { margin-top: 80px; }
 .recsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.recsTitle { margin: 0; color: var(--ink); font-family: var(--font-playfair, serif); font-size: 28px; font-weight: 400; }
+.recsTitle { margin: 0; color: var(--ink); font-size: 22px; font-weight: 500; }
 .recsLink { color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
 .recsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 
@@ -230,14 +229,15 @@
 @media (max-width: 600px) {
   .topBar { padding: 0 16px; }
   .main { padding: 24px 16px 64px; }
-  .pageTitle { font-size: 28px; }
+  .pageTitle { font-size: 24px; }
   .items { padding: 0 16px; }
-  .removeBtn { width: 40px; height: 40px; margin: -10px -12px 0 0; }
   .item { grid-template-columns: 88px minmax(0, 1fr); gap: 16px; padding: 20px 0; }
   .thumb { width: 88px; }
   .summary { padding: 20px; }
   .recs { margin-top: 56px; }
-  .recsTitle { font-size: 24px; }
+  .recsTitle { font-size: 20px; }
+  .itemBottom { flex-wrap: wrap; gap: 4px 16px; }
+  .laterGrid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
