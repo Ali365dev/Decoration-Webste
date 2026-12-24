@@ -131,19 +131,16 @@
   --accent: #a85a24; /* warm terracotta, from the room's cushions; 4.6:1 on the panel */
   --rule: rgba(17, 17, 17, 0.28);
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  padding: 48px 32px;
+  padding: 48px 0;
   background: #fff;
 }
 
+/* Runs edge to edge and fills the screen height, less the band's padding above and below. */
 .scene {
   position: relative;
-  max-width: 1320px;
-  min-height: 540px;
-  margin: 0 auto;
+  height: max(540px, calc(100svh - 96px));
   overflow: hidden;
-  border-radius: 16px;
   background: var(--panel);
-  aspect-ratio: 2000 / 723;
 }
 
 .sceneMedia { position: absolute; inset: 0 auto 0 0; width: 64%; background: #e9e0d4; }
@@ -258,7 +255,7 @@
 
 /* Tablet and phone: photo on top, panel underneath, no curve. */
 @media (max-width: 1023px) {
-  .scene { aspect-ratio: auto; min-height: 0; display: flex; flex-direction: column; }
+  .scene { height: auto; display: flex; flex-direction: column; }
   .sceneMedia { position: relative; inset: auto; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; }
   /* These photos leave an empty right edge for the desktop panel; crop it here. */
   .sceneMedia img { transform: scale(1.16); transform-origin: left center; }
@@ -268,7 +265,7 @@
 }
 
 @media (max-width: 767px) {
-  .sceneBand { padding: 32px 16px; }
+  .sceneBand { padding: 32px 0; }
   .sceneFeatures { flex-direction: column; gap: 12px; align-items: flex-start; }
 }
 

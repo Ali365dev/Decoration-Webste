@@ -1,6 +1,8 @@
 import { StoreFooter } from "@/components/layout/store-footer";
 import { StickyHeader } from "@/components/layout/sticky-header";
 import { ScrollToTop } from "@/components/motion/scroll-to-top";
+import { NewsletterPopup } from "@/components/marketing/newsletter-popup";
+import { WhatsAppFloat } from "@/components/marketing/whatsapp-float";
 import {
   getFooterLinks,
   getMainNavigation,
@@ -27,6 +29,8 @@ export default async function StoreLayout({
       <main className="flex-1">{children}</main>
       <StoreFooter links={footer} contact={contact} />
       <ScrollToTop />
+      <NewsletterPopup />
+      <WhatsAppFloat />
     </>
   );
 }

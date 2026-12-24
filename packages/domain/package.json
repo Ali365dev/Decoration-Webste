@@ -15,6 +15,7 @@
     "./cms/load": "./src/cms/load.ts",
     "./cms/rows": "./src/cms/rows.ts",
     "./catalog/addons": "./src/catalog/addons.ts",
+    "./catalog/reviews": "./src/catalog/reviews.ts",
     "./catalog/product-types": "./src/catalog/product-types.ts",
     "./catalog/attribute-library": "./src/catalog/attribute-library.ts"
   },

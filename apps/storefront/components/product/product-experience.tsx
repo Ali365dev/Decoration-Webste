@@ -19,8 +19,11 @@ import { DELIVERY_TIME, RETURN_WINDOW_DAYS, WHATSAPP_NUMBER, whatsappLink } from
 import { activeVariants, frameGroup } from "@/lib/variants";
 import { optionsForSize, resolveFrameChoice } from "@dec-walls/domain/catalog/addons";
 import { ProductOptions, hasSizeChoice } from "@/components/product/product-options";
+import { ProductReviews } from "@/components/product/product-reviews";
+import { ratingSummary } from "@dec-walls/domain/catalog/reviews";
 import { ProductSpecs } from "@/components/product/product-specs";
 import { SizeGuide } from "@/components/product/size-guide";
+import { DeliveryEstimate } from "@/components/product/delivery-estimate";
 
 function formatPrice(amount: number, currency: string) {
   return currency === "PKR" ? formatRs(amount) : `${currency} ${amount.toLocaleString("en-PK")}`;
@@ -58,6 +61,7 @@ export function ProductExperience({
   const { addItem, openCart, savedSlugs, toggleSaved } = useCart();
   const router = useRouter();
   const saved = savedSlugs.includes(product.slug);
+  const reviewSummary = useMemo(() => ratingSummary(reviews), [reviews]);
   const [linkCopied, setLinkCopied] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -185,6 +189,16 @@ export function ProductExperience({
         <div className={`product-information ${productStyles.panel}`}>
           {productTags(product).isNew ? <span className={productStyles.newTag}>New</span> : null}
           <h1 className={productStyles.title}>{product.name}</h1>
+          {reviewSummary.count ? (
+            <a href="#reviews" className={productStyles.ratingLink}>
+              <span className={productStyles.ratingStars} aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Star key={i} size={14} strokeWidth={1.5} fill={i <= Math.round(reviewSummary.average) ? "currentColor" : "none"} />
+                ))}
+              </span>
+              {reviewSummary.average.toFixed(1)} · {reviewSummary.count} {reviewSummary.count === 1 ? "review" : "reviews"}
+            </a>
+          ) : null}
           <p className={productStyles.priceRow}>
             <span className={compareAmount ? productStyles.priceSale : undefined}>{formatPrice(currentPrice, product.price.currency)}</span>
             {compareAmount ? (
@@ -205,36 +219,37 @@ export function ProductExperience({
             onSizeGuide={() => setSizeGuideOpen(true)}
           />
 
+          {/* One primary action: quantity, Add to bag and save share a row; Buy now is the quieter second step. */}
           <div className={productStyles.buyRow}>
             <div className="quantity-stepper" role="group" aria-label="Quantity">
               <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={14} /></button>
               <span aria-live="polite">{quantity}</span>
               <button type="button" aria-label="Increase quantity" disabled={quantity >= MAX_QUANTITY} onClick={() => setQuantity((value) => Math.min(MAX_QUANTITY, value + 1))}><Plus size={14} /></button>
             </div>
+            <button ref={buyButtonRef} type="button" className={productStyles.addButton} onClick={handleAdd}>{added ? "Added to bag" : "Add to bag"}</button>
             <button
               type="button"
               className={`${productStyles.heart} ${saved ? productStyles.heartSaved : ""}`}
               aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={saved}
+              title={saved ? "Saved" : "Save"}
               onClick={() => toggleSaved(product.slug)}
             >
-              <Heart size={18} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-              {saved ? "Saved" : "Save"}
+              <Heart size={20} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
             </button>
           </div>
-          <div className={productStyles.buyButtons}>
-            <button ref={buyButtonRef} type="button" className={productStyles.addButton} onClick={handleAdd}>{added ? "Added to bag" : "Add to bag"}</button>
-            <button type="button" className={productStyles.buyNow} onClick={handleBuyNow}>Buy now</button>
-            {whatsapp ? (
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={productStyles.whatsapp}>
-                <MessageCircle size={18} strokeWidth={1.5} aria-hidden="true" /> Ask on WhatsApp
-              </a>
-            ) : null}
-          </div>
+          <button type="button" className={productStyles.buyNow} onClick={handleBuyNow}>Buy now</button>
+          {whatsapp ? (
+            <p className={productStyles.whatsappLine}>
+              <MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+              Questions about size or finish?{" "}
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+            </p>
+          ) : null}
 
           <ul className={productStyles.facts}>
             <li><Banknote size={18} strokeWidth={1.5} aria-hidden="true" /> Cash on delivery</li>
-            <li><Truck size={18} strokeWidth={1.5} aria-hidden="true" /> {DELIVERY_TIME}</li>
+            <li><Truck size={18} strokeWidth={1.5} aria-hidden="true" /> <DeliveryEstimate /></li>
             <li><PackageCheck size={18} strokeWidth={1.5} aria-hidden="true" /> Free delivery over {formatRs(FREE_DELIVERY_THRESHOLD)}</li>
             <li><RotateCcw size={18} strokeWidth={1.5} aria-hidden="true" /> <Link href="/pages/returns">{RETURN_WINDOW_DAYS}-day returns</Link></li>
           </ul>
@@ -293,6 +308,18 @@ function ProductInfoSections({ product, reviews, sku }: { product: ProductDto; r
   const toggle = (key: InfoSection) =>
     setOpen((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
 
+  // A link to #reviews (for example back from sign-in) opens the section and scrolls to it.
+  useEffect(() => {
+    const openReviews = () => {
+      if (window.location.hash !== "#reviews") return;
+      setOpen((current) => (current.includes("reviews") ? current : [...current, "reviews"]));
+      requestAnimationFrame(() => document.getElementById("product-section-reviews")?.scrollIntoView({ block: "start" }));
+    };
+    openReviews();
+    window.addEventListener("hashchange", openReviews);
+    return () => window.removeEventListener("hashchange", openReviews);
+  }, []);
+
   return (
     <div className={productStyles.sections}>
       {sections.map(([key, label]) => {
@@ -341,22 +368,6 @@ function ProductShelf({ title, products }: { title: string; products: ProductDto
   );
 }
 
-function StarRating({ rating, max = 5, size = 16 }: { rating: number; max?: number; size?: number }) {
-  return (
-    <div className="product-review-stars" aria-label={`${rating} out of ${max} stars`}>
-      {Array.from({ length: max }).map((_, i) => (
-        <Star
-          key={i}
-          size={size}
-          strokeWidth={1.5}
-          fill={i < rating ? "currentColor" : "none"}
-          style={{ color: i < rating ? "#b8955a" : undefined }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function ProductTabContent({ tab, product, reviews = [], sku }: { tab: InfoSection; product: ProductDto; reviews?: ReviewDto[]; sku?: string }) {
   if (tab === "description") {
     return (
@@ -368,34 +379,7 @@ function ProductTabContent({ tab, product, reviews = [], sku }: { tab: InfoSecti
     );
   }
   if (tab === "reviews") {
-    if (!reviews.length) {
-      return (
-        <p>There are no reviews yet for this product.</p>
-      );
-    }
-    const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-    return (
-      <div className="product-reviews-list">
-        <div className="product-reviews-summary">
-          <StarRating rating={Math.round(avg)} size={20} />
-          <span className="product-reviews-avg">{avg.toFixed(1)} out of 5</span>
-          <span className="product-reviews-count">({reviews.length} {reviews.length === 1 ? "review" : "reviews"})</span>
-        </div>
-        {reviews.map((review) => (
-          <div key={review.id} className="product-review-item">
-            <div className="product-review-header">
-              <StarRating rating={review.rating} />
-              <span className="product-review-author">{review.customerName ?? "Verified customer"}</span>
-              <time className="product-review-date" dateTime={review.createdAt}>
-                {new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "long", day: "numeric" })}
-              </time>
-            </div>
-            {review.title ? <h3 className="product-review-title">{review.title}</h3> : null}
-            {review.body ? <p className="product-review-body">{review.body}</p> : null}
-          </div>
-        ))}
-      </div>
-    );
+    return <ProductReviews productId={product.id} productSlug={product.slug} reviews={reviews} />;
   }
   if (tab === "delivery") {
     return <p>We deliver across Pakistan in {DELIVERY_TIME}. Delivery is {formatRs(DELIVERY_FEE)}, and free on orders over {formatRs(FREE_DELIVERY_THRESHOLD)}.</p>;

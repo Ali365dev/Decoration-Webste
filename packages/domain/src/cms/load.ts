@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { REVIEW_APPROVED, reviewerName } from "../catalog/reviews";
 import type { CmsBlockDto, CmsBlockType, CmsPageDto, NavItemDto } from "@dec-walls/types";
 import { getDb } from "@dec-walls/db/client";
 import { contentBlocks, navigationItems, navigationMenus, pageSections, pages, reviews as reviewsTable, customers as customersTable } from "@dec-walls/db/schema";
@@ -137,13 +138,13 @@ async function fetchApprovedReviewsForHome(limit = 6): Promise<{ name: string; l
       })
       .from(reviewsTable)
       .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
-      .where(eq(reviewsTable.isApproved, 1))
+      .where(eq(reviewsTable.isApproved, REVIEW_APPROVED))
       .orderBy(desc(reviewsTable.createdAt))
       .limit(limit);
     return rows
       .filter((r) => r.body || r.title)
       .map((r) => ({
-        name: r.customerName ?? "Verified customer",
+        name: reviewerName(r.customerName),
         location: "",
         rating: r.rating,
         quote: (r.body ?? r.title ?? "").trim(),

@@ -12,6 +12,17 @@ type Errors = Partial<Record<"name" | "email" | "password", string>>;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Only a path on this site, never another site ("//evil.com", "https://…", "/\\evil.com"). */
+function safeReturnPath(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
 const titles: Record<Mode, string> = {
   signin: "Sign in",
   register: "Create account",
@@ -57,8 +68,14 @@ export function AccountExperience() {
     if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) { setErrors({ email: error.message }); return; }
-      // Same URL: refresh re-renders the server page, which now sees the session and shows the dashboard.
-      router.replace("/account");
+      // Back to the page that sent them here (a product's review form), else the account dashboard.
+      const returnTo = safeReturnPath(new URLSearchParams(window.location.search).get("returnTo"));
+      if (returnTo) {
+        router.replace(returnTo);
+      } else {
+        // Same URL: refresh re-renders the server page, which now sees the session and shows the dashboard.
+        router.replace("/account");
+      }
       router.refresh();
     } else if (mode === "register") {
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });

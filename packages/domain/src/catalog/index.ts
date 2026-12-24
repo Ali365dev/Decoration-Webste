@@ -10,8 +10,9 @@ import type { PaginationInput } from "@dec-walls/validation";
 import { mainNav } from "../cms/navigation";
 import { defaultTypeForSlugs, getProductType } from "./product-types";
 import { parseAddonGroups } from "./addons";
+import { REVIEW_APPROVED, reviewerName } from "./reviews";
 import { getDb } from "@dec-walls/db/client";
-import { eq, inArray, and, desc } from "drizzle-orm";
+import { eq, inArray, and, desc, sql } from "drizzle-orm";
 import {
   products as productsTable,
   productImages,
@@ -457,7 +458,10 @@ export interface ReviewDto {
   rating: number;
   title: string | null;
   body: string | null;
-  customerName: string | null;
+  /** Public name only: first name and last initial. */
+  customerName: string;
+  /** The reviewer has a paid or delivered order for this product. */
+  verifiedPurchase: boolean;
   createdAt: string;
 }
 
@@ -472,17 +476,24 @@ export async function getProductReviews(productId: string): Promise<ReviewDto[]>
       body: reviewsTable.body,
       customerName: customersTable.fullName,
       createdAt: reviewsTable.createdAt,
+      verifiedPurchase: sql<boolean>`exists (
+        select 1 from order_items oi join orders o on o.id = oi.order_id
+        where oi.product_id = ${reviewsTable.productId}
+          and o.customer_id = ${reviewsTable.customerId}
+          and o.status in ('paid', 'fulfilled')
+      )`,
     })
     .from(reviewsTable)
     .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
-    .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.isApproved, 1)))
+    .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.isApproved, REVIEW_APPROVED)))
     .orderBy(desc(reviewsTable.createdAt));
   return rows.map((r) => ({
     id: r.id,
     rating: r.rating,
     title: r.title,
     body: r.body,
-    customerName: r.customerName ?? null,
+    customerName: reviewerName(r.customerName),
     createdAt: r.createdAt.toISOString(),
+    verifiedPurchase: Boolean(r.verifiedPurchase),
   }));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProductDto } from "@dec-walls/types";
+import { CheckoutSteps } from "@/components/cart/checkout-steps";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Truck } from "lucide-react";
@@ -68,6 +69,7 @@ export function CartClient({ recommendations }: { recommendations: ProductDto[] 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
         </Link>
+        <CheckoutSteps current="bag" />
         <Link href="/" className={s.backLink}>
           <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
           Continue shopping

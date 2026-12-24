@@ -1,5 +1,8 @@
 // Promises repeated across the product, cart and checkout pages. Change them here only.
-export const DELIVERY_TIME = "3–5 working days";
+/** Working days (Monday to Saturday) from the day after the order. The product page turns these into dates. */
+export const DELIVERY_MIN_DAYS = 3;
+export const DELIVERY_MAX_DAYS = 5;
+export const DELIVERY_TIME = `${DELIVERY_MIN_DAYS}–${DELIVERY_MAX_DAYS} working days`;
 /** Matches the return policy page. */
 export const RETURN_WINDOW_DAYS = 14;
 

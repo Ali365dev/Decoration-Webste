@@ -12,22 +12,8 @@ export function hasSizeChoice(variants: ProductVariantDto[]): boolean {
   return variants.length > 1;
 }
 
-/**
- * "SINGLE (60X90 IN.)" reads as name "Single" and detail "60 × 90 in", so the box can show the
- * name large and the measurement small. Titles that are only a size ("16x20 in") keep it as the name.
- */
-export function splitSizeTitle(title: string): { name: string; detail: string | null } {
-  const bracket = title.match(/^(.*?)\s*\((.+)\)\s*$/);
-  if (bracket && bracket[1].trim()) {
-    const name = bracket[1].trim();
-    return { name: name === name.toUpperCase() ? name.charAt(0) + name.slice(1).toLowerCase() : name, detail: tidy(bracket[2]) };
-  }
-  return { name: tidy(title), detail: null };
-}
-
-function tidy(text: string) {
-  return text.replace(/\s*[x×X]\s*/g, " × ").replace(/\bIN\.?$/i, "in").replace(/\bCM\b/i, "cm").trim();
-}
+export { splitSizeTitle } from "@/lib/size-title";
+import { splitSizeTitle } from "@/lib/size-title";
 
 // Frame colours drawn on the swatch; unknown names fall back to a neutral moulding.
 const FRAME_COLOURS: [RegExp, string][] = [
@@ -82,7 +68,8 @@ export function ProductOptions({
               <Ruler size={15} strokeWidth={1.5} aria-hidden="true" /> Size guide
             </button>
           </legend>
-          <div className={styles.choiceGrid}>
+          {/* One row per size, its measurements and price on the same line, like a price list. */}
+          <div className={styles.sizeList}>
             {variants.map((v) => {
               const { name, detail } = splitSizeTitle(v.title);
               const dims = isWallArt ? parseDimensions(v.title) : null;
@@ -91,14 +78,17 @@ export function ProductOptions({
                 <button
                   key={v.id}
                   type="button"
-                  className={`${styles.choice} ${selected ? styles.choiceSelected : ""}`}
+                  className={`${styles.sizeRow} ${selected ? styles.sizeRowSelected : ""}`}
                   aria-pressed={selected}
                   onClick={() => onVariant(v)}
                 >
+                  <span className={styles.sizeRadio} aria-hidden="true" />
                   {dims ? <SizeShape w={dims.w} h={dims.h} /> : null}
-                  <span className={styles.choiceTitle}>{name}</span>
-                  {detail ? <span className={styles.choiceMeta}>{detail}</span> : null}
-                  {pricesDiffer ? <span className={styles.choicePrice}>{formatRs(v.price.amount)}</span> : null}
+                  <span className={styles.sizeText}>
+                    <span className={styles.choiceTitle}>{name}</span>
+                    {detail ? <span className={styles.choiceMeta}>{detail}</span> : null}
+                  </span>
+                  {pricesDiffer ? <span className={styles.sizePrice}>{formatRs(v.price.amount)}</span> : null}
                 </button>
               );
             })}

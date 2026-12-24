@@ -240,6 +240,8 @@
 .totals dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
 .grandTotal { padding-top: 16px; margin-top: 4px; border-top: 1px solid var(--line); }
 .grandTotal dt, .grandTotal dd { color: var(--ink); font-size: 20px; font-weight: 500; }
+.arrival { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.arrival svg { flex: 0 0 auto; margin-top: 1px; color: var(--ink-2); }
 .freeNote { margin: 12px 0 0; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Mobile summary */
@@ -319,4 +321,10 @@
 @media (prefers-reduced-motion: reduce) {
   .confirm { animation: none; }
   .spinner { animation-duration: 1.6s; }
+}
+
+/* Phones: the progress steps get their own row under the logo and back link. */
+@media (max-width: 767px) {
+  .topBar { flex-wrap: wrap; height: auto; row-gap: 12px; padding: 14px 16px 12px; }
+  .topBar > nav { order: 3; }
 }

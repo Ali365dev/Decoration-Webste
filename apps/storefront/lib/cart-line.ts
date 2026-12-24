@@ -1,4 +1,5 @@
 import type { AddonChoice } from "@dec-walls/domain/catalog/addons";
+import { sizeLabel } from "./size-title";
 
 /** One cart line per product, size and add-on choice, so the same print in two frames is two lines. */
 export function lineKey(slug: string, size: string | undefined, addons: AddonChoice[] | undefined): string {
@@ -19,9 +20,9 @@ export function describeAddons(addons?: AddonChoice[]): string {
     .join(" · ");
 }
 
-/** "16x20 in · Black frame" for a line's meta text. */
+/** "16 × 20 in · Black frame" or "Single (60 × 90 in)" for a line's meta text. */
 export function describeLine(size: string | undefined, addons?: AddonChoice[]): string {
-  return [size, describeAddons(addons)].filter(Boolean).join(" · ");
+  return [size ? sizeLabel(size) : "", describeAddons(addons)].filter(Boolean).join(" · ");
 }
 
 /**

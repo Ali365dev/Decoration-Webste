@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/app/cart-context";
 import { CartDrawer } from "@/components/layout/cart-drawer";
+import { SearchBox } from "@/components/layout/search-box";
 
 function IconSearch({ className }: { className?: string }) {
   return (
@@ -512,8 +513,8 @@ export function StoreHeader({
     <header
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`transition-[background-color,box-shadow,padding] duration-300 ease-[ease] ${
-        transparent ? "bg-transparent" : "bg-paper"
+      className={`border-b transition-[background-color,border-color,box-shadow,padding] duration-300 ease-[ease] ${
+        transparent ? "border-transparent bg-transparent" : "border-[#111111]/10 bg-paper"
       } ${compact ? "header-compact" : ""}`}
     >
       <div className="relative">
@@ -652,25 +653,9 @@ export function StoreHeader({
 
       {searchOpen ? (
         <div className="border-t border-line-soft bg-paper">
-          <form
-            action="/search"
-            className="mx-auto flex max-w-[1260px] items-center gap-3 px-[15px] py-5 xl:px-12"
-          >
-            <input
-              name="q"
-              autoFocus
-              aria-label="I'm looking for…"
-              placeholder="I'm looking for…"
-              className="h-[50px] w-full rounded-pill border border-line-soft bg-paper px-5 text-sm text-body outline-none placeholder:text-placeholder"
-            />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="inline-flex size-[50px] shrink-0 items-center justify-center rounded-full bg-ink text-white"
-            >
-              <IconSearch />
-            </button>
-          </form>
+          <div className="mx-auto max-w-[1260px] px-[15px] py-5 xl:px-12">
+            <SearchBox icon={<IconSearch />} onNavigate={() => setSearchOpen(false)} />
+          </div>
         </div>
       ) : null}
 

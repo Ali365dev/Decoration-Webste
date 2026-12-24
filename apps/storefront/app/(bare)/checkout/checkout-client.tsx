@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { CheckoutSteps } from "@/components/cart/checkout-steps";
+import { DeliveryEstimate } from "@/components/product/delivery-estimate";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, Copy, FileText, Lock, ShoppingBag, Upload, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, FileText, Lock, ShoppingBag, Truck, Upload, X } from "lucide-react";
 import { useCart } from "@/app/cart-context";
 import { CouponField } from "@/components/cart/coupon-field";
 import { useCoupon } from "@/hooks/use-coupon";
@@ -327,6 +329,7 @@ export function CheckoutClient({ paymentConfig, prefill }: { paymentConfig: Paym
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
       </Link>
+      <CheckoutSteps current="details" />
       <Link href="/cart" className={s.backLink}>
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
         Back to bag
@@ -384,6 +387,10 @@ export function CheckoutClient({ paymentConfig, prefill }: { paymentConfig: Paym
         </div>
         <div className={s.grandTotal}><dt>Total</dt><dd>{formatRs(total)}</dd></div>
       </dl>
+      <p className={s.arrival}>
+        <Truck size={16} strokeWidth={1.5} aria-hidden="true" />
+        <DeliveryEstimate />
+      </p>
       {shippingFee > 0 && (
         <p className={s.freeNote}>Add {formatRs(FREE_DELIVERY_THRESHOLD - subtotal)} more for free delivery</p>
       )}

@@ -19,6 +19,7 @@
 
 /* Top bar */
 .topBar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -242,4 +243,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fill, .primaryBtn, .stickyBar { transition: none; }
+}
+
+/* Phones: the progress steps get their own row under the logo and back link. */
+@media (max-width: 767px) {
+  .topBar { flex-wrap: wrap; height: auto; row-gap: 12px; padding: 14px 16px 12px; }
+  .topBar > nav { order: 3; }
 }

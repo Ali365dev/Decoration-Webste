@@ -4,10 +4,11 @@ import { z } from "zod/v4";
 import { getDb } from "@dec-walls/db/client";
 import { newsletterSubscribers } from "@dec-walls/db/schema";
 
-// The table accepts lower-case, trimmed addresses up to 320 characters, from these two forms.
+// The table accepts lower-case, trimmed addresses up to 320 characters, from these three forms
+// ("popup" needs migration 20261223000100 on the database).
 const input = z.object({
   email: z.string().trim().toLowerCase().max(320).pipe(z.email()),
-  source: z.enum(["home", "footer"]),
+  source: z.enum(["home", "footer", "popup"]),
 });
 
 /** POST /api/newsletter — adds an address to the list. Already being on it counts as success. */

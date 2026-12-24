@@ -34,9 +34,8 @@ export const getReviews = async (params = {}) => {
 }
 
 export const updateReviewStatus = async (id, status) => {
-  // "rejected" is not a DB value yet — treat it as "pending"
-  const apiStatus = status === 'approved' ? 'approved' : 'pending'
-  const response = await axios.patch('/api/admin/reviews/', { id, status: apiStatus })
+  // approved, pending or rejected; the API stores each one
+  const response = await axios.patch('/api/admin/reviews/', { id, status })
   return response.data.data
 }
 

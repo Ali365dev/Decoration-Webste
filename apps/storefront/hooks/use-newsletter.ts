@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-export function useNewsletter(source: "home" | "footer") {
+export function useNewsletter(source: "home" | "footer" | "popup") {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);

@@ -1,10 +1,8 @@
-/* Tabbed product row on the home page. Card overrides are scoped to this
-   section so product grids elsewhere keep their look. */
+/* Tabbed product row on the home page. */
 
 .section {
   --gap: 24px; /* keep in sync with GAP in collection-tabs.tsx */
   --ink: #111;
-  --muted: #6b6b6b;
   --line: rgb(17 17 17 / 10%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   padding-block: 56px 64px;
@@ -146,60 +144,14 @@
   transform-origin: left;
 }
 
-/* ── Card overrides inside this section ── */
+/* ── Cards: the standard product card, sized like the home showcase ── */
 
 .slide :global(.product-card) {
   margin-bottom: 0;
   padding-inline: 0;
 }
 
-.slide :global(.product-card-media) {
-  border-radius: 16px;
-  isolation: isolate;
-}
-
-.slide :global(.product-card-image) { aspect-ratio: 4 / 5; }
-
-.slide :global(.product-card-image) img {
-  transition: transform 900ms var(--ease), opacity 500ms ease;
-}
-
-.slide :global(.product-card):hover :global(.product-card-image) img { transform: scale(1.05); }
-
-/* Badge: small and quiet, frosted over the photo. */
-.slide :global(.product-card-badges) { top: 12px; left: 12px; }
-
-.slide :global(.product-card-badge) {
-  padding: 0 10px;
-  background: rgb(255 255 255 / 86%);
-  color: var(--ink);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 24px;
-  backdrop-filter: blur(6px);
-}
-
-.slide :global(.product-card-badge.is-sale) { background: var(--ink); color: #fff; }
-
-.slide :global(.product-card) > a:last-child { display: block; padding-top: 16px; }
-
-.slide :global(.product-card) h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  line-height: 20px;
-  text-transform: uppercase;
-}
-
-.slide :global(.product-card) h3 + div {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
+.slide :global(.product-card-image) { aspect-ratio: 3 / 4; }
 
 /* ── Smaller screens ── */
 
@@ -223,6 +175,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill,
-  .slide :global(.product-card-image) img { transition: none; }
+  .pill { transition: none; }
 }

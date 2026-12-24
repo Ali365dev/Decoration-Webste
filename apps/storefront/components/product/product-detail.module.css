@@ -47,26 +47,37 @@
 .newTag { display: inline-block; margin-bottom: 10px; padding: 3px 12px; border-radius: 14px; background: #111; color: #fff; font-size: 13px; font-weight: 500; }
 .saving { padding: 2px 10px; border-radius: 12px; background: #fdece5; color: #9a3412; font-size: 13px; }
 
-.buyRow { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.buyRow :global(.quantity-stepper) { width: 136px; }
-.buyRow :global(.quantity-stepper button:disabled) { color: #b5afa7; cursor: not-allowed; }
-.heart { display: inline-flex; min-height: 50px; align-items: center; gap: 8px; padding: 0 16px; border-radius: 25px; color: #111; font-size: 14px; transition: background-color 150ms ease, color 150ms ease; }
-.heart:hover { background: #f7f5f2; }
-.heartSaved { color: #c2410c; }
+.ratingLink { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: #57534e; font-size: 13px; text-decoration: none; }
+.ratingLink:hover { color: #111; text-decoration: underline; text-underline-offset: 3px; }
+.ratingStars { display: inline-flex; gap: 1px; color: #b8955a; }
 
-.buyButtons { display: grid; gap: 10px; }
-.addButton, .buyNow, .whatsapp {
-  display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: 8px;
+/* Buy row: quantity, the one primary action, and save. */
+.buyRow { display: flex; align-items: stretch; gap: 10px; margin-bottom: 10px; }
+.buyRow :global(.quantity-stepper) { flex: 0 0 128px; }
+.buyRow :global(.quantity-stepper button:disabled) { color: #b5afa7; cursor: not-allowed; }
+.heart {
+  display: grid; flex: 0 0 52px; height: 52px; place-items: center;
+  border: 1px solid rgb(17 17 17 / 14%); border-radius: 50%;
+  color: #111; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.heart:hover { border-color: #111; }
+.heartSaved { border-color: #c2410c; color: #c2410c; }
+
+.addButton, .buyNow {
+  display: flex; min-height: 52px; align-items: center; justify-content: center; gap: 8px;
   border: 1px solid #111; border-radius: 26px; font-size: 14px; font-weight: 500;
   transition: background-color 150ms ease, color 150ms ease, transform 100ms ease;
 }
-.addButton { background: #111; color: #fff; }
+.addButton { flex: 1 1 auto; min-width: 0; background: #111; color: #fff; }
 .addButton:hover { background: #2b2926; }
-.buyNow { background: #fff; color: #111; }
-.buyNow:hover { background: #f7f5f2; }
-.whatsapp { border-color: transparent; background: #e7f5ec; color: #14532d; }
-.whatsapp:hover { background: #d7eddf; }
-.addButton:active, .buyNow:active, .whatsapp:active { transform: scale(0.99); }
+.buyNow { width: 100%; border-color: rgb(17 17 17 / 22%); background: #fff; color: #111; }
+.buyNow:hover { border-color: #111; }
+.addButton:active, .buyNow:active { transform: scale(0.99); }
+
+.whatsappLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; color: #57534e; font-size: 13px; line-height: 1.5; }
+.whatsappLine svg { color: #15803d; }
+.whatsappLine a { color: #111; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.whatsappLine a:hover { text-decoration-thickness: 2px; }
 
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 24px 0 0; padding: 20px 0; border-block: 1px solid rgb(17 17 17 / 8%); list-style: none; color: #111; font-size: 13px; line-height: 1.5; }
 .facts li { display: flex; align-items: flex-start; gap: 10px; }
@@ -77,7 +88,7 @@
 .helpLinks a, .helpLinks button { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; color: #57534e; font-size: 13px; transition: color 150ms ease; }
 .helpLinks a:hover, .helpLinks button:hover { color: #111; }
 
-.heart:focus-visible, .addButton:focus-visible, .buyNow:focus-visible, .whatsapp:focus-visible, .helpLinks a:focus-visible, .helpLinks button:focus-visible, .facts a:focus-visible, .textLink:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.heart:focus-visible, .addButton:focus-visible, .buyNow:focus-visible, .whatsappLine a:focus-visible, .ratingLink:focus-visible, .helpLinks a:focus-visible, .helpLinks button:focus-visible, .facts a:focus-visible, .textLink:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 .colourNote { margin-top: 16px !important; color: #6f6a64; font-size: 13px; }
 
 /* Phone buy bar */
@@ -124,10 +135,28 @@
 .choicePrice { color: #6f6a64; font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .choiceSelected .choicePrice { color: #111; }
 
+/* Sizes: a price list. One row each: radio, name and measurements, price on the right. */
+.sizeList { display: grid; border-top: 1px solid rgb(17 17 17 / 10%); }
+.sizeRow {
+  display: flex; min-height: 56px; align-items: center; gap: 14px;
+  padding: 10px 4px; border-bottom: 1px solid rgb(17 17 17 / 10%);
+  background: transparent; color: #111; text-align: left;
+  transition: background-color 150ms ease;
+}
+.sizeRow:hover { background: #faf9f7; }
+.sizeRow:focus-visible { outline: 2px solid #111; outline-offset: -2px; }
+.sizeRadio { flex: 0 0 auto; width: 18px; height: 18px; border: 1.5px solid #b5afa7; border-radius: 50%; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.sizeRowSelected .sizeRadio { border-color: #111; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 9px #111; }
+.sizeText { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.sizeRowSelected .choiceTitle { font-weight: 600; }
+.sizePrice { flex: 0 0 auto; color: #57534e; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sizeRowSelected .sizePrice { color: #111; font-weight: 500; }
+.sizeRow .sizeShapeBox { margin-bottom: 0; }
+
 /* Wall art sizes: a rectangle in the print's proportions above the size */
 .sizeShapeBox { display: grid; width: 26px; height: 26px; margin-bottom: 4px; place-items: center; }
 .sizeShape { display: block; border: 1.5px solid #8a847c; border-radius: 1px; background: #f1eee9; transition: border-color 200ms ease; }
-.choiceSelected .sizeShape { border-color: #111; }
+.choiceSelected .sizeShape, .sizeRowSelected .sizeShape { border-color: #111; }
 
 /* Frames: a swatch of the moulding beside the name, like picking a finish */
 .frameGrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -189,6 +218,7 @@
 .sections { border-top: 1px solid #ebebeb; }
 .section { border-bottom: 1px solid #ebebeb; }
 .sectionHeading { margin: 0; font: inherit; }
+.sectionButton { scroll-margin-top: calc(var(--header-offset, 0px) + 16px); }
 .sectionButton {
   display: flex; width: 100%; min-height: 58px; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0; color: #111; font-size: 15px; font-weight: 500; text-align: left;
@@ -229,5 +259,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sectionBody, .sectionContent, .sectionIcon::before, .sectionIcon::after, .sectionLabel { transition: none; }
-  .panel, .buyBar, .addButton, .buyNow, .whatsapp, .heart { transition: none; }
+  .panel, .buyBar, .addButton, .buyNow, .heart, .sizeRow { transition: none; }
 }

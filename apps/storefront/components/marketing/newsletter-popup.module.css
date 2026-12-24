@@ -1,0 +1,146 @@
+/* Newsletter popup. Same quiet system as the promo band: warm neutral surface, Playfair headline,
+   black pill button. The photo carries the colour; on phones it drops away and the card becomes a bottom sheet. */
+
+.dialog {
+  --ink: #111;
+  --ink-2: #57534e;
+  --ink-3: #8a847c;
+  --line: rgba(17, 17, 17, 0.12);
+  --surface: #f7f5f2;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  width: min(760px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-montserrat), sans-serif;
+  box-shadow: 0 24px 64px rgba(17, 17, 17, 0.18);
+}
+
+.dialog[open] { animation: rise 320ms var(--ease); }
+.dialog::backdrop { background: rgba(17, 17, 17, 0.45); }
+.dialog[open]::backdrop { animation: fade 320ms var(--ease); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes fade { from { opacity: 0; } }
+
+.panel { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 440px; }
+
+.media { position: relative; background: #efece7; }
+.image { object-fit: cover; }
+
+.copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 56px 48px 40px;
+  overflow-y: auto;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-2);
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+.close:hover { background: rgba(17, 17, 17, 0.06); color: var(--ink); }
+
+.eyebrow { margin: 0; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+
+.headline {
+  margin: 0;
+  font-family: var(--font-playfair, serif);
+  font-size: clamp(28px, 3.4vw, 36px);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.body { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+
+.form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+.label { color: var(--ink); font-size: 12px; font-weight: 500; }
+
+.input {
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+  outline: none;
+  transition: border-color 150ms var(--ease);
+}
+.input::placeholder { color: var(--ink-3); }
+.input:focus { border-color: var(--ink); }
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 150ms var(--ease), opacity 150ms var(--ease);
+}
+.cta:hover { background: #2a2a2a; }
+.cta:disabled { opacity: 0.6; }
+
+.error { margin: 0; color: #b42318; font-size: 13px; }
+
+.decline {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.decline:hover { color: var(--ink); }
+
+.close:focus-visible,
+.cta:focus-visible,
+.decline:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .dialog {
+    width: 100vw;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .dialog[open] { animation-name: sheet; }
+  .panel { grid-template-columns: 1fr; min-height: 0; }
+  .media { display: none; }
+  .copy { padding: 48px 24px 20px; }
+}
+
+@keyframes sheet { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .dialog[open]::backdrop { animation: none; }
+}
