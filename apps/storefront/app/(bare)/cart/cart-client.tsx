@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { isNewDesign } from "@/lib/landing-design";
 import type { ProductDto } from "@dec-walls/types";
 import { CheckoutSteps } from "@/components/cart/checkout-steps";
 import Link from "next/link";
@@ -66,8 +68,12 @@ export function CartClient({ recommendations }: { recommendations: ProductDto[] 
     <div className={s.page}>
       <header className={s.topBar}>
         <Link href="/" aria-label="Dec Walls home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
+          {isNewDesign ? (
+            <BrandLogo className="text-[24px] text-ink" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
+          )}
         </Link>
         <CheckoutSteps current="bag" />
         <Link href="/" className={s.backLink}>

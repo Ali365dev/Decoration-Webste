@@ -14,7 +14,10 @@ import productStyles from "@/components/product/product-detail.module.css";
 import { useCart } from "@/app/cart-context";
 import { MAX_QUANTITY } from "@/lib/bag";
 import { DELIVERY_FEE, FREE_DELIVERY_THRESHOLD, formatRs } from "@/lib/money";
+import { isNewDesign } from "@/lib/landing-design";
+import { describeProduct, hasMeasurements } from "@/lib/product-facts";
 import { productTags } from "@/lib/product-tags";
+import { readableName } from "@/lib/readable-name";
 import { DELIVERY_TIME, RETURN_WINDOW_DAYS, WHATSAPP_NUMBER, whatsappLink } from "@/lib/store-facts";
 import { activeVariants, frameGroup } from "@/lib/variants";
 import { optionsForSize, resolveFrameChoice } from "@dec-walls/domain/catalog/addons";
@@ -188,7 +191,7 @@ export function ProductExperience({
 
         <div className={`product-information ${productStyles.panel}`}>
           {productTags(product).isNew ? <span className={productStyles.newTag}>New</span> : null}
-          <h1 className={productStyles.title}>{product.name}</h1>
+          <h1 className={productStyles.title}>{isNewDesign ? readableName(product.name) : product.name}</h1>
           {reviewSummary.count ? (
             <a href="#reviews" className={productStyles.ratingLink}>
               <span className={productStyles.ratingStars} aria-hidden="true">
@@ -368,12 +371,25 @@ function ProductShelf({ title, products }: { title: string; products: ProductDto
   );
 }
 
+/** Says plainly that the size is missing, with a way to get it. Goes away once a size is saved. */
+function AskForMeasurements({ name }: { name: string }) {
+  const chat = whatsappLink(WHATSAPP_NUMBER, `Hello, what are the exact measurements of ${name}?`);
+  if (!chat) return null;
+  return (
+    <p className={productStyles.measureNote}>
+      The exact size is not listed yet.{" "}
+      <a href={chat} target="_blank" rel="noopener noreferrer" className={productStyles.textLink}>Ask for measurements on WhatsApp</a>
+    </p>
+  );
+}
+
 function ProductTabContent({ tab, product, reviews = [], sku }: { tab: InfoSection; product: ProductDto; reviews?: ReviewDto[]; sku?: string }) {
   if (tab === "description") {
     return (
       <>
-        <p>{product.description ?? `${product.name} from our home collection.`}</p>
+        <p>{isNewDesign ? describeProduct(product) : (product.description ?? `${product.name} from our home collection.`)}</p>
         <ProductSpecs product={product} sku={sku} />
+        {isNewDesign && !hasMeasurements(product) ? <AskForMeasurements name={product.name} /> : null}
         <p className={productStyles.colourNote}>Colours can look slightly different on screen.</p>
       </>
     );

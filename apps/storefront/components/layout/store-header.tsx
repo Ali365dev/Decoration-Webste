@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/app/cart-context";
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { isNewDesign } from "@/lib/landing-design";
 import { CartDrawer } from "@/components/layout/cart-drawer";
 import { SearchBox } from "@/components/layout/search-box";
 
@@ -215,7 +217,10 @@ function MegaPanel({
     entry.children.forEach(addPreviewItem);
   };
   item.children.forEach(addPreviewItem);
-  const hoveredItem = previewItems.find((e) => e.id === previewId) ?? previewItems[0];
+  const hasPhoto = (entry: NavItemDto) => Boolean(entry.imageUrl || entry.imageUrl2);
+  const hoveredItem = isNewDesign
+    ? (previewItems.find((e) => e.id === previewId && hasPhoto(e)) ?? previewItems.find(hasPhoto))
+    : (previewItems.find((e) => e.id === previewId) ?? previewItems[0]);
 
   return (
     <div className="submenu-enter flex gap-12 bg-paper px-12 pb-10 pt-8 shadow-[0_5px_30px_rgba(0,0,0,0.05)]">
@@ -467,7 +472,7 @@ export function StoreHeader({
   };
 
   const utility = (
-    <div className="flex shrink-0 items-center gap-3 xl:gap-[12px]">
+    <div className="header-icons flex shrink-0 items-center gap-3 xl:gap-[12px]">
       <button
         type="button"
         aria-label="Search"
@@ -550,6 +555,9 @@ export function StoreHeader({
             className="absolute left-1/2 -translate-x-1/2"
             aria-label="Dec Walls home"
           >
+            {isNewDesign ? (
+              <BrandLogo className={`text-[24px] transition-colors duration-300 ${transparent ? "text-white" : "text-ink"}`} />
+            ) : (
             <Image
               src="/home/logo.svg"
               alt="Dec Walls"
@@ -560,6 +568,7 @@ export function StoreHeader({
               } max-[359px]:w-[110px] ${transparent ? "brightness-0 invert" : ""}`}
               priority
             />
+            )}
           </Link>
           <div className="ml-auto">{utility}</div>
         </div>
@@ -582,6 +591,9 @@ export function StoreHeader({
             }`}
           >
             <Link href="/" className="inline-flex" aria-label="Dec Walls home">
+              {isNewDesign ? (
+                <BrandLogo className={`transition-[color,font-size] duration-300 ${compact ? "text-[26px]" : "py-1.5 text-[34px]"} ${transparent ? "text-white" : "text-ink"}`} />
+              ) : (
               <Image
                 src="/home/logo.svg"
                 alt="Dec Walls"
@@ -592,6 +604,7 @@ export function StoreHeader({
                 } ${transparent ? "brightness-0 invert" : ""}`}
                 priority
               />
+              )}
             </Link>
           </div>
           <nav className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-center gap-x-1 px-3" aria-label="Primary">
@@ -617,7 +630,9 @@ export function StoreHeader({
                     } ${
                       sale
                         ? transparent
-                          ? "text-[#f05e2d] hover:text-[#d94e20]"
+                          ? isNewDesign
+                            ? "text-[#ffb394] hover:text-white"
+                            : "text-[#f05e2d] hover:text-[#d94e20]"
                           : "text-[#c2410c] hover:text-[#9a3412]"
                         : transparent
                         ? "text-white hover:text-white/75"

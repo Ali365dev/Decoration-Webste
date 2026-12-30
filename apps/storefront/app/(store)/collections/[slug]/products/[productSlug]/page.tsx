@@ -1,9 +1,9 @@
 import { ProductExperience } from "@/components/product/product-experience";
 import { ProductStructuredData } from "@/components/seo/product-json-ld";
-import { getCollections, getVisibleProduct } from "@/lib/product-page";
+import { getCollections, loadRelatedProducts, getVisibleProduct } from "@/lib/product-page";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { productDescription } from "@/lib/seo/text";
-import { getCollectionProducts, getProductReviews } from "@dec-walls/domain/catalog";
+import { getProductReviews } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import productStyles from "@/components/product/product-detail.module.css";
@@ -36,7 +36,7 @@ export default async function CollectionProductPage({ params }: Props) {
   // Any made-up or removed collection would otherwise open as yet another copy of the product.
   if (!collection) permanentRedirect(`/products/${product.slug}`);
   const [recommendedProducts, reviews] = await Promise.all([
-    getCollectionProducts("new-in"),
+    loadRelatedProducts(product),
     getProductReviews(product.id),
   ]);
 

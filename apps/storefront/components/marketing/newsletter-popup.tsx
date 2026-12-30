@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import { X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useNewsletter } from "@/hooks/use-newsletter";
+import { isNewDesign } from "@/lib/landing-design";
 import styles from "./newsletter-popup.module.css";
 
 // One key holds the visitor's answer: when the popup should next be allowed to open.
@@ -41,6 +43,8 @@ function anotherModalOpen(dialog: HTMLDialogElement | null) {
  * Rendered only by the (store) layout, so cart, checkout and account pages never show it.
  */
 export function NewsletterPopup() {
+  // The new design never interrupts the landing page; the wait starts once a visitor opens another page.
+  const paused = usePathname() === "/" && isNewDesign;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -51,7 +55,7 @@ export function NewsletterPopup() {
   const inputId = useId();
 
   useEffect(() => {
-    if (suppressedUntil() > Date.now()) return;
+    if (paused || suppressedUntil() > Date.now()) return;
     let fired = false;
     let retry: number | undefined;
 
@@ -86,7 +90,7 @@ export function NewsletterPopup() {
       cleanup();
       window.clearTimeout(retry);
     };
-  }, []);
+  }, [paused]);
 
   // showModal() makes the rest of the page inert, keeps Tab inside the dialog and closes on Escape.
   useEffect(() => {

@@ -89,6 +89,7 @@
 .helpLinks a:hover, .helpLinks button:hover { color: #111; }
 
 .heart:focus-visible, .addButton:focus-visible, .buyNow:focus-visible, .whatsappLine a:focus-visible, .ratingLink:focus-visible, .helpLinks a:focus-visible, .helpLinks button:focus-visible, .facts a:focus-visible, .textLink:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.measureNote { margin-top: 16px !important; font-size: 14px; }
 .colourNote { margin-top: 16px !important; color: #6f6a64; font-size: 13px; }
 
 /* Phone buy bar */

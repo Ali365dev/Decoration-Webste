@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { isNewDesign } from "@/lib/landing-design";
 
 type FooterColumn = { title: string; links: { label: string; href: string }[] };
 type FooterLinks = { information: FooterColumn; customerService: FooterColumn };
@@ -133,8 +135,27 @@ function LinkList({ links }: { links: { label: string; href: string }[] }) {
   );
 }
 
-export function StoreFooter({ links, contact }: { links: FooterLinks; contact: SiteContact }) {
+/** False for a bare network address such as https://facebook.com, which is not the shop's own page. */
+function isOwnPage(href: string) {
+  try {
+    return new URL(href).pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
+
+export function StoreFooter({
+  links,
+  contact,
+  payments,
+}: {
+  links: FooterLinks;
+  contact: SiteContact;
+  /** Names of the payment methods checkout really offers. */
+  payments: string[];
+}) {
   const social = contact.social.flatMap((entry) => {
+    if (isNewDesign && !isOwnPage(entry.href)) return [];
     const icon = SOCIAL_ICONS.find((i) => i.network === entry.network);
     return icon ? [{ ...icon, href: entry.href }] : [];
   });
@@ -147,6 +168,9 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
         {/* Brand and contact: always open */}
         <div className="border-b border-white/10 pb-10 md:border-0 md:pb-0">
           <Link href="/" aria-label="Dec Walls home" className="inline-block">
+            {isNewDesign ? (
+              <BrandLogo className="text-[30px] text-[#f3efe9]" />
+            ) : (
             <Image
               src="/home/logo.svg"
               alt="Dec Walls"
@@ -154,6 +178,7 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
               height={46}
               className="h-auto w-[170px] brightness-0 invert"
             />
+            )}
           </Link>
           <ul className="mt-7 space-y-3 text-[14px] leading-relaxed text-[#f3efe9]/60">
             {contact.address ? <li className="max-w-[300px]">{contact.address}</li> : null}
@@ -236,12 +261,20 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
 
       {/* Bottom bar */}
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-[1400px] flex-col items-center gap-5 px-6 py-7 md:flex-row md:justify-between md:px-10 md:py-6 lg:px-16">
+        <div className="footer-bottom mx-auto flex max-w-[1400px] flex-col items-center gap-5 px-6 py-7 md:flex-row md:justify-between md:px-10 md:py-6 lg:px-16">
           <p className="text-center text-[12px] text-[#f3efe9]/50">
             © {new Date().getFullYear()} Dec Walls. All rights reserved
           </p>
 
-          <div className="flex items-center gap-2" aria-label="Payment methods">
+          <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Payment methods">
+            {isNewDesign ? (
+              payments.map((name) => (
+                <span key={name} className="rounded-[5px] border border-white/20 px-2.5 py-1.5 text-[12px] font-medium leading-none text-[#f3efe9]/80">
+                  {name}
+                </span>
+              ))
+            ) : (
+              <>
             <span className="flex h-7 w-11 items-center justify-center rounded-[5px] bg-white">
               <svg viewBox="0 0 60 20" className="h-3 w-auto" aria-label="Visa">
                 <text x="2" y="16" fill="#1a1f71" fontSize="17" fontWeight="700" fontFamily="Arial">VISA</text>
@@ -257,6 +290,8 @@ export function StoreFooter({ links, contact }: { links: FooterLinks; contact: S
             <span className="flex h-7 w-11 items-center justify-center rounded-[5px] bg-[#1d7d3a]">
               <span className="text-center text-[7px] font-bold leading-[1.05] text-white">Easy<br />Paisa</span>
             </span>
+              </>
+            )}
           </div>
 
           <button

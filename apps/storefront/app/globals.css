@@ -358,6 +358,87 @@ body { background: #fff; }
   }
 }
 
+/* ── New landing design (lib/landing-design.ts) ──────────────
+   Same hero scroll effect; easier to read and to tap. */
+
+[data-design="new"] .hero-fp-shade {
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 66%) 0%, rgb(0 0 0 / 30%) 40%, rgb(0 0 0 / 0%) 66%),
+    linear-gradient(to right, rgb(0 0 0 / 36%) 0%, transparent 55%),
+    linear-gradient(to bottom, rgb(0 0 0 / 42%) 0%, transparent 22%);
+}
+
+[data-design="new"] .hero-fp-heading {
+  font-size: clamp(3.25rem, 8.4vw, 7.5rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+
+[data-design="new"] .hero-fp-support {
+  margin-bottom: 12px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #fff;
+}
+
+.hero-fp-text {
+  max-width: 34ch;
+  margin: 16px 0 0;
+  color: #fff;
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.5;
+}
+.hero-fp[data-moved] .hero-fp-slide.is-active .hero-fp-text .hero-fp-roll { animation-delay: 410ms; }
+
+[data-design="new"] .hero-fp-cta {
+  min-height: 52px;
+  border-color: #fff;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-design="new"] .hero-fp-cta:hover { background: #111; border-color: #111; color: #fff; }
+
+/* The dot looks the same size; the area around it can be tapped. */
+[data-design="new"] .hero-fp-pagination { right: 0; gap: 0; }
+[data-design="new"] .hero-fp-dot {
+  display: grid;
+  width: 44px;
+  height: 28px;
+  place-items: center;
+  border-radius: 0;
+  background: none;
+  transform: none;
+}
+[data-design="new"] .hero-fp-dot::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 60%);
+  content: "";
+  transition: background-color 300ms ease, transform 300ms ease;
+}
+[data-design="new"] .hero-fp-dot.is-current::before { background: #fff; transform: scale(1.5); }
+
+/* Header icons keep their size but answer to a finger-sized area. */
+[data-design="new"] .header-icons .nav-icon { position: relative; }
+[data-design="new"] .header-icons .nav-icon::before { position: absolute; inset: -11px -6px; content: ""; }
+
+/* Chat has the corner to itself on the landing page, and the footer keeps clear of it. */
+[data-design="new"] body:has(.hero-fp) .scroll-to-top { display: none !important; }
+@media (min-width: 768px) {
+  [data-design="new"] .footer-bottom { padding-right: 200px; }
+}
+@media (max-width: 767px) {
+  [data-design="new"] .footer-bottom { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
+
 /* ── Category slider ───────────────────────────────────────── */
 
 .category-slider-heading {
@@ -991,4 +1072,46 @@ body { background: #fff; }
   .heart-pop,
   .btn-squash,
   .gallery-image-enter { animation-duration: 0.01ms !important; }
+}
+
+/* ── New design: collection and product pages (lib/landing-design.ts) ── */
+
+[data-design="new"] .collection-banner { min-height: 200px; place-items: end start; background: #2a2522; }
+[data-design="new"] .collection-banner::before {
+  z-index: 1;
+  background: linear-gradient(to right, rgb(0 0 0 / 68%), rgb(0 0 0 / 30%) 60%, rgb(0 0 0 / 14%));
+}
+[data-design="new"] .collection-banner::after { display: none; }
+.collection-banner-photo { object-fit: cover; }
+[data-design="new"] .collection-banner-content { position: relative; z-index: 2; padding: 28px var(--full-width-padding, 40px); text-align: left; }
+[data-design="new"] .collection-banner-content h1 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 600; letter-spacing: -0.02em; text-transform: none; text-shadow: none; }
+[data-design="new"] .collection-breadcrumb { justify-content: flex-start; margin-top: 6px; color: #fff; font-size: 14px; }
+[data-design="new"] .collection-banner.is-plain { color: #111; background: #f3efe9; }
+[data-design="new"] .collection-banner.is-plain::before { display: none; }
+[data-design="new"] .collection-banner.is-plain .collection-breadcrumb,
+[data-design="new"] .collection-banner.is-plain .collection-breadcrumb a:hover { color: #57534e; }
+
+/* No label below 12px; controls and choices at 13–14px. */
+[data-design="new"] .collection-filter-button { min-height: 44px; font-size: 13px; }
+[data-design="new"] .collection-filter-option { min-height: 36px; font-size: 14px; }
+[data-design="new"] .collection-filter-option input { width: 17px; height: 17px; }
+[data-design="new"] .collection-filter-group legend { font-size: 14px; }
+[data-design="new"] .collection-filter-option small,
+[data-design="new"] .filter-price-inputs label,
+[data-design="new"] .filter-price-inputs > span,
+[data-design="new"] .filter-price-note { color: #57534e; font-size: 12px; }
+[data-design="new"] .filter-price-inputs input,
+[data-design="new"] .collection-clear-filters,
+[data-design="new"] .collection-result-count,
+[data-design="new"] .collection-results > p,
+[data-design="new"] .collection-sort-control,
+[data-design="new"] .collection-sort-control select { color: #44403c; font-size: 13px; }
+[data-design="new"] .filter-count { width: 19px; height: 19px; font-size: 12px; }
+[data-design="new"] .product-breadcrumb { color: #57534e; font-size: 13px; }
+
+@media (max-width: 767px) {
+  [data-design="new"] .collection-banner { min-height: 150px; }
+  [data-design="new"] .collection-banner-content { padding: 20px 15px; }
+  /* Fields under 16px make iPhones zoom in when tapped. */
+  [data-design="new"] .filter-price-inputs input { font-size: 16px; }
 }

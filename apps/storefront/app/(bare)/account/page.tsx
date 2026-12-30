@@ -1,5 +1,6 @@
 import { AccountExperience } from "@/components/account/account-experience";
 import { ACCOUNT_TABS, AccountDashboard, type AccountTab } from "@/components/account/account-dashboard";
+import { loadPaymentNames } from "@/app/api/payments/_load-config";
 import { StoreFooter } from "@/components/layout/store-footer";
 import { StickyHeader } from "@/components/layout/sticky-header";
 import { loadAccount } from "@/lib/account-data";
@@ -18,10 +19,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  const [nav, footer, contact, user, params] = await Promise.all([
+  const [nav, footer, contact, payments, user, params] = await Promise.all([
     getMainNavigation(),
     getFooterLinks(),
     getSiteContact(),
+    loadPaymentNames(),
     getSignedInUser().catch(() => null),
     searchParams,
   ]);
@@ -35,7 +37,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <div className="container-page">
         {data ? <AccountDashboard data={data} tab={tab} /> : <AccountExperience />}
       </div>
-      <StoreFooter links={footer} contact={contact} />
+      <StoreFooter links={footer} contact={contact} payments={payments} />
     </>
   );
 }

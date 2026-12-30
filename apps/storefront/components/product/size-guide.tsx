@@ -7,6 +7,9 @@ import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { convert, formatDimensions, parseDimensions, type Dimensions, type Unit } from "@/lib/dimensions";
+import { isNewDesign } from "@/lib/landing-design";
+import { hasMeasurements } from "@/lib/product-facts";
+import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/store-facts";
 import { splitSizeTitle } from "./product-options";
 import styles from "./size-guide.module.css";
 
@@ -144,9 +147,22 @@ function GuideContent({ typeKey, product, variants, variant, unit }: {
     .filter((f) => MEASURE_SPECS.includes(f.key) && product.specs?.[f.key])
     .map((f) => ({ label: f.label, value: product.specs![f.key] }));
   const circle = typeKey === "wall_clock";
+  const askForSize = isNewDesign && !hasMeasurements(product)
+    ? whatsappLink(WHATSAPP_NUMBER, `Hello, what are the exact measurements of ${product.name}?`)
+    : null;
 
   return (
     <>
+      {askForSize ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>This product</h3>
+          <p className={styles.lead}>
+            The exact size is not listed yet.{" "}
+            <a href={askForSize} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Ask for measurements on WhatsApp</a>
+            . The guide below is general advice.
+          </p>
+        </section>
+      ) : null}
       {sizes.length || specRows.length ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>This product</h3>

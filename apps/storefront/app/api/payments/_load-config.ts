@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@dec-walls/db/client";
 import { contentBlocks } from "@dec-walls/db/schema";
-import { PAYMENT_CONFIG_KEY, publicPaymentConfig, type PaymentConfig } from "../../../lib/payment-config";
+import { PAYMENT_CONFIG_KEY, PAYMENT_METHODS, PAYMENT_NAMES, isMethodAvailable, publicPaymentConfig, type PaymentConfig } from "../../../lib/payment-config";
 
 /** The payment methods shoppers may use. If the settings cannot be read, only cash on delivery. */
 export async function loadPublicPaymentConfig(): Promise<PaymentConfig> {
@@ -18,4 +18,10 @@ export async function loadPublicPaymentConfig(): Promise<PaymentConfig> {
     console.error("[payments] settings could not be read", err instanceof Error ? err.message : err);
   }
   return publicPaymentConfig(null);
+}
+
+/** Names of the payment methods checkout offers, for the footer. */
+export async function loadPaymentNames(): Promise<string[]> {
+  const config = await loadPublicPaymentConfig();
+  return PAYMENT_METHODS.filter((method) => isMethodAvailable(config, method)).map((method) => PAYMENT_NAMES[method]);
 }

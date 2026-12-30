@@ -13,6 +13,8 @@ export type HeroSlide = {
   image: string;
   heading: string;
   label?: string;
+  /** One supporting line under the heading. */
+  text?: string;
   ctaHref: string;
   ctaLabel?: string;
 };
@@ -241,6 +243,11 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                   <span className="hero-fp-roll">{slide.heading}</span>
                 </h2>
               )}
+              {slide.text ? (
+                <p className="hero-fp-mask hero-fp-text">
+                  <span className="hero-fp-roll">{slide.text}</span>
+                </p>
+              ) : null}
               <div className="hero-fp-mask hero-fp-cta-mask">
                 <Link href={slide.ctaHref} className="hero-fp-roll hero-fp-cta">
                   {slide.ctaLabel ?? "Shop Now"}

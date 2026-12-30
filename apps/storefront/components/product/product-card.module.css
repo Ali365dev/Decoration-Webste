@@ -217,3 +217,63 @@
   .actionButton,
   .actionButton::after { transition-duration: 0.01ms; }
 }
+
+/* ── New landing design (lib/landing-design.ts) ── */
+
+:global([data-design="new"]) .name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:global([data-design="new"]) .priceRow { color: #111; font-weight: 600; }
+:global([data-design="new"]) .comparePrice { color: #6b6b6b; font-weight: 400; }
+
+/* The add button stays on the photo at every size. */
+:global([data-design="new"]) .actions {
+  inset: 0;
+  display: block;
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+:global([data-design="new"]) .actionButton {
+  position: absolute;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  pointer-events: auto;
+}
+:global([data-design="new"]) .saveAction { top: 6px; }
+:global([data-design="new"]) .addAction { bottom: 6px; }
+:global([data-design="new"]) .viewAction { right: 56px; bottom: 6px; }
+/* A tooltip this close to the photo's edge would be cut off; every button has a spoken label. */
+:global([data-design="new"]) .actionButton::after { display: none; }
+
+@media (max-width: 991px) {
+  :global([data-design="new"]) .viewAction { display: none; }
+}
+@media (hover: hover) and (min-width: 992px) {
+  :global([data-design="new"]) .saveAction:not(.selectedAction),
+  :global([data-design="new"]) .viewAction {
+    opacity: 0;
+    transition: opacity 200ms ease, color 180ms ease, background-color 180ms ease;
+  }
+  :global([data-design="new"]) .media:hover .saveAction,
+  :global([data-design="new"]) .media:hover .viewAction,
+  :global([data-design="new"]) .card:focus-within .saveAction,
+  :global([data-design="new"]) .card:focus-within .viewAction { opacity: 1; }
+  :global([data-design="new"]) .media:hover .actions,
+  :global([data-design="new"]) .card:focus-within .actions { bottom: 0; }
+}
+
+@media (max-width: 767px) {
+  :global([data-design="new"]) .name { font-size: 14px; }
+  :global([data-design="new"]) .priceRow { font-size: 14px; }
+}

@@ -9,7 +9,9 @@ import { CmsImage } from "@/components/cms/cms-image";
 import { useCart } from "@/app/cart-context";
 import { activeVariants } from "@/lib/variants";
 import { formatRs } from "@/lib/money";
+import { isNewDesign } from "@/lib/landing-design";
 import { productTags } from "@/lib/product-tags";
+import { readableName } from "@/lib/readable-name";
 import styles from "@/components/product/product-card.module.css";
 
 export function ProductCard({
@@ -108,7 +110,7 @@ export function ProductCard({
 
         <div className={styles.actions} aria-label={`${product.name} actions`}>
           <button
-            className={styles.actionButton}
+            className={`${styles.actionButton} ${styles.addAction}`}
             type="button"
             aria-label={isAdded ? "Added to bag" : "Add to bag"}
             data-tooltip={isAdded ? "Added to bag" : "Add to bag"}
@@ -121,7 +123,7 @@ export function ProductCard({
             </span>
           </button>
           <button
-            className={`${styles.actionButton} ${isFavorite ? styles.selectedAction : ""}`}
+            className={`${styles.actionButton} ${styles.saveAction} ${isFavorite ? styles.selectedAction : ""}`}
             type="button"
             aria-label={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
             data-tooltip={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
@@ -137,14 +139,14 @@ export function ProductCard({
               <Heart size={18} strokeWidth={1.6} fill={isFavorite ? "currentColor" : "none"} />
             </span>
           </button>
-          <Link className={styles.actionButton} href={href} aria-label={`View ${product.name}`} data-tooltip="View">
+          <Link className={`${styles.actionButton} ${styles.viewAction}`} href={href} aria-label={`View ${product.name}`} data-tooltip="View">
             <Eye size={18} strokeWidth={1.6} />
           </Link>
         </div>
       </div>
 
       <Link href={href} className={styles.details}>
-        <h3 className={styles.name}>{product.name}</h3>
+        <h3 className={styles.name}>{isNewDesign ? readableName(product.name) : product.name}</h3>
         <div className={styles.priceRow}>
           <span>{formatRs(product.price.amount, product.price.currency)}</span>
           {product.compareAtPrice ? (

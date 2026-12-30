@@ -16,6 +16,13 @@ export const PAYMENT_CONFIG_KEY = "site.payment_config";
 /** Cash first: it needs nothing set up, so it is also the fallback. */
 export const PAYMENT_METHODS: PaymentMethod[] = ["cod", "bank", "jazzcash", "easypaisa"];
 
+export const PAYMENT_NAMES: Record<PaymentMethod, string> = {
+  cod: "Cash on delivery",
+  bank: "Bank transfer",
+  jazzcash: "JazzCash",
+  easypaisa: "Easypaisa",
+};
+
 // The numbers the dashboard form starts with. They belong to nobody at Dec Walls, so a method
 // that still has one must never be offered to a shopper.
 const SAMPLE_NUMBERS = new Set(["0260101010107", "PK36MEZN0001260101010107", "3001234567", "3457654321"]);

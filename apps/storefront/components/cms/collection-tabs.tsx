@@ -2,7 +2,7 @@
 
 import type { ProductDto } from "@dec-walls/types";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
 import styles from "./collection-tabs.module.css";
@@ -30,10 +30,15 @@ const prefersReducedMotion = () =>
 export function CollectionTabs({
   tabs,
   productsBySlug,
+  heading,
 }: {
   tabs: Tab[];
   productsBySlug: Record<string, ProductDto[]>;
+  /** Shown in place of the tab bar when there is only one tab. */
+  heading?: string;
 }) {
+  const uid = useId();
+  const titled = Boolean(heading) && tabs.length === 1;
   const [active, setActive] = useState(0);
   const [shown, setShown] = useState(0);
   const [phase, setPhase] = useState<"idle" | "out" | "in">("idle");
@@ -225,6 +230,9 @@ export function CollectionTabs({
     <section className={styles.section} aria-label={activeTab ? `${activeTab.label} products` : "Products"}>
       <div className="container-page">
         <div className={styles.head}>
+          {titled ? (
+            <h2 id={`${uid}-title`} className={styles.heading}>{heading}</h2>
+          ) : (
           <div ref={tablistRef} role="tablist" aria-label="Product collections" className={styles.tabs}>
             {pill ? (
               <span
@@ -243,9 +251,9 @@ export function CollectionTabs({
                   }}
                   type="button"
                   role="tab"
-                  id={`collection-tab-${index}`}
+                  id={`${uid}-tab-${index}`}
                   aria-selected={isActive}
-                  aria-controls="collection-tabs-panel"
+                  aria-controls={`${uid}-panel`}
                   tabIndex={isActive ? 0 : -1}
                   onClick={() => select(index)}
                   onKeyDown={(e) => onTabKey(e, index)}
@@ -256,6 +264,7 @@ export function CollectionTabs({
               );
             })}
           </div>
+          )}
 
           <div className={styles.controls}>
             {overflows ? (
@@ -278,9 +287,9 @@ export function CollectionTabs({
         </div>
 
         <div
-          id="collection-tabs-panel"
-          role="tabpanel"
-          aria-labelledby={`collection-tab-${active}`}
+          id={`${uid}-panel`}
+          role={titled ? "group" : "tabpanel"}
+          aria-labelledby={titled ? `${uid}-title` : `${uid}-tab-${active}`}
           aria-busy={phase === "out"}
           className={`collection-tabs-grid ${phase === "out" ? "is-out" : ""}`}
         >

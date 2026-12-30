@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { isNewDesign } from "@/lib/landing-design";
 import Link from "next/link";
 import { CheckoutSteps } from "@/components/cart/checkout-steps";
 import { DeliveryEstimate } from "@/components/product/delivery-estimate";
@@ -326,8 +328,12 @@ export function CheckoutClient({ paymentConfig, prefill }: { paymentConfig: Paym
   const header = (
     <header className={s.topBar}>
       <Link href="/" aria-label="Dec Walls home">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
+        {isNewDesign ? (
+          <BrandLogo className="text-[24px] text-ink" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/home/logo.svg" alt="Dec Walls" className={s.logo} />
+        )}
       </Link>
       <CheckoutSteps current="details" />
       <Link href="/cart" className={s.backLink}>

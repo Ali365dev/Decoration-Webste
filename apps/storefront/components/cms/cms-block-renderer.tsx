@@ -13,6 +13,10 @@ import { CategoryScrollGallery } from "@/components/cms/category-scroll-gallery"
 import { VideoShowcase } from "@/components/cms/video-showcase";
 import { CollectionTabs } from "@/components/cms/collection-tabs";
 import { NewsletterSignup } from "@/components/cms/newsletter-signup";
+import { TrustStrip } from "@/components/cms/trust-strip";
+import { loadPublicPaymentConfig } from "@/app/api/payments/_load-config";
+import { isNewDesign } from "@/lib/landing-design";
+import { badgePercent, bestDiscount, featuredProducts, MIN_ROW_PRODUCTS } from "@/lib/landing-content";
 import { PromoBanner, type PromoBannerData } from "@/components/cms/promo-banner";
 
 /**
@@ -32,6 +36,28 @@ function forCards(products: ProductDto[]): ProductDto[] {
     hoverImageUrl: p.hoverImageUrl,
     label: p.label,
   }));
+}
+
+/** Longest row the new design sends to the browser; "View all" opens the rest. */
+const ROW_LIMIT = 12;
+
+/** Products for a home page row. The new design leaves out unsuitable photos and shortens long rows. */
+async function rowProducts(collectionSlug: string): Promise<ProductDto[]> {
+  const products = await resolveProductGridBlock(collectionSlug);
+  return forCards(isNewDesign ? featuredProducts(products).slice(0, ROW_LIMIT) : products);
+}
+
+/** A tile keeps its "50%" badge only while something in that collection really is that much off. */
+async function withHonestBadges(tiles: Tile[]): Promise<Tile[]> {
+  return Promise.all(
+    tiles.map(async (tile) => {
+      const promised = badgePercent(tile.badge);
+      if (promised === null) return tile;
+      const slug = tile.href.match(/^\/collections\/([^/?#]+)/)?.[1];
+      const real = slug ? bestDiscount(await resolveProductGridBlock(slug)) : 0;
+      return real >= promised ? tile : { ...tile, badge: undefined };
+    }),
+  );
 }
 
 /** Heading for a product section that was saved without one. */
@@ -180,8 +206,8 @@ async function ProductGrid({
   subtitle?: string;
   collectionSlug: string;
 }) {
-  const products = forCards((await resolveProductGridBlock(collectionSlug)).slice(0, 8));
-  if (!products.length) return null;
+  const products = (await rowProducts(collectionSlug)).slice(0, 8);
+  if (products.length < (isNewDesign ? MIN_ROW_PRODUCTS : 1)) return null;
   return (
     <Reveal as="section" className="bg-paper px-[var(--space-15)] py-[60px] md:px-[var(--full-width-padding)]">
       <div className="mb-[var(--space-30)] text-center">
@@ -230,22 +256,31 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
     }
     case "banner": {
       const tiles = (block.data.tiles as Tile[]) ?? [];
-      return <CategorySection tiles={tiles} />;
+      return <CategorySection tiles={isNewDesign ? await withHonestBadges(tiles) : tiles} />;
     }
     case "collection_tabs": {
-      const tabs =
+      const savedTabs =
         (block.data.tabs as { label: string; collectionSlug: string }[]) ?? [];
       // Pre-fetch every tab so switching is instant on the client.
       const sets = await Promise.all(
-        tabs.map((tab) => resolveProductGridBlock(tab.collectionSlug)),
+        savedTabs.map((tab) => rowProducts(tab.collectionSlug)),
       );
       const productsBySlug: Record<string, ProductDto[]> = {};
-      tabs.forEach((tab, i) => {
-        productsBySlug[tab.collectionSlug] = forCards(sets[i] ?? []);
+      savedTabs.forEach((tab, i) => {
+        productsBySlug[tab.collectionSlug] = sets[i] ?? [];
       });
+      const tabs = isNewDesign
+        ? savedTabs.filter((tab) => (productsBySlug[tab.collectionSlug]?.length ?? 0) >= MIN_ROW_PRODUCTS)
+        : savedTabs;
+      if (isNewDesign && !tabs.length) return null;
+      const heading = block.data.heading
+        ? String(block.data.heading)
+        : isNewDesign && tabs.length === 1
+          ? (GRID_TITLES[tabs[0].collectionSlug] ?? tabs[0].label)
+          : undefined;
       return (
         <Reveal as="div">
-          <CollectionTabs tabs={tabs} productsBySlug={productsBySlug} />
+          <CollectionTabs tabs={tabs} productsBySlug={productsBySlug} heading={heading} />
         </Reveal>
       );
     }
@@ -296,6 +331,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
         />
       );
     case "trust_badges":
+      if (isNewDesign) return <TrustStrip cashOnDelivery={(await loadPublicPaymentConfig()).cod.enabled === true} />;
       return <TrustBadges items={(block.data.items as TrustBadgeItem[]) ?? []} />;
     case "video_showcase":
       return (
@@ -318,9 +354,9 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
           ...nav.map((item) => item.href.split("/").pop() ?? ""),
         ]).values(),
       ).filter(Boolean);
-      const allProductSets = await Promise.all(slugs.map((s) => resolveProductGridBlock(s)));
+      const allProductSets = await Promise.all(slugs.map((s) => rowProducts(s)));
       const productsBySlug: Record<string, ProductDto[]> = {};
-      slugs.forEach((s, i) => { productsBySlug[s] = forCards(allProductSets[i] ?? []); });
+      slugs.forEach((s, i) => { productsBySlug[s] = allProductSets[i] ?? []; });
       return (
         <CategoryShowcase
           bannerImage={String(block.data.bannerImage ?? "/home/hero-1.jpg")}
@@ -328,7 +364,8 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
           ctaHref={String(block.data.ctaHref ?? `/collections/${collectionSlug}`)}
           ctaLabel={block.data.ctaLabel ? String(block.data.ctaLabel) : undefined}
           categoryTitle={String(block.data.categoryTitle ?? block.data.heading ?? "Shop")}
-          categoryNav={nav}
+          // Two of the saved tabs only have photos from another shop, so they would open empty.
+          categoryNav={isNewDesign ? nav.filter((item) => productsBySlug[item.href.split("/").pop() ?? ""]?.length) : nav}
           defaultSlug={collectionSlug}
           productsBySlug={productsBySlug}
         />
