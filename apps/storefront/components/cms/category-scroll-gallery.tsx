@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { CmsImage } from "@/components/cms/cms-image";
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect";
 
@@ -14,8 +14,11 @@ type Tile = { label: string; href: string; image: string; badge?: string; ctaLab
 // card = (100% - 32px) / 3  →  33.333% - 10.667px
 // 6 cards + 5 gaps = 2×section + 16px → GSAP distance = section + 16px,
 // which is exactly the offset to the first pixel of card 4. Perfect alignment.
-const DESKTOP_CARD = "calc(33.333% - 10.667px)";
-const MOBILE_CARD  = "calc(100vw - 48px)";
+const CARD_WIDTH = "w-[calc(100vw-48px)] min-[1024px]:w-[calc(33.333%-10.667px)]";
+
+// Heading (below the sticky menu), card text and progress bar take about 315px. The photo gets the rest of the screen,
+// so the whole gallery, bar included, is in view while it is pinned.
+const PHOTO_MAX_HEIGHT = "max-h-[570px] lg:max-h-[clamp(300px,calc(100svh-315px),570px)]";
 
 export function CategoryScrollGallery({
   eyebrow,
@@ -27,16 +30,6 @@ export function CategoryScrollGallery({
   const sectionRef = useRef<HTMLDivElement>(null);
   const trackRef   = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
-  const [cardWidth, setCardWidth] = useState(MOBILE_CARD);
-
-  useEffect(() => {
-    function recalc() {
-      setCardWidth(window.innerWidth >= 1024 ? DESKTOP_CARD : MOBILE_CARD);
-    }
-    recalc();
-    window.addEventListener("resize", recalc);
-    return () => window.removeEventListener("resize", recalc);
-  }, []);
 
   useIsomorphicLayoutEffect(() => {
     const section = sectionRef.current;
@@ -85,9 +78,9 @@ export function CategoryScrollGallery({
   }, [tiles.length]);
 
   return (
-    <div ref={sectionRef} className="lg:flex lg:h-[770px] lg:max-h-[770px] lg:flex-col lg:justify-center">
+    <div ref={sectionRef} className="lg:pb-12">
       {eyebrow ? (
-        <div className="px-6 pb-5 pt-10 sm:px-10 md:pt-12">
+        <div className="px-6 pb-5 pt-10 sm:px-10 md:pt-12 lg:pt-[100px]">
           <h2 className="text-[length:var(--page-title-size)] font-medium leading-[1.3] tracking-[var(--heading-letter-spacing)] text-ink">{eyebrow}</h2>
         </div>
       ) : null}
@@ -104,11 +97,10 @@ export function CategoryScrollGallery({
           {tiles.map((tile) => (
             <article
               key={tile.href + tile.label}
-              className="group shrink-0 snap-start"
-              style={{ width: cardWidth }}
+              className={`group shrink-0 snap-start ${CARD_WIDTH}`}
             >
               {/* Image frame — aspect ratio matches reference: padding-bottom 125% */}
-              <div className="relative overflow-hidden bg-canvas" style={{ aspectRatio: "3.9/4.6", maxHeight: "570px" }}>
+              <div className={`relative aspect-[3.9/4.6] overflow-hidden bg-canvas ${PHOTO_MAX_HEIGHT}`}>
                 {/* Full-card link sits behind everything */}
                 <Link
                   href={tile.href}
@@ -162,7 +154,7 @@ export function CategoryScrollGallery({
       </div>
 
       {/* Scroll progress bar — outside overflow-hidden so it's never clipped */}
-      <div className="hidden lg:block mx-[200px] h-[2px] bg-line-soft" style={{ transform: "translateY(60px)" }}>
+      <div className="mx-[200px] mt-4 hidden h-[2px] bg-line-soft lg:block">
         <div
           className="h-full bg-ink"
           style={{ width: `${progress * 100}%`, transition: "none" }}
