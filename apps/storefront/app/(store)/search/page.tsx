@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { NO_INDEX } from "@/lib/seo/metadata";
 import { ProductCard } from "@/components/product/product-card";
-import { listProducts } from "@dec-walls/domain/catalog";
-import { getSearchProvider } from "@dec-walls/integrations/search";
+import { cachedCatalog } from "@/lib/catalog-cache";
 
 type Props = { searchParams: Promise<{ q?: string }> };
 
@@ -14,10 +13,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function SearchPage({ searchParams }: Props) {
   const { q = "" } = await searchParams;
-  const catalog = await listProducts({ page: 1, pageSize: 100, q });
-  const search = getSearchProvider();
-  await search.indexProducts(catalog.items);
-  const results = q ? await search.searchProducts(q) : catalog.items;
+  const wanted = q.toLowerCase();
+  const results = (await cachedCatalog()).filter((product) => product.name.toLowerCase().includes(wanted)).slice(0, 100);
 
   return (
     <section className="container-page py-16">

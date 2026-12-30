@@ -8,13 +8,12 @@ import { ProductCard } from "@/components/product/product-card";
 import type { ProductDto } from "@dec-walls/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Filter, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
+import { PriceFromAddress } from "@/components/collection/price-from-address";
 
 type CollectionViewProps = {
   products: ProductDto[];
   collectionSlug: string;
-  initialMinPrice?: number | null;
-  initialMaxPrice?: number | null;
 };
 
 /** The other choices need sales and date records the list does not have, so they changed nothing. */
@@ -77,7 +76,7 @@ function categoryFor(product: ProductDto) {
   return "Living";
 }
 
-export function CollectionView({ products, collectionSlug, initialMinPrice, initialMaxPrice }: CollectionViewProps) {
+export function CollectionView({ products, collectionSlug }: CollectionViewProps) {
   const [sort, setSort] = useState<SortMode>(isNewDesign ? "featured" : "date-desc");
   const [columns, setColumns] = useState<2 | 3 | 4 | "list">(3);
   const [filterOpen, setFilterOpen] = useState(true);
@@ -86,11 +85,23 @@ export function CollectionView({ products, collectionSlug, initialMinPrice, init
   const priceLimit = isNewDesign
     ? Math.max(1000, Math.ceil(Math.max(0, ...products.map((product) => product.price.amount)) / 1000) * 1000)
     : 69900;
-  const [minPrice, setMinPrice] = useState(Math.min(initialMinPrice ?? 0, priceLimit));
-  const [maxPrice, setMaxPrice] = useState(Math.min(initialMaxPrice ?? priceLimit, priceLimit));
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(priceLimit);
   const [selectedFacets, setSelectedFacets] = useState<Record<string, string[]>>({});
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [inStockOnly, setInStockOnly] = useState(false);
+
+  // A price link starts the filters again instead of keeping the last ones.
+  const startFromPrices = useCallback(
+    (min: number | null, max: number | null) => {
+      setMinPrice(Math.min(min ?? 0, priceLimit));
+      setMaxPrice(Math.min(max ?? priceLimit, priceLimit));
+      setSelectedCategories([]);
+      setSelectedFacets({});
+      setInStockOnly(false);
+    },
+    [priceLimit],
+  );
 
   const categories = useMemo(
     () => Array.from(new Set(products.map(categoryFor))).sort(),
@@ -206,6 +217,9 @@ export function CollectionView({ products, collectionSlug, initialMinPrice, init
 
   return (
     <>
+      <Suspense fallback={null}>
+        <PriceFromAddress onPrices={startFromPrices} />
+      </Suspense>
       <div className="collection-toolbar">
         <button
           type="button"

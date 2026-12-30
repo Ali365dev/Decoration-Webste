@@ -10,6 +10,12 @@ import productStyles from "@/components/product/product-detail.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Prepared on the first visit, then served at once and refreshed in the background each minute.
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getVisibleProduct(slug);

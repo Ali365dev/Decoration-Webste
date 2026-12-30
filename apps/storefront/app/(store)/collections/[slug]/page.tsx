@@ -2,18 +2,24 @@ import { CollectionView } from "@/components/collection/collection-view";
 import { replacementCollection } from "@/lib/collection-redirects";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCollections } from "@/lib/product-page";
-import { collectionBanner, priceParam } from "@/lib/collection-page";
+import { cachedCollectionProducts } from "@/lib/catalog-cache";
+import { collectionBanner } from "@/lib/collection-page";
 import { isNewDesign } from "@/lib/landing-design";
 import { suitablePhotosFirst } from "@/lib/product-photo";
 import { breadcrumbJsonLd, buildPageMetadata } from "@/lib/seo/metadata";
 import { collectionDescription } from "@/lib/seo/text";
-import { getCollectionProducts } from "@dec-walls/domain/catalog";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = { params: Promise<{ slug: string }> };
+
+// Prepared in advance, then served at once and refreshed in the background each minute.
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return (await getCollections()).map(({ slug }) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -27,8 +33,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function CollectionPage({ params, searchParams }: Props) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
+export default async function CollectionPage({ params }: Props) {
+  const { slug } = await params;
   const collections = await getCollections();
   const collection = collections.find((item) => item.slug === slug);
   if (!collection) {
@@ -36,11 +42,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
     if (replacement && collections.some((item) => item.slug === replacement)) permanentRedirect(`/collections/${replacement}`);
     notFound();
   }
-  const found = await getCollectionProducts(slug);
+  const found = await cachedCollectionProducts(slug);
   const products = isNewDesign ? suitablePhotosFirst(found) : found;
   const banner = isNewDesign ? collectionBanner(slug) : null;
-  const minPrice = priceParam(query.min);
-  const maxPrice = priceParam(query.max);
 
   return (
     <div className="pb-20">
@@ -67,12 +71,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           <p className="sr-only">{collection.description}</p>
         ) : null}
         <CollectionView
-          // A new price link starts the filters again instead of keeping the last ones.
-          key={`${slug}-${minPrice}-${maxPrice}`}
+          key={slug}
           products={products}
           collectionSlug={slug}
-          initialMinPrice={minPrice}
-          initialMaxPrice={maxPrice}
         />
       </section>
     </div>

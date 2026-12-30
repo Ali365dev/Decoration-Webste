@@ -1,6 +1,7 @@
 import { cache } from "react";
-import { getCollectionProducts, getProductBySlug, listCollections } from "@dec-walls/domain/catalog";
+import { getProductBySlug } from "@dec-walls/domain/catalog";
 import type { CollectionDto, ProductDto } from "@dec-walls/types";
+import { cachedCollectionProducts, cachedCollections } from "./catalog-cache";
 import { isNewDesign } from "./landing-design";
 import { suitablePhotosFirst } from "./product-photo";
 
@@ -10,7 +11,7 @@ export const getVisibleProduct = cache(async (slug: string): Promise<ProductDto 
   return product?.status === "published" ? product : null;
 });
 
-export const getCollections = cache(listCollections);
+export const getCollections = cache(cachedCollections);
 
 /** The collection a product is listed under when it is opened directly: a real one before "New In" or "Sale". */
 export function homeCollection(product: ProductDto, collections: CollectionDto[]): CollectionDto | undefined {
@@ -32,9 +33,9 @@ export function relatedProducts(product: ProductDto, ownCollections: ProductDto[
 
 /** Suggestions for a product page. */
 export async function loadRelatedProducts(product: ProductDto): Promise<ProductDto[]> {
-  const newIn = getCollectionProducts("new-in");
+  const newIn = cachedCollectionProducts("new-in");
   if (!isNewDesign) return newIn;
   const slugs = (product.collectionSlugs ?? []).filter((slug) => slug !== "new-in" && slug !== "sale");
-  const [recent, ...own] = await Promise.all([newIn, ...slugs.map((slug) => getCollectionProducts(slug))]);
+  const [recent, ...own] = await Promise.all([newIn, ...slugs.map((slug) => cachedCollectionProducts(slug))]);
   return relatedProducts(product, own, recent);
 }

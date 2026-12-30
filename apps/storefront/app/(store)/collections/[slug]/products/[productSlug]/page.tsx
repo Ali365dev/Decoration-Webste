@@ -10,6 +10,12 @@ import productStyles from "@/components/product/product-detail.module.css";
 
 type Props = { params: Promise<{ slug: string; productSlug: string }> };
 
+// Prepared on the first visit, then served at once and refreshed in the background each minute.
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return [];
+}
+
 async function resolveProduct(productSlug: string) {
   return getVisibleProduct(productSlug === "fpbs-199" ? "silk-plain-bed-sheet-set" : productSlug);
 }
