@@ -1,24 +1,24 @@
-/* Sign in. Same tokens as bag and checkout: Montserrat, #111 / #57534e / #8a847c text, 8% hairlines,
+/* Sign in. Same tokens as bag and checkout: DM Sans, #111 / #57534e / #6f6a64 text, 8% hairlines,
    10px inputs, pill buttons, warm #f7f5f2 surface. */
 :global(body):has(.page) { background: #fff; }
 
 .page { padding-bottom: 96px; color: #57534e; font-size: 14px; line-height: 1.6; }
 
-.breadcrumb { display: flex; gap: 8px; padding: 16px 0; color: #8a847c; font-size: 13px; }
+.breadcrumb { display: flex; gap: 8px; padding: 16px 0; color: #6f6a64; font-size: 13px; }
 .breadcrumb a { color: #111; }
 .breadcrumb a:hover { color: #555; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; max-width: 960px; margin: 32px auto 0; align-items: stretch; }
 
 .card { padding: 40px; border: 1px solid rgba(17, 17, 17, 0.08); border-radius: 16px; background: #fff; }
-.title { margin: 0 0 24px; color: #111; font-family: var(--font-playfair, serif); font-size: 30px; font-weight: 400; line-height: 1.25; }
+.title { margin: 0 0 24px; color: #111; font-size: 30px; font-weight: 700; line-height: 1.25; }
 .lead { margin: -12px 0 24px; font-size: 14px; }
 
 .form { display: grid; gap: 16px; }
 .field { display: grid; gap: 8px; }
 .field label { color: #111; font-size: 13px; font-weight: 500; }
 .field input { width: 100%; height: 48px; padding: 0 16px; border: 1px solid rgba(17, 17, 17, 0.16); border-radius: 10px; background: #fff; color: #111; font: inherit; font-size: 14px; transition: border-color 150ms ease, box-shadow 150ms ease; }
-.field input::placeholder { color: #a8a29b; }
+.field input::placeholder { color: #79736c; }
 .field input:hover { border-color: rgba(17, 17, 17, 0.28); }
 .field input:focus { border-color: #111; outline: none; box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06); }
 .field input:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
@@ -26,7 +26,7 @@
 
 .passwordWrap { position: relative; }
 .passwordWrap input { padding-right: 48px; }
-.passwordWrap button { position: absolute; top: 4px; right: 4px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 8px; color: #8a847c; }
+.passwordWrap button { position: absolute; top: 4px; right: 4px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 8px; color: #6f6a64; }
 .passwordWrap button:hover { color: #111; }
 
 .error { margin: 0; color: #b42318; font-size: 13px; line-height: 1.5; }

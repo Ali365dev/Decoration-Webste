@@ -72,7 +72,7 @@ export function ContactForm() {
       <div className="flex flex-wrap items-center gap-4 pt-1">
         <button
           type="submit"
-          className="rounded-pill bg-ink px-8 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#f05e2d]"
+          className="rounded-pill bg-ink px-8 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#c2410c]"
         >
           Send message
         </button>

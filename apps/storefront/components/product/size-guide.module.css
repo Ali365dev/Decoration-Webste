@@ -51,7 +51,7 @@
 .table td { color: #333; }
 .rowSelected th, .rowSelected td { background: #faf9f7; }
 .rowSelected th { box-shadow: inset 2px 0 0 #f05e2d; padding-left: 10px !important; }
-.selectedTag { margin-left: 8px; color: #f05e2d; font-size: 12px; font-weight: 400; }
+.selectedTag { margin-left: 8px; color: #c2410c; font-size: 12px; font-weight: 400; }
 
 .sizeTabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .sizeTabs button {
@@ -70,7 +70,7 @@
 
 .measureRow { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 20px; }
 .diagram { width: 100%; height: auto; }
-.diagramLabel { fill: #f05e2d; font-size: 9px; font-weight: 600; }
+.diagramLabel { fill: #c2410c; font-size: 11px; font-weight: 600; }
 .steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: #555; font-size: 14px; line-height: 1.5; }
 .steps strong { display: block; color: #111; font-weight: 500; }
 

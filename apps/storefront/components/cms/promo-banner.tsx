@@ -71,7 +71,7 @@ export async function PromoBanner({ data: saved }: { data: PromoBannerData }) {
 
 /**
  * Scene layout: a wide room photo on the left, the offer on a warm panel whose left edge curves into the
- * photo. Headline in Montserrat, a second line in script, up to three short points and one button.
+ * photo. Headline in DM Sans, a second line in script, up to three short points and one button.
  * Below 1024px the photo sits on top and the panel runs full width under it.
  */
 function SceneBanner({ data, ends }: { data: PromoBannerData; ends: string }) {

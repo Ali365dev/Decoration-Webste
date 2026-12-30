@@ -13,6 +13,7 @@ import { CategoryScrollGallery } from "@/components/cms/category-scroll-gallery"
 import { VideoShowcase } from "@/components/cms/video-showcase";
 import { CollectionTabs } from "@/components/cms/collection-tabs";
 import { NewsletterSignup } from "@/components/cms/newsletter-signup";
+import { CustomerVoices } from "@/components/cms/customer-voices";
 import { TrustStrip } from "@/components/cms/trust-strip";
 import { loadPublicPaymentConfig } from "@/app/api/payments/_load-config";
 import { isNewDesign } from "@/lib/landing-design";
@@ -322,6 +323,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
         />
       );
     case "customer_reviews":
+      if (isNewDesign) return <CustomerVoices heading={String(block.data.heading)} saved={(block.data.reviews as Review[]) ?? []} />;
       return (
         <CustomerReviews
           eyebrow={block.data.eyebrow ? String(block.data.eyebrow) : undefined}

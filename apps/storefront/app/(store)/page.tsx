@@ -1,4 +1,6 @@
 import { MadeByUs } from "@/components/cms/made-by-us";
+import { FramedWallArt } from "@/components/cms/framed-wall-art";
+import { CustomerCare } from "@/components/cms/customer-care";
 import { CustomCalligraphy, ShopBy } from "@/components/cms/shop-by";
 import { CmsBlockRenderer } from "@/components/cms/cms-block-renderer";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -35,6 +37,9 @@ export default async function HomePage() {
   // Below the first showcase, which holds the tables.
   const madeByUsAfter = blocks.findIndex((block) => block.type === "category_showcase");
 
+  // Mid page, below the last showcase (bedding), so it is not next to another wall art section.
+  const framedWallArtAfter = blocks.findLastIndex((block) => block.type === "category_showcase");
+
   return (
     <>
       <JsonLd data={organizationJsonLd(contact)} />
@@ -45,9 +50,11 @@ export default async function HomePage() {
           <CmsBlockRenderer block={block} />
           {isNewDesign && block.id === NEW_WALL_ART_ID ? <ShopBy /> : null}
           {isNewDesign && index === madeByUsAfter ? <MadeByUs /> : null}
+          {isNewDesign && index === framedWallArtAfter ? <FramedWallArt /> : null}
         </Fragment>
       ))}
       {isNewDesign && calligraphyBefore < 0 ? <CustomCalligraphy /> : null}
+      {isNewDesign ? <CustomerCare contact={contact} /> : null}
     </>
   );
 }

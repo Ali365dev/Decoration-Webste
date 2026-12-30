@@ -40,17 +40,16 @@ export default function BlogsPage() {
                   />
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f05e2d]">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#c2410c]">
                     {lead.category}
                   </p>
                   <h2
-                    className="mt-4 text-[clamp(1.6rem,3vw,2.25rem)] font-medium leading-[1.2] text-ink transition-colors group-hover:text-[#f05e2d]"
-                    style={{ fontFamily: "var(--font-playfair), serif" }}
+                    className="mt-4 text-[clamp(1.6rem,3vw,2.25rem)] font-bold tracking-[-0.02em] leading-[1.2] text-ink transition-colors group-hover:text-[#c2410c]"
                   >
                     {lead.title}
                   </h2>
                   <p className="mt-4 max-w-md text-[15px] leading-[1.8] text-body">{lead.excerpt}</p>
-                  <p className="mt-5 font-mono text-[12px] text-grey">
+                  <p className="mt-5 text-[12px] text-grey">
                     {lead.date} · {lead.readMinutes} min read
                   </p>
                 </div>
@@ -72,14 +71,14 @@ export default function BlogsPage() {
                       className="object-cover transition-transform duration-[0.5s] ease-[ease] group-hover:scale-[1.03]"
                     />
                   </div>
-                  <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f05e2d]">
+                  <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.18em] text-[#c2410c]">
                     {post.category}
                   </p>
-                  <h3 className="mt-2 text-[18px] font-medium leading-snug text-ink transition-colors group-hover:text-[#f05e2d]">
+                  <h3 className="mt-2 text-[18px] font-medium leading-snug text-ink transition-colors group-hover:text-[#c2410c]">
                     {post.title}
                   </h3>
                   <p className="mt-2 text-[14px] leading-[1.7] text-body">{post.excerpt}</p>
-                  <p className="mt-4 font-mono text-[12px] text-grey">
+                  <p className="mt-4 text-[12px] text-grey">
                     {post.date} · {post.readMinutes} min read
                   </p>
                 </Link>

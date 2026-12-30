@@ -1,7 +1,7 @@
 @import "./tokens.css";
 
 @theme inline {
-  --font-sans: var(--font-montserrat), Montserrat, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", sans-serif;
   --color-ink: var(--header-color);
   --color-body: var(--base-color);
   --color-canvas: var(--light-grey-color);

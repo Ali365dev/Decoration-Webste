@@ -30,7 +30,7 @@ export function FaqAccordion() {
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen(isOpen ? null : id)}
-                      className="flex w-full items-center justify-between gap-6 py-5 text-left transition-colors hover:text-[#f05e2d]"
+                      className="flex w-full items-center justify-between gap-6 py-5 text-left transition-colors hover:text-[#c2410c]"
                     >
                       <span className="text-[16px] font-medium leading-snug text-ink">
                         {item.q}

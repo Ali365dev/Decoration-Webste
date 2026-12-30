@@ -249,7 +249,7 @@ export function CollectionView({ products, collectionSlug, initialMinPrice, init
       <div className={`collection-layout ${filterOpen ? "sidebar-open" : "sidebar-closed"}`}>
         {filterOpen ? <aside className="collection-sidebar">{filters}</aside> : null}
         <div className="collection-results">
-          <p className="mb-4 text-[11px] text-[#777] md:hidden">{resultText}</p>
+          <p className="mb-4 text-[12px] text-[#6f6a64] md:hidden">{resultText}</p>
           {visibleProducts.length ? (
             <motion.div layout className={`collection-grid ${columns === "list" ? "list-mode" : `cols-${columns}`}`}>
               <AnimatePresence initial={false} mode="popLayout">
@@ -263,7 +263,7 @@ export function CollectionView({ products, collectionSlug, initialMinPrice, init
               </AnimatePresence>
             </motion.div>
           ) : (
-            <p className="py-20 text-center text-sm text-[#777]">No products match your selected filters.</p>
+            <p className="py-20 text-center text-sm text-[#6f6a64]">No products match your selected filters.</p>
           )}
         </div>
       </div>

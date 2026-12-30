@@ -44,9 +44,11 @@ describe("newLandingBlocks", () => {
 
   it("drops sample reviews and keeps real ones", () => {
     const sample = defaultHomePage.blocks.find((b) => b.type === "customer_reviews")!;
-    expect(newLandingBlocks([sample]).some((b) => b.type === "customer_reviews")).toBe(false);
-    const real = block("customer_reviews", 1, { reviews: [{ quote: "Lovely frame." }] });
-    expect(newLandingBlocks([real]).some((b) => b.type === "customer_reviews")).toBe(true);
+    const reviewsOf = (saved: Parameters<typeof newLandingBlocks>[0][number]) =>
+      newLandingBlocks([saved]).find((b) => b.type === "customer_reviews")!.data;
+    expect(reviewsOf(sample)).toMatchObject({ heading: "Let customers speak for us", reviews: [] });
+    const real = block("customer_reviews", 1, { heading: "Kind words", reviews: [{ quote: "Lovely frame." }] });
+    expect(reviewsOf(real)).toMatchObject({ heading: "Kind words", reviews: [{ quote: "Lovely frame." }] });
   });
 });
 

@@ -43,7 +43,7 @@ export default function AboutPage() {
           <div className="grid gap-10 md:grid-cols-3 md:gap-8">
             {ABOUT.values.map((value, index) => (
               <Reveal key={value.title} as="div" delayMs={index * 80}>
-                <p className="text-[13px] font-mono text-grey">0{index + 1}</p>
+                <p className="text-[13px] text-grey">0{index + 1}</p>
                 <h2 className="mt-4 text-[20px] font-medium leading-snug text-ink">
                   {value.title}
                 </h2>
@@ -68,8 +68,7 @@ export default function AboutPage() {
           </div>
           <div>
             <h2
-              className="text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.2] text-ink"
-              style={{ fontFamily: "var(--font-playfair), serif" }}
+              className="text-[clamp(1.75rem,3vw,2.5rem)] font-bold tracking-[-0.02em] leading-[1.2] text-ink"
             >
               Small workshop, long habits
             </h2>

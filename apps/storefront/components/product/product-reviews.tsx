@@ -9,7 +9,9 @@ import {
 } from "@dec-walls/domain/catalog/reviews";
 import { BadgeCheck, Star } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { isNewDesign } from "@/lib/landing-design";
 import styles from "./product-reviews.module.css";
 
 const PAGE_SIZE = 5;
@@ -31,7 +33,10 @@ export function ProductReviews({ productId, productSlug, reviews }: { productId:
     fetch(`/api/reviews?productId=${encodeURIComponent(productId)}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: Eligibility) => {
-        if (live) setEligibility(data ?? { signedIn: false, alreadyReviewed: false });
+        if (!live) return;
+        setEligibility(data ?? { signedIn: false, alreadyReviewed: false });
+        // Back from signing in with a review already written: open the form with it.
+        if (isNewDesign && data?.signedIn && readDraft(productId)) setFormOpen(true);
       })
       .catch(() => {
         if (live) setEligibility({ signedIn: false, alreadyReviewed: false });
@@ -42,6 +47,62 @@ export function ProductReviews({ productId, productSlug, reviews }: { productId:
   }, [productId]);
 
   const signInHref = `/account?returnTo=${encodeURIComponent(`/products/${productSlug}#reviews`)}`;
+
+  const written = (
+    <>
+      {reviews.length ? (
+        <ol className={styles.list}>
+          {reviews.slice(0, shown).map((review) => <ReviewItem key={review.id} review={review} />)}
+        </ol>
+      ) : null}
+      {reviews.length > shown ? (
+        <button type="button" className={styles.moreButton} onClick={() => setShown((n) => n + PAGE_SIZE)}>
+          Show more reviews ({reviews.length - shown})
+        </button>
+      ) : null}
+    </>
+  );
+
+  if (isNewDesign) {
+    return (
+      <div className={`${styles.reviews} ${styles.inPlace}`} id="reviews">
+        <div className={styles.topRow}>
+          <div className={styles.topSummary}>
+            <Stars rating={summary.average} size={18} label={summary.count ? undefined : "No ratings yet"} />
+            <p>{summary.count ? `${summary.average.toFixed(1)} from ${summary.count} ${summary.count === 1 ? "review" : "reviews"}` : "Be the first to write a review"}</p>
+          </div>
+          <div className={styles.topAction}>
+            <button type="button" className={styles.writeButton} aria-expanded={formOpen} aria-controls="write-review" onClick={() => setFormOpen((open) => !open)}>
+              {formOpen && !sent ? "Cancel review" : "Write a review"}
+            </button>
+          </div>
+        </div>
+        <div id="write-review" className={`${styles.drawer} ${formOpen ? styles.drawerOpen : ""}`} inert={!formOpen}>
+          <div className={styles.drawerInner}>
+            <div className={styles.drawerContent}>
+              <h3>Write a review</h3>
+              {sent ? (
+                <p className={styles.success} role="status">
+                  Thank you. Your review was sent and will appear here once our team has checked it.
+                </p>
+              ) : eligibility?.alreadyReviewed ? (
+                <p className={styles.muted}>You have already reviewed this product. Thank you.</p>
+              ) : (
+                <ReviewForm
+                  key={eligibility?.signedIn ? "signed-in" : "visitor"}
+                  productId={productId}
+                  signInHref={eligibility?.signedIn ? undefined : signInHref}
+                  onCancel={() => setFormOpen(false)}
+                  onSent={() => setSent(true)}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+        {written}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.reviews} id="reviews">
@@ -96,46 +157,62 @@ export function ProductReviews({ productId, productSlug, reviews }: { productId:
         )}
       </div>
 
-      {reviews.length ? (
-        <ol className={styles.list}>
-          {reviews.slice(0, shown).map((review) => (
-            <li key={review.id} className={styles.item}>
-              <div className={styles.itemHead}>
-                <Stars rating={review.rating} size={14} />
-                {review.title ? <h3 className={styles.itemTitle}>{review.title}</h3> : null}
-              </div>
-              {review.body ? <p className={styles.itemBody}>{review.body}</p> : null}
-              <p className={styles.itemMeta}>
-                <span className={styles.author}>{review.customerName}</span>
-                {review.verifiedPurchase ? (
-                  <span className={styles.verified}>
-                    <BadgeCheck size={14} strokeWidth={1.8} aria-hidden="true" /> Verified purchase
-                  </span>
-                ) : null}
-                <time dateTime={review.createdAt}>
-                  {new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Karachi" })}
-                </time>
-              </p>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-
-      {reviews.length > shown ? (
-        <button type="button" className={styles.moreButton} onClick={() => setShown((n) => n + PAGE_SIZE)}>
-          Show more reviews ({reviews.length - shown})
-        </button>
-      ) : null}
+      {written}
     </div>
   );
 }
 
-function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCancel: () => void; onSent: () => void }) {
+function ReviewItem({ review }: { review: ReviewDto }) {
+  return (
+    <li className={styles.item}>
+      <div className={styles.itemHead}>
+        <Stars rating={review.rating} size={14} />
+        {review.title ? <h3 className={styles.itemTitle}>{review.title}</h3> : null}
+      </div>
+      {review.body ? <p className={styles.itemBody}>{review.body}</p> : null}
+      <p className={styles.itemMeta}>
+        <span className={styles.author}>{review.customerName}</span>
+        {review.verifiedPurchase ? (
+          <span className={styles.verified}>
+            <BadgeCheck size={14} strokeWidth={1.8} aria-hidden="true" /> Verified purchase
+          </span>
+        ) : null}
+        <time dateTime={review.createdAt}>
+          {new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Karachi" })}
+        </time>
+      </p>
+    </li>
+  );
+}
+
+type Draft = { rating: number; title: string; body: string };
+const draftKey = (productId: string) => `dec-walls-review-${productId}`;
+
+/** A review written before signing in, kept in this browser tab only. */
+function readDraft(productId: string): Draft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const draft = JSON.parse(window.sessionStorage.getItem(draftKey(productId)) ?? "null");
+    return draft && typeof draft.rating === "number" && typeof draft.title === "string" && typeof draft.body === "string" ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+function ReviewForm({ productId, signInHref, onCancel, onSent }: {
+  productId: string;
+  /** Set for visitors who are not signed in: their review is kept while they sign in, then sent by them. */
+  signInHref?: string;
+  onCancel: () => void;
+  onSent: () => void;
+}) {
+  const router = useRouter();
+  const [draft] = useState(() => (isNewDesign && !signInHref ? readDraft(productId) : null));
   const uid = useId();
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(draft?.rating ?? 0);
   const [hover, setHover] = useState(0);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [body, setBody] = useState(draft?.body ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
 
@@ -148,6 +225,13 @@ function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCanc
     setErrors(next);
     if (Object.keys(next).length) return;
 
+    if (signInHref) {
+      try {
+        window.sessionStorage.setItem(draftKey(productId), JSON.stringify({ rating, title, body }));
+      } catch {}
+      router.push(signInHref);
+      return;
+    }
     setSending(true);
     try {
       const res = await fetch("/api/reviews", {
@@ -157,6 +241,9 @@ function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCanc
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; fieldErrors?: FieldErrors };
       if (res.ok) {
+        try {
+          window.sessionStorage.removeItem(draftKey(productId));
+        } catch {}
         onSent();
         return;
       }
@@ -211,6 +298,7 @@ function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCanc
           id={`${uid}-title`}
           className={styles.input}
           value={title}
+          placeholder={isNewDesign ? "Give your review a title" : undefined}
           maxLength={REVIEW_TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
           aria-invalid={Boolean(errors.title)}
@@ -225,6 +313,7 @@ function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCanc
           id={`${uid}-body`}
           className={styles.textarea}
           value={body}
+          placeholder={isNewDesign ? "Start writing here" : undefined}
           rows={5}
           maxLength={REVIEW_BODY_MAX}
           onChange={(e) => {
@@ -244,22 +333,24 @@ function ReviewForm({ productId, onCancel, onSent }: { productId: string; onCanc
 
       <div className={styles.actions}>
         <button type="submit" className={styles.submit} disabled={sending} aria-busy={sending}>
-          {sending ? "Sending…" : "Send review"}
+          {sending ? "Sending…" : isNewDesign ? "Submit review" : "Send review"}
         </button>
         <button type="button" className={styles.cancel} onClick={onCancel} disabled={sending}>
-          Cancel
+          {isNewDesign ? "Cancel review" : "Cancel"}
         </button>
       </div>
-      <p className={styles.hint}>Reviews are checked by our team before they appear.</p>
+      <p className={styles.hint}>
+        {signInHref ? "You will sign in before it is sent, and your review will be kept. " : ""}Reviews are checked by our team before they appear.
+      </p>
     </form>
   );
 }
 
 /** Read-only stars; fills to the nearest half for averages. */
-function Stars({ rating, size }: { rating: number; size: number }) {
+function Stars({ rating, size, label }: { rating: number; size: number; label?: string }) {
   const rounded = Math.round(rating * 2) / 2;
   return (
-    <span className={styles.stars} role="img" aria-label={`${rating.toFixed(1).replace(/\.0$/, "")} out of 5 stars`}>
+    <span className={styles.stars} role="img" aria-label={label ?? `${rating.toFixed(1).replace(/\.0$/, "")} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => {
         const fill = rounded >= i ? 1 : rounded >= i - 0.5 ? 0.5 : 0;
         return (

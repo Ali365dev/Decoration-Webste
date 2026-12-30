@@ -74,7 +74,7 @@ export function TrackOrderForm({ defaultOrder = "" }: { defaultOrder?: string })
         <button
           type="submit"
           disabled={loading}
-          className="rounded-pill bg-ink px-8 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#f05e2d] disabled:opacity-50"
+          className="rounded-pill bg-ink px-8 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#c2410c] disabled:opacity-50"
         >
           {loading ? "Looking up…" : "Track order"}
         </button>
@@ -103,7 +103,7 @@ export function TrackOrderForm({ defaultOrder = "" }: { defaultOrder?: string })
                       <span
                         className={`flex size-6 items-center justify-center rounded-full border ${
                           done || active
-                            ? "border-[#f05e2d] bg-[#f05e2d] text-white"
+                            ? "border-[#c2410c] bg-[#c2410c] text-white"
                             : "border-line bg-paper text-transparent"
                         }`}
                       >
@@ -111,7 +111,7 @@ export function TrackOrderForm({ defaultOrder = "" }: { defaultOrder?: string })
                       </span>
                       {index < STEPS.length - 1 ? (
                         <span
-                          className={`mt-1 w-px flex-1 ${done ? "bg-[#f05e2d]" : "bg-line"}`}
+                          className={`mt-1 w-px flex-1 ${done ? "bg-[#c2410c]" : "bg-line"}`}
                           aria-hidden
                         />
                       ) : null}
@@ -120,7 +120,7 @@ export function TrackOrderForm({ defaultOrder = "" }: { defaultOrder?: string })
                       <p className={`text-[15px] ${done || active ? "text-ink" : "text-grey"}`}>
                         {step.label}
                         {active ? (
-                          <span className="ml-2 text-[12px] font-medium uppercase tracking-wide text-[#f05e2d]">
+                          <span className="ml-2 text-[12px] font-medium uppercase tracking-wide text-[#c2410c]">
                             Now
                           </span>
                         ) : null}

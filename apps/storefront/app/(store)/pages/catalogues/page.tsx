@@ -49,10 +49,10 @@ export default function CataloguesPage() {
                     <ArrowRight
                       size={18}
                       strokeWidth={1.5}
-                      className="mt-1 shrink-0 text-body transition-colors group-hover:text-[#f05e2d]"
+                      className="mt-1 shrink-0 text-body transition-colors group-hover:text-[#c2410c]"
                     />
                   </div>
-                  <p className="mt-2 font-mono text-[12px] text-grey">{catalogue.pages} pages</p>
+                  <p className="mt-2 text-[12px] text-grey">{catalogue.pages} pages</p>
                 </Link>
               </Reveal>
             ))}

@@ -333,7 +333,7 @@ export const defaultMenus: Record<MenuKey, { name: string; items: NavItemDto[] }
 };
 
 export const defaultContact: SiteContact = {
-  address: "Lahore, Pakistan.",
+  address: "Faisalabad, Pakistan.",
   email: "info@decwalls.com",
   phone: "+92 300 0606662",
   social: [

@@ -123,9 +123,9 @@ export function CartDrawer({
                   minWidth: 20,
                   height: 20,
                   borderRadius: "50%",
-                  background: "#f05e2d",
+                  background: "#c2410c",
                   color: "#fff",
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: 600,
                   lineHeight: 1,
                   padding: "0 5px",
@@ -148,7 +148,7 @@ export function CartDrawer({
               borderRadius: 6,
               border: "none",
               background: "transparent",
-              color: "#888",
+              color: "#6f6a64",
               cursor: "pointer",
               transition: "background 150ms ease, color 150ms ease",
             }}
@@ -158,7 +158,7 @@ export function CartDrawer({
             }}
             onMouseLeave={(e) => {
               (e.currentTarget as HTMLButtonElement).style.background = "transparent";
-              (e.currentTarget as HTMLButtonElement).style.color = "#888";
+              (e.currentTarget as HTMLButtonElement).style.color = "#6f6a64";
             }}
           >
             <IconClose />
@@ -179,7 +179,7 @@ export function CartDrawer({
               textAlign: "center",
             }}
           >
-            <p style={{ fontSize: 14, color: "#888", margin: 0 }}>
+            <p style={{ fontSize: 14, color: "#6f6a64", margin: 0 }}>
               Your bag is empty
             </p>
             <Link
@@ -254,8 +254,8 @@ export function CartDrawer({
                     <p
                       style={{
                         margin: "4px 0 0",
-                        fontSize: 11,
-                        color: "#888",
+                        fontSize: 12,
+                        color: "#6f6a64",
                       }}
                     >
                       {describeLine(item.size, item.addons)}
@@ -309,8 +309,8 @@ export function CartDrawer({
                       type="button"
                       onClick={() => removeItem(item.id)}
                       style={{
-                        fontSize: 11,
-                        color: "#888",
+                        fontSize: 12,
+                        color: "#6f6a64",
                         background: "none",
                         border: "none",
                         cursor: "pointer",
@@ -323,7 +323,7 @@ export function CartDrawer({
                         (e.currentTarget as HTMLButtonElement).style.color = "#111";
                       }}
                       onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLButtonElement).style.color = "#888";
+                        (e.currentTarget as HTMLButtonElement).style.color = "#6f6a64";
                       }}
                     >
                       Remove
@@ -352,7 +352,7 @@ export function CartDrawer({
               marginBottom: 20,
             }}
           >
-            <span style={{ fontSize: 13, color: "#888" }}>Subtotal</span>
+            <span style={{ fontSize: 13, color: "#6f6a64" }}>Subtotal</span>
             <span
               style={{
                 fontSize: 15,

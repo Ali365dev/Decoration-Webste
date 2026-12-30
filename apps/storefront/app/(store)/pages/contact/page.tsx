@@ -44,7 +44,7 @@ export default function ContactPage() {
                   <div>
                     <p className="text-[12px] uppercase tracking-[0.1em] text-grey">{label}</p>
                     {href ? (
-                      <a href={href} className="text-[15px] text-ink transition-colors hover:text-[#f05e2d]">
+                      <a href={href} className="text-[15px] text-ink transition-colors hover:text-[#c2410c]">
                         {value}
                       </a>
                     ) : (

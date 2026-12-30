@@ -60,16 +60,15 @@ export default async function BlogPostPage({
         </Link>
 
         <header className="mx-auto mt-8 max-w-[720px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f05e2d]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#c2410c]">
             {post.category}
           </p>
           <h1
-            className="mt-4 text-[clamp(2rem,4.5vw,3rem)] font-medium leading-[1.14] text-ink"
-            style={{ fontFamily: "var(--font-playfair), serif" }}
+            className="mt-4 text-[clamp(2rem,4.5vw,3rem)] font-bold tracking-[-0.02em] leading-[1.14] text-ink"
           >
             {post.title}
           </h1>
-          <p className="mt-5 font-mono text-[12px] text-grey">
+          <p className="mt-5 text-[12px] text-grey">
             {post.date} · {post.readMinutes} min read
           </p>
         </header>
@@ -113,7 +112,7 @@ export default async function BlogPostPage({
                     className="object-cover transition-transform duration-[0.5s] ease-[ease] group-hover:scale-[1.03]"
                   />
                 </div>
-                <h3 className="mt-4 text-[17px] font-medium leading-snug text-ink transition-colors group-hover:text-[#f05e2d]">
+                <h3 className="mt-4 text-[17px] font-medium leading-snug text-ink transition-colors group-hover:text-[#c2410c]">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-[14px] leading-[1.7] text-body">{item.excerpt}</p>

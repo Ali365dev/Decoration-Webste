@@ -12,7 +12,7 @@
   min-height: 100vh;
   background: #f7f5f2;
   color: var(--ink-2);
-  font-family: var(--font-montserrat, Montserrat, sans-serif);
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: 14px;
   line-height: 1.6;
 }
@@ -46,7 +46,7 @@
   margin: 0;
   color: var(--ink);
   font-size: 30px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.2;
 }
 .titleCount { color: var(--ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -194,7 +194,7 @@
   text-align: center;
 }
 .emptyIcon { margin-bottom: 8px; color: var(--ink-3); }
-.emptyTitle { margin: 0; color: var(--ink); font-size: 18px; font-weight: 500; }
+.emptyTitle { margin: 0; color: var(--ink); font-size: 18px; font-weight: 700; }
 .emptyText { max-width: 360px; margin: 0 0 16px; color: var(--ink-2); }
 .empty .primaryBtn { width: auto; }
 

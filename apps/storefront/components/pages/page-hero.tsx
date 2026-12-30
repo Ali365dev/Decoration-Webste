@@ -39,14 +39,16 @@ export function PageHero({
           }`}
         >
           <div className="max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f05e2d]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-[#c2410c]">
               {eyebrow}
             </p>
             <h1
-              className="mt-4 text-[clamp(2rem,4.5vw,3.25rem)] font-medium leading-[1.12] text-ink"
-              style={{ fontFamily: "var(--font-playfair), serif" }}
+              className="mt-4 text-[clamp(2rem,4.5vw,3.25rem)] font-bold tracking-[-0.02em] leading-[1.12] text-ink"
             >
-              {title}
+              {/* Keep hyphenated words such as "well-dressed" on one line. */}
+              {title.split(/(\S+-\S+)/).map((part, index) =>
+                index % 2 ? <span key={index} className="whitespace-nowrap">{part}</span> : part,
+              )}
             </h1>
             <span className="mt-5 block h-px w-14 bg-[#f05e2d]" aria-hidden />
             {intro ? (

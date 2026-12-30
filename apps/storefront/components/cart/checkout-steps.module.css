@@ -16,7 +16,7 @@
 }
 .done:not(:last-child)::after { background: #111; }
 
-.link { display: grid; justify-items: center; gap: 6px; color: #8a847c; font-size: 12px; line-height: 1.3; text-decoration: none; }
+.link { display: grid; justify-items: center; gap: 6px; color: #6f6a64; font-size: 12px; line-height: 1.3; text-decoration: none; }
 a.link:hover .label { color: #111; text-decoration: underline; text-underline-offset: 3px; }
 a.link:focus-visible { outline: 2px solid #111; outline-offset: 4px; border-radius: 4px; }
 

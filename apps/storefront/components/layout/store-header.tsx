@@ -155,7 +155,7 @@ function CountBadge({ count }: { count?: number }) {
   return (
     <span
       key={count}
-      className="badge-pop absolute -right-1.5 -top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#f05e2d] px-[3px] text-[9px] font-medium leading-none text-white"
+      className="badge-pop absolute -right-2.5 -top-2 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#c2410c] px-[3px] text-[12px] font-medium leading-none text-white"
     >
       {count}
     </span>
@@ -186,7 +186,7 @@ function MenuImageCard({
           />
         </div>
         <div className="pt-3">
-          <h3 className="text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] text-ink transition-colors duration-[0.3s] group-hover/card:text-[#f05e2d]">
+          <h3 className="text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] text-ink transition-colors duration-[0.3s] group-hover/card:text-[#c2410c]">
             {item.label}
           </h3>
           <p className="mt-1 text-[12px] font-normal text-body">
@@ -240,8 +240,8 @@ function MegaPanel({
                   setPreviewId(child.id);
                 }}
                 onClick={onNavigate}
-                className={`mega-link py-3.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#111111] transition-colors duration-[0.35s] ease-[ease] hover:text-[#f05e2d] ${
-                  selected ? "mega-link-active text-[#f05e2d]" : ""
+                className={`mega-link py-3.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#111111] transition-colors duration-[0.35s] ease-[ease] hover:text-[#c2410c] ${
+                  selected ? "mega-link-active text-[#c2410c]" : ""
                 }`}
               >
                 {child.label}
@@ -263,7 +263,7 @@ function MegaPanel({
                   onMouseEnter={() => setPreviewId(col.id)}
                   onFocus={() => setPreviewId(col.id)}
                   onClick={onNavigate}
-                  className="mega-col-title whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.06em] text-[#111111] transition-colors duration-[0.35s] hover:text-[#f05e2d]"
+                  className="mega-col-title whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.06em] text-[#111111] transition-colors duration-[0.35s] hover:text-[#c2410c]"
                 >
                   {col.label}
                 </Link>
@@ -276,7 +276,7 @@ function MegaPanel({
                           onMouseEnter={() => setPreviewId(link.id)}
                           onFocus={() => setPreviewId(link.id)}
                           onClick={onNavigate}
-                          className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.025em] text-body transition-colors duration-[0.35s] hover:text-[#f05e2d]"
+                          className="whitespace-nowrap text-[12px] font-medium uppercase tracking-[0.025em] text-body transition-colors duration-[0.35s] hover:text-[#c2410c]"
                         >
                           {link.label}
                         </Link>
@@ -331,7 +331,7 @@ function MobileBranch({
           href={item.href}
           onClick={onNavigate}
           className={`flex-1 py-3.5 text-base font-medium uppercase tracking-[0.02em] ${
-            item.label === "SALE" ? "text-[#ff0000]" : "text-ink"
+            item.label === "SALE" ? "text-[#c2410c]" : "text-ink"
           }`}
         >
           {item.label}
@@ -625,7 +625,7 @@ export function StoreHeader({
                     href={item.href}
                     aria-expanded={hasMenu ? isOpen : undefined}
                     aria-haspopup={hasMenu ? "true" : undefined}
-                    className={`nav-link inline-flex items-center whitespace-nowrap px-[clamp(7px,0.72vw,15px)] py-[10px] font-sans text-[clamp(11px,0.85vw,14px)] leading-[17px] tracking-normal uppercase transition-colors duration-300 ease-[ease] ${
+                    className={`nav-link inline-flex items-center whitespace-nowrap px-[clamp(7px,0.72vw,15px)] py-[10px] font-sans text-[clamp(12px,0.85vw,14px)] leading-[17px] tracking-normal uppercase transition-colors duration-300 ease-[ease] ${
                       item.id === "home" ? "font-semibold" : "font-medium"
                     } ${
                       sale
@@ -636,8 +636,8 @@ export function StoreHeader({
                           : "text-[#c2410c] hover:text-[#9a3412]"
                         : transparent
                         ? "text-white hover:text-white/75"
-                        : "text-[#111111] hover:text-[#f05e2d]"
-                    } ${isOpen ? "text-[#f05e2d]" : ""}`}
+                        : "text-[#111111] hover:text-[#c2410c]"
+                    } ${isOpen ? "text-[#c2410c]" : ""}`}
                     onClick={() => showMenu(null)}
                   >
                     {item.label}

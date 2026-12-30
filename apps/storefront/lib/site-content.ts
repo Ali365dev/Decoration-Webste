@@ -4,9 +4,11 @@
  * components stay about layout, not prose.
  */
 
+import { DELIVERY_TIME } from "./store-facts";
+
 export const COMPANY = {
   name: "Dec Walls",
-  city: "Lahore, Pakistan",
+  city: "Faisalabad, Pakistan",
   email: "info@decwalls.com",
   phone: "+92 300 0606662",
   phoneHref: "+923000606662",
@@ -31,7 +33,7 @@ export const ABOUT = {
   title: "Textiles made to live with, not just look at",
   image: "/home/banner-a2.jpg",
   lead:
-    "Dec Walls began in a small Lahore workshop with a simple idea: a home feels finished when its fabrics feel right underfoot and against the skin. We make bedding, bath, dining and living textiles that earn their place through daily use.",
+    "Dec Walls began in a small Faisalabad workshop with a simple idea: a home feels finished when its fabrics feel right underfoot and against the skin. We make bedding, bath, dining and living textiles that earn their place through daily use.",
   paragraphs: [
     "Every collection starts with the cloth. We weave with long-staple cotton and linen, wash it so it softens the way a favourite sheet does, and finish it in small batches we can actually inspect. Nothing leaves the workshop that we would not put on our own beds.",
     "We work directly with the mills and the hands that cut, stitch and press, which keeps the chain short and the quality honest. It also means we can keep prices fair without thinning the thread count or cutting the corners you would only notice months later.",
@@ -51,7 +53,7 @@ export const ABOUT = {
     },
   ],
   stats: [
-    { figure: "2019", label: "Founded in Lahore" },
+    { figure: "2019", label: "Founded in Faisalabad" },
     { figure: "40,000+", label: "Homes furnished" },
     { figure: "6", label: "Rooms we dress" },
   ],
@@ -189,7 +191,7 @@ export const FAQS: { category: string; items: { q: string; a: string }[] }[] = [
     items: [
       {
         q: "How long will my order take to arrive?",
-        a: "Orders within Pakistan are delivered in 2 to 5 working days. You get an SMS with a tracking number the moment your parcel leaves our workshop.",
+        a: `Orders within Pakistan are delivered in ${DELIVERY_TIME}. You get an SMS with a tracking number the moment your parcel leaves our workshop.`,
       },
       {
         q: "Do you offer cash on delivery?",
@@ -232,39 +234,18 @@ export const FAQS: { category: string; items: { q: string; a: string }[] }[] = [
 export type Store = {
   name: string;
   city: string;
-  address: string;
+  /** Street address. The "Get directions" link shows once this is filled in. */
+  street?: string;
   phone: string;
   hours: string;
 };
 
 export const STORES: Store[] = [
   {
-    name: "Dec Walls Gulberg",
-    city: "Lahore",
-    address: "Main Boulevard, Gulberg III, Lahore",
-    phone: "+92 300 0606662",
-    hours: "Mon–Sat, 11am–9pm",
-  },
-  {
-    name: "Dec Walls DHA",
-    city: "Lahore",
-    address: "Commercial Broadway, Phase 8, DHA, Lahore",
-    phone: "+92 300 0606663",
-    hours: "Mon–Sat, 11am–9pm",
-  },
-  {
-    name: "Dec Walls Clifton",
-    city: "Karachi",
-    address: "Zamzama Boulevard, Clifton, Karachi",
-    phone: "+92 300 0606664",
-    hours: "Mon–Sat, 11am–9pm",
-  },
-  {
-    name: "Dec Walls F-7",
-    city: "Islamabad",
-    address: "Jinnah Super Market, F-7 Markaz, Islamabad",
-    phone: "+92 300 0606665",
-    hours: "Mon–Sat, 11am–9pm",
+    name: "Dec Walls Faisalabad",
+    city: COMPANY.city,
+    phone: COMPANY.phone,
+    hours: COMPANY.hours,
   },
 ];
 

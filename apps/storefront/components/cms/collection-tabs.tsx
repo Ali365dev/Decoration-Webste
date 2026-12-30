@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
+import { usePointerOnly } from "@/hooks/use-pointer-only";
+import { isNewDesign } from "@/lib/landing-design";
 import styles from "./collection-tabs.module.css";
 
 type Tab = { label: string; collectionSlug: string };
@@ -50,6 +52,8 @@ export function CollectionTabs({
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  usePointerOnly(copyRef);
   const progressRef = useRef<HTMLSpanElement>(null);
   const [loop, setLoop] = useState(false);
   const [overflows, setOverflows] = useState(false);
@@ -228,7 +232,7 @@ export function CollectionTabs({
 
   return (
     <section className={styles.section} aria-label={activeTab ? `${activeTab.label} products` : "Products"}>
-      <div className="container-page">
+      <div className={`container-page ${isNewDesign ? styles.wide : ""}`}>
         <div className={styles.head}>
           {titled ? (
             <h2 id={`${uid}-title`} className={styles.heading}>{heading}</h2>
@@ -318,7 +322,7 @@ export function CollectionTabs({
               </div>
               {loop ? (
                 // A second copy for the seamless loop; hidden from keyboards and screen readers.
-                <div className={styles.set} aria-hidden="true" inert>
+                <div ref={copyRef} className={styles.set} aria-hidden="true">
                   {renderSet(true)}
                 </div>
               ) : null}

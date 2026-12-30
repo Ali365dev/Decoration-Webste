@@ -50,7 +50,7 @@ const SLIDES: Record<string, Partial<Slide>> = {
 const WALL_ART_TILE: Tile = {
   label: "Wall Art",
   href: "/collections/canvas-and-wall-art",
-  image: `${CLOUD}/v1/dec-walls/products/csv/csv-product-20.jpg`,
+  image: "/home/rooms/wall-art-white-wall.webp",
   ctaLabel: "Shop wall art",
 };
 
@@ -84,6 +84,9 @@ const sampleQuotes = new Set(
     .filter((block) => block.type === "customer_reviews")
     .flatMap((block) => ((block.data.reviews as Review[] | undefined) ?? []).map((review) => review.quote)),
 );
+
+/** The heading the section was first saved with; a heading written in the dashboard is kept. */
+const DEFAULT_REVIEWS_HEADING = "What Our Customers Say";
 
 function fixSlide(slide: Slide): Slide {
   if (slide.ctaHref !== "/collections/new-in") return slide;
@@ -121,9 +124,10 @@ function fixBlock(block: CmsBlockDto): CmsBlockDto | null {
         : block;
     }
     case "customer_reviews": {
-      // Sample quotes are not customers' words. Approved reviews replace them and bring the section back.
+      // Sample quotes are not customers' words, so only real ones stay. With none, the section invites the first.
       const reviews = ((data.reviews as Review[] | undefined) ?? []).filter((review) => !sampleQuotes.has(review.quote));
-      return reviews.length ? { ...block, data: { ...data, reviews } } : null;
+      const heading = data.heading && data.heading !== DEFAULT_REVIEWS_HEADING ? data.heading : "Let customers speak for us";
+      return { ...block, data: { ...data, heading, reviews } };
     }
     // The footer directly below already has a signup form.
     case "newsletter":

@@ -9,6 +9,13 @@
   background: #fff;
 }
 
+/* New design: the row runs close to the screen edges, wider than .container-page allows. */
+.section .wide { width: 100%; padding-inline: 16px; }
+
+@media (min-width: 768px) {
+  .section .wide { padding-inline: 24px; }
+}
+
 /* ── Header: tabs left, controls right ── */
 
 .head {

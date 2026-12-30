@@ -15,7 +15,8 @@
   color: #fff;
   font-size: 13px;
   font-weight: 500;
-  box-shadow: 0 6px 24px rgba(17, 17, 17, 0.18);
+  /* The light ring keeps the button visible over the dark footer. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 6px 24px rgba(17, 17, 17, 0.18);
   transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 .float:hover { background: #2a2a2a; transform: translateY(-2px); }

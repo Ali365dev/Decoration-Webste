@@ -69,7 +69,7 @@ export function CategorySlider({ tiles }: { tiles: Tile[] }) {
                 className="object-cover transition-transform duration-500 ease-[ease] group-hover:scale-[1.07]"
               />
             </span>
-            <span className="mt-[var(--space-10)] block text-[length:var(--btn-font-size)] font-medium uppercase tracking-[0.06em] text-ink transition-colors duration-[0.4s] ease-[ease] group-hover:text-[#f05e2d] text-center">
+            <span className="mt-[var(--space-10)] block text-[length:var(--btn-font-size)] font-medium uppercase tracking-[0.06em] text-ink transition-colors duration-[0.4s] ease-[ease] group-hover:text-[#c2410c] text-center">
               {tile.label}
             </span>
           </Link>

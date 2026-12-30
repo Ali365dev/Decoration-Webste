@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { isNewDesign } from "@/lib/landing-design";
+import styles from "./product-detail.module.css";
 
 export function ProductGallery({
   productName,
@@ -22,6 +24,15 @@ export function ProductGallery({
 }) {
   const touchStart = useRef<number | null>(null);
   const zoom = useHoverZoom();
+  const thumbsRef = useRef<HTMLDivElement>(null);
+
+  // Keep the chosen thumbnail in view when the strip is wider than its space.
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    const thumb = strip?.children[index] as HTMLElement | undefined;
+    if (strip && thumb) strip.scrollTo({ left: thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2 });
+  }, [index]);
+
   const move = (direction: -1 | 1) => {
     onIndexChange((index + direction + photos.length) % photos.length);
   };
@@ -54,7 +65,7 @@ export function ProductGallery({
             />
           ) : null}
         </div>
-        {photos.length > 1 ? (
+        {photos.length > 1 && !isNewDesign ? (
           <>
             <button className="gallery-arrow gallery-arrow-left" type="button" aria-label="Previous image" onClick={() => move(-1)}>
               <ChevronLeft size={20} />
@@ -98,7 +109,13 @@ export function ProductGallery({
         document.body,
       ) : null}
       {photos.length > 1 ? (
-        <div className="product-thumbnails" aria-label="Product images">
+        <div className={isNewDesign ? styles.thumbStrip : "contents"}>
+        {isNewDesign ? (
+          <button type="button" className={styles.thumbArrow} aria-label="Previous image" onClick={() => move(-1)}>
+            <ChevronLeft size={22} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        ) : null}
+        <div ref={thumbsRef} className="product-thumbnails" role="group" aria-label="Product images">
           {photos.map((photo, photoIndex) => (
             <button
               key={photo}
@@ -108,9 +125,15 @@ export function ProductGallery({
               onClick={() => onIndexChange(photoIndex)}
               className={index === photoIndex ? "thumbnail-active" : ""}
             >
-              <Image src={photo} alt="" fill sizes="90px" className="object-cover" />
+              <Image src={photo} alt="" fill sizes="120px" className="object-cover" />
             </button>
           ))}
+        </div>
+        {isNewDesign ? (
+          <button type="button" className={styles.thumbArrow} aria-label="Next image" onClick={() => move(1)}>
+            <ChevronRight size={22} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        ) : null}
         </div>
       ) : null}
       {photos.length > 1 ? (

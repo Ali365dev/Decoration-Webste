@@ -2,11 +2,13 @@
 
 import type { ProductDto } from "@dec-walls/types";
 import Link from "next/link";
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { motion, useInView, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { CmsImage } from "@/components/cms/cms-image";
 import { ProductCard } from "@/components/product/product-card";
+import { usePointerOnly } from "@/hooks/use-pointer-only";
+import { isNewDesign } from "@/lib/landing-design";
 
 type CategoryNav = { label: string; href: string };
 
@@ -15,6 +17,9 @@ const CARD_WIDTH_DESKTOP = 310;
 const CARD_WIDTH_MOBILE = 230;
 /** Fade-out time before products swap; matches .collection-tabs-grid in globals.css. */
 const SWAP_OUT_MS = 320;
+/** Speed of the automatic scroll in px per millisecond, and its wait after a swipe or arrow. Same as CollectionTabs. */
+const DRIFT = 0.032;
+const RESUME_MS = 2600;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -85,13 +90,22 @@ export function CategoryShowcase({
   const viewportRef = useRef<HTMLDivElement>(null);
   // Cards rise in one after another the first time the row scrolls into view.
   const rowSeen = useInView(viewportRef, { once: true, amount: 0.2 });
-  const [offset, setOffset] = useState(0);
-  const [maxOffset, setMaxOffset] = useState(0);
+  const setRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  usePointerOnly(copyRef);
+  const [overflows, setOverflows] = useState(false);
   const [startPad, setStartPad] = useState(0);
   // Narrower cards on small screens so the carousel never overflows a phone
   // viewport while still keeping the "peek" of the next card.
   const [cardWidth, setCardWidth] = useState(CARD_WIDTH_DESKTOP);
-  const step = cardWidth + GAP;
+  // The list is rendered twice so the row can scroll on without a visible end.
+  const loop = overflows && products.length > 1;
+
+  // Scroll state lives in refs so the animation frame never re-renders React.
+  const pos = useRef(0);
+  const hovering = useRef(false);
+  const focused = useRef(false);
+  const resumeAt = useRef(0);
 
   useEffect(() => {
     function recalc() {
@@ -101,7 +115,7 @@ export function CategoryShowcase({
       const localStep = width + GAP;
       const totalW = products.length * localStep - GAP;
       const overflow = totalW - vw;
-      setMaxOffset(Math.max(0, overflow));
+      setOverflows(overflow > 0);
       setStartPad(overflow <= 0 ? Math.max(0, Math.floor((vw - totalW) / 2)) : 0);
     }
     recalc();
@@ -116,43 +130,93 @@ export function CategoryShowcase({
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShownIndex(index);
-      setOffset(0);
       return;
     }
     setPhase("out");
     swapTimer.current = window.setTimeout(() => {
       setShownIndex(index);
-      setOffset(0);
       setPhase("in");
     }, SWAP_OUT_MS);
   }
 
-  function advance() {
-    setOffset((prev) => Math.min(prev + step, maxOffset));
+  // A new category starts from its first product.
+  useLayoutEffect(() => {
+    pos.current = 0;
+    if (viewportRef.current) viewportRef.current.scrollLeft = 0;
+  }, [shownIndex]);
+
+  const cycle = () => (setRef.current?.offsetWidth ?? 0) + GAP;
+
+  // Scrolls the row slowly by itself. Waits while someone points at it, tabs into it or swipes it,
+  // while it is off screen, and for people who prefer less motion.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || !loop || !isNewDesign) return;
+    let onScreen = false;
+    let frame = 0;
+    let last = performance.now();
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? false;
+    });
+    observer.observe(viewport);
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(now - last, 120);
+      last = now;
+      if (Math.abs(viewport.scrollLeft - pos.current) > 2) pos.current = viewport.scrollLeft;
+      if (now >= resumeAt.current) {
+        if (!reduceMotion && onScreen && phase === "idle" && !hovering.current && !focused.current) {
+          pos.current += DRIFT * elapsed;
+          viewport.scrollLeft = pos.current;
+        }
+        // The second copy is identical, so jumping back one full list is invisible.
+        const width = cycle();
+        if (width > GAP && pos.current >= width) {
+          pos.current -= width;
+          viewport.scrollLeft = pos.current;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [loop, phase, reduceMotion]);
+
+  function pause(ms = RESUME_MS) {
+    resumeAt.current = performance.now() + ms;
   }
 
-  function retreat() {
-    setOffset((prev) => Math.max(prev - step, 0));
+  function step(direction: 1 | -1) {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const distance = cardWidth + GAP;
+    pause();
+    // Hop to the same spot in the other copy first when the step would run past an end.
+    if (loop && direction < 0 && viewport.scrollLeft < distance) viewport.scrollLeft += cycle();
+    if (loop && direction > 0 && viewport.scrollLeft >= cycle()) viewport.scrollLeft -= cycle();
+    pos.current = viewport.scrollLeft;
+    viewport.scrollBy({ left: direction * distance, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
-  // The row moves by transform, so map a horizontal swipe to one step.
-  // Vertical drags fall through to page scroll.
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  function onTouchStart(e: React.TouchEvent) {
-    const t = e.touches[0];
-    if (t) touchStart.current = { x: t.clientX, y: t.clientY };
-  }
-  function onTouchEnd(e: React.TouchEvent) {
-    const start = touchStart.current;
-    const t = e.changedTouches[0];
-    touchStart.current = null;
-    if (!start || !t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-    if (dx < 0) advance();
-    else retreat();
-  }
+  const renderSet = (copy: boolean) =>
+    products.map((product, index) => (
+      <div
+        // Re-key per category so each switch replays the entrance animation.
+        key={`${shownIndex}-${product.id}`}
+        className={`shrink-0 ${phase === "in" || rowSeen ? "collection-tabs-item" : "showcase-card-pending"}`}
+        style={{ width: cardWidth, animationDelay: `${Math.min(index, 5) * 80}ms` }}
+        onAnimationEnd={(e) => {
+          if (!copy && e.target === e.currentTarget && index === Math.min(products.length - 1, 5)) {
+            setPhase("idle");
+          }
+        }}
+      >
+        <ProductCard product={product} centered compact />
+      </div>
+    ));
 
   return (
     <section className="category-showcase bg-paper pb-5 pt-10 md:pt-14">
@@ -243,8 +307,8 @@ export function CategoryShowcase({
                   type="button"
                   aria-current={isActive ? "true" : undefined}
                   onClick={() => selectCategory(index)}
-                  className={`showcase-nav-link text-center text-[11px] font-medium uppercase tracking-[0.13em] transition-colors duration-300 ${
-                    isActive ? "text-[#f05e2d]" : "text-body hover:text-[#f05e2d]"
+                  className={`showcase-nav-link text-center text-[12px] font-medium uppercase tracking-[0.13em] transition-colors duration-300 ${
+                    isActive ? "text-[#c2410c]" : "text-body hover:text-[#c2410c]"
                   }`}
                 >
                   {item.label}
@@ -270,9 +334,9 @@ export function CategoryShowcase({
                   key={index}
                   type="button"
                   onClick={() => selectCategory(index)}
-                  className={`shrink-0 whitespace-nowrap rounded-pill border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.1em] transition-colors duration-200 ${
+                  className={`shrink-0 whitespace-nowrap rounded-pill border px-4 py-2 text-[12px] font-medium uppercase tracking-[0.1em] transition-colors duration-200 ${
                     isActive
-                      ? "border-[#f05e2d] bg-[#f05e2d] text-white"
+                      ? "border-[#c2410c] bg-[#c2410c] text-white"
                       : "border-line-soft text-body"
                   }`}
                 >
@@ -284,47 +348,43 @@ export function CategoryShowcase({
 
           <div
             ref={viewportRef}
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-            className="touch-pan-y overflow-hidden px-4 pb-10 pt-6 sm:mr-4 sm:px-6"
+            onMouseEnter={() => (hovering.current = true)}
+            onMouseLeave={() => {
+              hovering.current = false;
+              pause(800);
+            }}
+            onFocus={(e) => (focused.current = e.target.matches(":focus-visible"))}
+            onBlur={() => (focused.current = false)}
+            onTouchStart={() => pause(60_000)}
+            onTouchEnd={() => {
+              // Phones also send mouse-enter on a tap, with no mouse-leave after it.
+              hovering.current = false;
+              pause();
+            }}
+            onTouchCancel={() => pause()}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) pause();
+            }}
+            className="overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pb-10 pt-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:mr-4 sm:px-6 [&::-webkit-scrollbar]:hidden"
           >
             <div
               aria-busy={phase === "out"}
               className={`collection-tabs-grid ${phase === "out" ? "is-out" : ""}`}
             >
-            <div
-              className="flex gap-5"
-              style={{
-                paddingLeft: startPad,
-                transform: `translateX(-${offset > 0 ? offset + 24 : offset}px)`,
-                transition: "transform 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-                willChange: "transform",
-              }}
-            >
-              {products.map((product, index) => (
-                <div
-                  // Re-key per category so each switch replays the entrance animation.
-                  key={`${shownIndex}-${product.id}`}
-                  className={`shrink-0 ${phase === "in" || rowSeen ? "collection-tabs-item" : "showcase-card-pending"}`}
-                  style={{ width: cardWidth, animationDelay: `${Math.min(index, 5) * 80}ms` }}
-                  onAnimationEnd={(e) => {
-                    if (e.target === e.currentTarget && index === Math.min(products.length - 1, 5)) {
-                      setPhase("idle");
-                    }
-                  }}
-                >
-                  <ProductCard product={product} centered compact />
-                </div>
-              ))}
-            </div>
+              <div className="flex w-max gap-5" style={{ paddingLeft: startPad }}>
+                <div ref={setRef} className="flex gap-5">{renderSet(false)}</div>
+                {loop ? (
+                  <div ref={copyRef} className="flex gap-5" aria-hidden="true">{renderSet(true)}</div>
+                ) : null}
+              </div>
             </div>
           </div>
 
           {/* Left arrow */}
-          {offset > 0 && (
+          {overflows && (
             <button
               type="button"
-              onClick={retreat}
+              onClick={() => step(-1)}
               aria-label="Previous products"
               style={{ top: `calc(1.5rem + ${(cardWidth * 4) / 6}px)`, transform: "translateY(-50%)" }}
               className="absolute left-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper shadow-md transition-all duration-200 hover:border-ink hover:bg-ink hover:text-white"
@@ -334,10 +394,10 @@ export function CategoryShowcase({
           )}
 
           {/* Right arrow */}
-          {offset < maxOffset && (
+          {overflows && (
             <button
               type="button"
-              onClick={advance}
+              onClick={() => step(1)}
               aria-label="Next products"
               style={{ top: `calc(1.5rem + ${(cardWidth * 4) / 6}px)`, transform: "translateY(-50%)" }}
               className="absolute right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper shadow-md transition-all duration-200 hover:border-ink hover:bg-ink hover:text-white"

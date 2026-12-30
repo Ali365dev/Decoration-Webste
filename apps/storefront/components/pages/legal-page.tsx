@@ -29,7 +29,7 @@ export function LegalPage({ page }: { page: PolicyPage }) {
         <div className="container-page grid gap-12 lg:grid-cols-[220px_1fr] lg:gap-16">
           <aside className="hidden lg:block">
             <nav className="sticky top-[180px]" aria-label="On this page">
-              <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-grey">
+              <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.16em] text-grey">
                 On this page
               </p>
               <ul className="space-y-3">

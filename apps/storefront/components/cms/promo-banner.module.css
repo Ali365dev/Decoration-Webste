@@ -1,10 +1,10 @@
 /* Promo band. Same quiet system as the bag and checkout: warm neutral surface, hairlines,
-   Playfair headline, black pill button. The photo carries the colour. Dark tone flips to ink. */
+   bold headline, black pill button. The photo carries the colour. Dark tone flips to ink. */
 
 .band {
   --ink: #111;
   --ink-2: #57534e;
-  --ink-3: #8a847c;
+  --ink-3: #6f6a64;
   --line: rgba(17, 17, 17, 0.08);
   --surface: #f7f5f2;
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -41,9 +41,8 @@
   max-width: 18ch;
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-playfair, serif);
   font-size: clamp(28px, 3.2vw, 44px);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.15;
 }
 
@@ -176,7 +175,7 @@
   align-items: flex-start;
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-montserrat, sans-serif);
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: clamp(30px, 3vw, 46px);
   font-weight: 600;
   line-height: 1.15;

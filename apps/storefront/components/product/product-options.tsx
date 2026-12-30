@@ -2,18 +2,24 @@
 
 import type { AddonGroupDto, ProductDto, ProductVariantDto } from "@dec-walls/types";
 import { optionsForSize } from "@dec-walls/domain/catalog/addons";
-import { Ruler } from "lucide-react";
+import { ChevronDown, Ruler } from "lucide-react";
+import { useId } from "react";
 import { formatRs } from "@/lib/money";
 import { parseDimensions } from "@/lib/dimensions";
 import styles from "./product-detail.module.css";
 import { frameGroup } from "@/lib/variants";
+import { isNewDesign } from "@/lib/landing-design";
 
 export function hasSizeChoice(variants: ProductVariantDto[]): boolean {
   return variants.length > 1;
 }
 
 export { splitSizeTitle } from "@/lib/size-title";
-import { splitSizeTitle } from "@/lib/size-title";
+import { sizeLabel, splitSizeTitle } from "@/lib/size-title";
+import { splitFraming } from "@/lib/framing";
+import { sizeInName } from "@/lib/product-facts";
+
+const WALL_ART_COLLECTION = "canvas-and-wall-art";
 
 // Frame colours drawn on the swatch; unknown names fall back to a neutral moulding.
 const FRAME_COLOURS: [RegExp, string][] = [
@@ -53,6 +59,54 @@ export function ProductOptions({
   const isWallArt = product.productType === "wall_art";
   // Show each size's price only when sizes cost different amounts.
   const pricesDiffer = new Set(variants.map((v) => v.price.amount)).size > 1;
+
+  if (isNewDesign) {
+    const wallArt = isWallArt || Boolean(product.collectionSlugs?.includes(WALL_ART_COLLECTION));
+    const sized = hasSizeChoice(variants) && variant;
+    const framing = frames.length ? splitFraming(frames.map((f) => f.label), frame) : null;
+    if (!sized && !framing && !wallArt) return null;
+    return (
+      <div className="product-options">
+        {sized ? (
+          <OptionSelect
+            name={optionLabel}
+            value={variant.id}
+            options={variants.map((v) => ({ value: v.id, text: sizeLabel(v.title) }))}
+            onChange={(id) => {
+              const next = variants.find((v) => v.id === id);
+              if (next) onVariant(next);
+            }}
+          />
+        ) : wallArt ? (
+          <OptionSelect name={optionLabel} options={only(sizeInName(product.name) ?? "Standard")} />
+        ) : null}
+        {framing ? (
+          <>
+            <OptionSelect
+              name="Framing"
+              value={framing.framing}
+              options={framing.framings.map((text) => ({ value: text, text }))}
+              onChange={(next) => {
+                const label = framing.labelFor(next);
+                if (label) onFrame(label);
+              }}
+            />
+            <OptionSelect
+              name="Frame color"
+              value={frame ?? ""}
+              options={framing.colours.map(({ name, label }) => ({ value: label, text: name }))}
+              onChange={onFrame}
+            />
+          </>
+        ) : wallArt ? (
+          <>
+            <OptionSelect name="Framing" options={only("As shown")} />
+            <OptionSelect name="Frame color" options={only("As shown")} />
+          </>
+        ) : null}
+      </div>
+    );
+  }
 
   if (!hasSizeChoice(variants) && frames.length === 0) return null;
 
@@ -130,6 +184,32 @@ export function ProductOptions({
           </div>
         </fieldset>
       ) : null}
+    </div>
+  );
+}
+
+/** A dropdown with a single entry, for pieces sold one way. */
+const only = (text: string) => [{ value: text, text }];
+
+/** One option as a dropdown, with the current choice repeated in its label. */
+function OptionSelect({ name, value, options, onChange }: {
+  name: string;
+  /** Defaults to the first option. */
+  value?: string;
+  options: { value: string; text: string }[];
+  onChange?: (value: string) => void;
+}) {
+  const id = useId();
+  const current = options.find((option) => option.value === value) ?? options[0];
+  return (
+    <div className={styles.optionSelect}>
+      <label htmlFor={id}><strong>{name}:</strong> {current?.text}</label>
+      <div className={styles.selectBox}>
+        <select id={id} value={current?.value} onChange={(event) => onChange?.(event.target.value)}>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.text}</option>)}
+        </select>
+        <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
+      </div>
     </div>
   );
 }

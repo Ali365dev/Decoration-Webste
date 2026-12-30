@@ -465,6 +465,67 @@ export interface ReviewDto {
   createdAt: string;
 }
 
+/** True when the reviewer has a paid or delivered order for the reviewed product. */
+const verifiedPurchase = sql<boolean>`exists (
+  select 1 from order_items oi join orders o on o.id = oi.order_id
+  where oi.product_id = ${reviewsTable.productId}
+    and o.customer_id = ${reviewsTable.customerId}
+    and o.status in ('paid', 'fulfilled')
+)`;
+
+export interface StoreReviewDto extends ReviewDto {
+  product: { name: string; slug: string; imageUrl: string | null };
+}
+
+/** The newest approved reviews across published products, with the average and count of all of them. */
+export async function getStoreReviews(limit: number): Promise<{ reviews: StoreReviewDto[]; average: number; count: number }> {
+  const db = getDb();
+  if (!db) return { reviews: [], average: 0, count: 0 };
+  const shown = and(eq(reviewsTable.isApproved, REVIEW_APPROVED), eq(productsTable.status, "published"));
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select({
+        id: reviewsTable.id,
+        rating: reviewsTable.rating,
+        title: reviewsTable.title,
+        body: reviewsTable.body,
+        customerName: customersTable.fullName,
+        createdAt: reviewsTable.createdAt,
+        verifiedPurchase,
+        productName: productsTable.name,
+        productSlug: productsTable.slug,
+        imageUrl: sql<string | null>`(
+          select pi.url from product_images pi
+          where pi.product_id = ${reviewsTable.productId}
+          order by pi.is_primary desc, pi.sort_order asc
+          limit 1
+        )`,
+      })
+      .from(reviewsTable)
+      .innerJoin(productsTable, eq(reviewsTable.productId, productsTable.id))
+      .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
+      .where(and(shown, sql`length(trim(coalesce(${reviewsTable.body}, ''))) > 0`))
+      .orderBy(desc(reviewsTable.createdAt))
+      .limit(limit),
+    db
+      .select({ average: sql<number>`coalesce(avg(${reviewsTable.rating}), 0)::float8`, count: sql<number>`count(*)::int` })
+      .from(reviewsTable)
+      .innerJoin(productsTable, eq(reviewsTable.productId, productsTable.id))
+      .where(shown),
+  ]);
+  return {
+    reviews: rows.map(({ productName, productSlug, imageUrl, ...row }) => ({
+      ...row,
+      customerName: reviewerName(row.customerName),
+      createdAt: row.createdAt.toISOString(),
+      verifiedPurchase: Boolean(row.verifiedPurchase),
+      product: { name: productName, slug: productSlug, imageUrl },
+    })),
+    average: totals?.average ?? 0,
+    count: totals?.count ?? 0,
+  };
+}
+
 export async function getProductReviews(productId: string): Promise<ReviewDto[]> {
   const db = getDb();
   if (!db) return [];
@@ -476,13 +537,7 @@ export async function getProductReviews(productId: string): Promise<ReviewDto[]>
       body: reviewsTable.body,
       customerName: customersTable.fullName,
       createdAt: reviewsTable.createdAt,
-      verifiedPurchase: sql<boolean>`exists (
-        select 1 from order_items oi join orders o on o.id = oi.order_id
-        where oi.product_id = ${reviewsTable.productId}
-          and o.customer_id = ${reviewsTable.customerId}
-          and o.status in ('paid', 'fulfilled')
-      )`,
-    })
+      verifiedPurchase,    })
     .from(reviewsTable)
     .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
     .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.isApproved, REVIEW_APPROVED)))

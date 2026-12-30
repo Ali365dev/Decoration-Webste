@@ -33,7 +33,7 @@ export default function FaqsPage() {
               </p>
               <Link
                 href="/pages/contact"
-                className="mt-5 inline-block rounded-pill bg-ink px-7 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#f05e2d]"
+                className="mt-5 inline-block rounded-pill bg-ink px-7 py-3 text-[12px] font-medium uppercase tracking-wide text-white transition-colors hover:bg-[#c2410c]"
               >
                 Contact us
               </Link>

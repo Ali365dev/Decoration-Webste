@@ -14,7 +14,7 @@ type Tile = { label: string; href: string; image: string; badge?: string; ctaLab
 // card = (100% - 32px) / 3  →  33.333% - 10.667px
 // 6 cards + 5 gaps = 2×section + 16px → GSAP distance = section + 16px,
 // which is exactly the offset to the first pixel of card 4. Perfect alignment.
-const CARD_WIDTH = "w-[calc(100vw-48px)] min-[1024px]:w-[calc(33.333%-10.667px)]";
+const CARD_WIDTH = "w-[calc(100vw-48px)] sm:w-[calc(50vw-48px)] min-[1024px]:w-[calc(33.333%-10.667px)]";
 
 // Heading (below the sticky menu), card text and progress bar take about 315px. The photo gets the rest of the screen,
 // so the whole gallery, bar included, is in view while it is pinned.
@@ -100,7 +100,7 @@ export function CategoryScrollGallery({
               className={`group shrink-0 snap-start ${CARD_WIDTH}`}
             >
               {/* Image frame — aspect ratio matches reference: padding-bottom 125% */}
-              <div className={`relative aspect-[3.9/4.6] overflow-hidden bg-canvas ${PHOTO_MAX_HEIGHT}`}>
+              <div className={`relative aspect-[3.9/4.6] w-full overflow-hidden bg-canvas ${PHOTO_MAX_HEIGHT}`}>
                 {/* Full-card link sits behind everything */}
                 <Link
                   href={tile.href}

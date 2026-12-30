@@ -13,13 +13,13 @@
   --header_border_color: #ebebeb;
   --bls__product-name-size: 16px;
   --base-font-weight: 400;
-  --input-placeholder-color: #999999;
+  --input-placeholder-color: #79736c;
   --overlay-bg: rgba(0, 0, 0, 0.5);
   --bls__product-price-color: #555555;
   --btn-border-radius: 30px;
   --font-icon: "blueskytechco";
   --bls__product-name-color: #111111;
-  --heading-font-family: var(--font-montserrat), Montserrat, sans-serif;
+  --heading-font-family: var(--font-dm-sans), "DM Sans", sans-serif;
   --btn-secondary-color-hover: #ffffff;
   --btn-secondary-bg-hover: #111111;
   --btn-secondary-color: #111111;
@@ -43,7 +43,7 @@
   --swiper-pagination-bullet-inactive-opacity: 0.2;
   --animation-downtoup: animateDownToUp 0.35s ease;
   --body-custom-width-container: 1260px;
-  --navigation-font-family: var(--font-montserrat), Montserrat, sans-serif;
+  --navigation-font-family: var(--font-dm-sans), "DM Sans", sans-serif;
   --heading-letter-spacing: 0px;
   --light-grey-color: #f5f5f5;
   --input-font-size: calc(16px - 2px);
@@ -61,7 +61,7 @@
   --swiper-arrow-height: 5rem;
   --page-tile-padding-desktop: 6rem;
   --text-danger: rgb(255, 0, 0);
-  --grey-color: #919191;
+  --grey-color: #6f6a64;
   --heading-color: #111111;
   --menu-color: #111111;
   --submenu-color: #555555;
