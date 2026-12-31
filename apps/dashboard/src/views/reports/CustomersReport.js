@@ -11,6 +11,8 @@ import CardContent from '@mui/material/CardContent'
 // ** Custom Components Imports
 import ReactApexcharts from 'src/@core/components/react-apexcharts'
 
+// ** Utils Import
+import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
 import { formatPKR } from 'src/@core/utils/format'
 
 // ** Services Import
@@ -51,8 +53,8 @@ const CustomersReport = () => {
     },
     dataLabels: {
       offsetY: 8,
-      formatter: val => (val ? formatPKR(val) : ''),
-      style: { fontWeight: 500, fontSize: '0.875rem', colors: [theme.palette.primary.contrastText] }
+      formatter: val => formatPKR(val),
+      style: { fontWeight: 500, fontSize: '0.875rem' }
     },
     grid: {
       strokeDashArray: 8,
@@ -62,12 +64,12 @@ const CustomersReport = () => {
       padding: { top: -18, left: 21, right: 33, bottom: 10 }
     },
     colors: [
-      theme.palette.primary.main,
-      theme.palette.success.main,
-      theme.palette.warning.main,
-      theme.palette.info.main,
-      theme.palette.error.main,
-      theme.palette.secondary.main
+      hexToRGBA(theme.palette.primary.light, 1),
+      hexToRGBA(theme.palette.success.light, 1),
+      hexToRGBA(theme.palette.warning.light, 1),
+      hexToRGBA(theme.palette.info.light, 1),
+      hexToRGBA(theme.palette.error.light, 1),
+      hexToRGBA(theme.palette.secondary.light, 1)
     ],
     legend: { show: false },
     states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },

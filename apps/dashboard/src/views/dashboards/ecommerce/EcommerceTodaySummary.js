@@ -15,6 +15,7 @@ import CustomAvatar from 'src/@core/components/mui/avatar'
 
 // ** Utils
 import { formatPKR } from 'src/@core/utils/format'
+import { labelTextColor } from 'src/@core/utils/label-text-color'
 
 const StatTile = ({ icon, color, label, value, sub }) => {
   const theme = useTheme()
@@ -28,7 +29,7 @@ const StatTile = ({ icon, color, label, value, sub }) => {
         <Typography variant='h6' sx={{ fontWeight: 700, lineHeight: 1.2 }}>{value}</Typography>
         <Typography variant='caption' sx={{ color: 'text.secondary' }}>{label}</Typography>
         {sub && (
-          <Typography variant='caption' sx={{ display: 'block', color: theme.palette[color]?.main ?? 'primary.main', fontWeight: 600 }}>
+          <Typography variant='caption' sx={{ display: 'block', color: labelTextColor(theme.palette, color), fontWeight: 600 }}>
             {sub}
           </Typography>
         )}

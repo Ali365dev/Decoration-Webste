@@ -7,6 +7,8 @@ import CardContent from '@mui/material/CardContent'
 // ** Custom Components Imports
 import ReactApexcharts from 'src/@core/components/react-apexcharts'
 
+// ** Util Import
+import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
 import { formatPKR } from 'src/@core/utils/format'
 import { shortPKR } from 'src/views/dashboards/ecommerce/dashboardUtils'
 import Typography from '@mui/material/Typography'
@@ -36,12 +38,11 @@ const AnalyticsSalesCountry = ({ data }) => {
       y: { formatter: (v, { dataPointIndex }) => `${formatPKR(v)} · ${cities[dataPointIndex]?.orders ?? 0} orders` }
     },
     dataLabels: {
-      formatter: v => (v ? shortPKR(v) : ''),
+      formatter: v => shortPKR(v),
       offsetY: 8,
       style: {
         fontWeight: 500,
-        fontSize: '0.875rem',
-        colors: [theme.palette.primary.contrastText]
+        fontSize: '0.875rem'
       }
     },
     grid: {
@@ -61,12 +62,12 @@ const AnalyticsSalesCountry = ({ data }) => {
       }
     },
     colors: [
-      theme.palette.primary.main,
-      theme.palette.success.main,
-      theme.palette.warning.main,
-      theme.palette.info.main,
-      theme.palette.error.main,
-      theme.palette.secondary.main
+      hexToRGBA(theme.palette.primary.light, 1),
+      hexToRGBA(theme.palette.success.light, 1),
+      hexToRGBA(theme.palette.warning.light, 1),
+      hexToRGBA(theme.palette.info.light, 1),
+      hexToRGBA(theme.palette.error.light, 1),
+      hexToRGBA(theme.palette.secondary.light, 1)
     ],
     legend: { show: false },
     states: {

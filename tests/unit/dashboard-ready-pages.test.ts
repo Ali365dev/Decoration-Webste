@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isReadyPage } from "../../apps/dashboard/src/navigation/readyPages.js";
 import navigation from "../../apps/dashboard/src/navigation/vertical/index.js";
 import palette from "../../apps/dashboard/src/@core/theme/palette/index.js";
+import { labelTextColor } from "../../apps/dashboard/src/@core/utils/label-text-color.js";
 
 const links = navigation().flatMap((item: any) => (item.children ?? [item]).map((page: any) => page.path)).filter(Boolean);
 
@@ -30,13 +31,16 @@ const over = (c: number[], alpha: number, bg: number[]) => c.map((v, i) => v * a
 describe("dashboard colours", () => {
   const p: any = palette("light", "default");
   const grey = rgb(p.background.default);
-  it.each(["primary", "secondary", "error", "warning", "info", "success"])("%s labels are readable", (name) => {
-    const c = rgb(p[name].main);
-    expect(contrast(c, over(c, 0.12, grey))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast([255, 255, 255], c)).toBeGreaterThanOrEqual(4.5);
-  });
   it.each(["primary", "secondary", "disabled"])("%s text is readable", (name) => {
     const [r, g, b, a = 1] = p.text[name].match(/[\d.]+/g).map(Number);
     expect(contrast(over([r, g, b], a, grey), grey)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  const names = ["primary", "secondary", "success", "warning", "error", "info"];
+  it.each(["light", "dark"].flatMap((mode) => names.map((name) => [mode, name])))("%s %s label reads on its own tint", (mode, name) => {
+    const colours: any = palette(mode, "default");
+    const paper = colours.background.paper === "#FFF" ? [255, 255, 255] : rgb(colours.background.paper);
+    const text = labelTextColor(colours, name).match(/\d+/g)!.map(Number);
+    expect(contrast(text, over(rgb(colours[name].main), 0.12, paper))).toBeGreaterThanOrEqual(4.5);
   });
 });

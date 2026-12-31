@@ -54,7 +54,7 @@ export const CountTag = ({ value }) =>
         fontWeight: 500,
         lineHeight: 1,
         fontVariantNumeric: 'tabular-nums',
-        color: 'text.primary',
+        color: 'primary.main',
         backgroundColor: theme => hexToRGBA(theme.palette.primary.main, 0.12)
       }}
     >
