@@ -139,7 +139,12 @@ export type CmsBlockType =
   | "video_showcase"
   | "customer_reviews"
   | "trust_badges"
-  | "promo_banner";
+  | "promo_banner"
+  | "shop_by_room"
+  | "made_by_us"
+  | "framed_wall_art"
+  | "custom_piece"
+  | "customer_care";
 
 export type CmsBlockDto = {
   id: string;
@@ -156,6 +161,8 @@ export type CmsPageDto = {
   seoTitle: string | null;
   seoDescription: string | null;
   blocks: CmsBlockDto[];
+  /** True once the home page was saved with the new design's sections: its order and content are then shown as saved. */
+  arranged?: boolean;
 };
 
 export type NavItemDto = {

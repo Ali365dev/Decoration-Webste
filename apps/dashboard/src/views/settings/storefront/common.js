@@ -29,6 +29,7 @@ import { applyUpdate, collectionToLink } from './state'
 
 // ** Services
 import { getCollections } from 'src/services/collections'
+import { getProducts } from 'src/services/products'
 import { uploadImage } from 'src/services/uploads'
 
 export const UPLOAD_FOLDER = 'dec-walls/storefront'
@@ -136,6 +137,69 @@ export const CollectionSelect = ({ label, value, onChange, helperText }) => {
         </MenuItem>
       ))}
     </TextField>
+  )
+}
+
+// ── Products ──
+
+let productsPromise = null
+
+const useShopProducts = () => {
+  const [products, setProducts] = useState([])
+
+  useEffect(() => {
+    let active = true
+    productsPromise =
+      productsPromise ||
+      getProducts({ status: 'published' }).catch(() => {
+        productsPromise = null
+
+        return { products: [] }
+      })
+    productsPromise.then(result => active && setProducts(result.products))
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return products
+}
+
+/** Picks one product that is on the shop. `onPick` gets the product's slug and its main photo. */
+export const ProductSelect = ({ label, value, onPick }) => {
+  const products = useShopProducts()
+  const selected = products.find(p => p.slug === value) || null
+  const missing = Boolean(value) && products.length > 0 && !selected
+
+  return (
+    <Autocomplete
+      options={products}
+      value={selected}
+      disableClearable={Boolean(selected)}
+      getOptionLabel={p => p.name}
+      isOptionEqualToValue={(a, b) => a.slug === b.slug}
+      onChange={(_, product) => product && onPick({ slug: product.slug, image: product.images[0]?.url || '' })}
+      renderOption={(props, p) => (
+        <li {...props} key={p.id}>
+          {p.name}
+        </li>
+      )}
+      renderInput={params => (
+        <TextField
+          {...params}
+          size='small'
+          label={label}
+          required
+          error={missing}
+          helperText={
+            missing
+              ? 'This product is no longer on the shop. Another piece shows in its place until you choose one'
+              : 'Its name, price and link come from the product'
+          }
+        />
+      )}
+    />
   )
 }
 

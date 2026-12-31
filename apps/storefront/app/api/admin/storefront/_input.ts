@@ -31,6 +31,7 @@ export const REPEATABLE_TYPE = "category_showcase";
 export const MAX_SHOWCASES = 8;
 export const MAX_ANNOUNCEMENTS = 5;
 export const MAX_PROMOS = 3;
+/** Not stored yet: added in the dashboard, or one of the new design's sections before the first save. */
 const NEW_ID = /^new-[\w-]{1,40}$/;
 
 export type HomeUpdate = {
@@ -80,8 +81,8 @@ export function parseHomeUpdate(body: unknown, existing: { id: string; type: str
     seoDescription: seoDescription || null,
     removedIds,
     sections: sections.map((section, i) => {
-      const isNew = !types.has(section.id);
-      const type = isNew ? (section.type ?? REPEATABLE_TYPE) : types.get(section.id)!;
+      const isNew = !types.has(section.id) || NEW_ID.test(section.id);
+      const type = types.get(section.id) ?? section.type ?? REPEATABLE_TYPE;
       const { hidden: _ignored, ...data } = section.data;
       // A stored section this code doesn't know is kept as it is rather than blocking the save.
       if (!(SECTION_TYPES as readonly string[]).includes(type)) return { id: section.id, type, hidden: section.hidden, isNew, data };

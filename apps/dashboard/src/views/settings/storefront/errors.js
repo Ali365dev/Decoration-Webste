@@ -9,6 +9,9 @@ const ITEM_NAMES = {
   reviews: 'review',
   messages: 'message',
   social: 'social link',
+  rooms: 'room',
+  pieces: 'piece',
+  tasks: 'box',
   items: 'item',
   children: 'item'
 }
@@ -36,6 +39,13 @@ const FIELD_NAMES = {
   rating: 'stars',
   placeholder: 'text inside the email box',
   icon: 'icon',
+  text: 'text',
+  title: 'title',
+  detail: 'second line',
+  action: 'link text',
+  message: 'WhatsApp message',
+  productSlug: 'product',
+  imageAlt: 'photo description',
   address: 'address',
   email: 'email',
   phone: 'phone',

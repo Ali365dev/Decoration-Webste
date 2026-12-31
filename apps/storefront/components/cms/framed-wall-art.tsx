@@ -1,37 +1,46 @@
+import { getProductBySlug } from "@dec-walls/domain/catalog";
 import { resolveProductGridBlock } from "@dec-walls/domain/cms";
+import type { ProductDto } from "@dec-walls/types";
+import type { SectionData } from "@dec-walls/validation/cms";
 import { FramedWallArtView } from "@/components/cms/framed-wall-art-view";
 import { featuredProducts } from "@/lib/landing-content";
 import { formatRs } from "@/lib/money";
 
-const COLLECTION = "canvas-and-wall-art";
-const PIECES = 4;
+/** A chosen product that is on sale now: from the section's collection when it is there, else looked up. */
+async function published(slug: string, collection: ProductDto[]): Promise<ProductDto | null> {
+  const found = collection.find((product) => product.slug === slug) ?? (await getProductBySlug(slug).catch(() => null));
+  return found?.status === "published" ? found : null;
+}
 
-/**
- * Pieces shown first, by their product photo, each with a 3:4 picture of the artwork alone that fills the frame.
- * A piece that leaves the shop is replaced by the next in the collection, shown with its product photo.
- */
-const ARTWORK = [
-  { photo: "csv-product-22.", art: "/home/wall-art/verse-panel.webp" },
-  { photo: "csv-product-27.", art: "/home/wall-art/kaaba-arch.webp" },
-  { photo: "csv-product-24.", art: "/home/wall-art/zulfiqar-carving.webp" },
-  { photo: "csv-product-21.", art: "/home/wall-art/durood-panel.webp" },
-];
+/** One framed piece at a time, which changes as the page scrolls, or with the thumbnails on a phone. */
+export async function FramedWallArt({ heading, pieces, collectionSlug, ctaLabel }: SectionData<"framed_wall_art">) {
+  const collection = await resolveProductGridBlock(collectionSlug);
+  const chosen = (
+    await Promise.all(
+      pieces.map(async ({ productSlug, image }) => {
+        const product = await published(productSlug, collection);
+        return product ? [{ product, image }] : [];
+      }),
+    )
+  ).flat();
 
-/** Home page section for wall art only: one framed piece at a time, which changes as the page scrolls, or with the thumbnails on a phone. */
-export async function FramedWallArt() {
-  const products = featuredProducts(await resolveProductGridBlock(COLLECTION));
-  const chosen = ARTWORK.flatMap(({ photo }) => products.find((product) => product.primaryImageUrl?.includes(photo)) ?? []);
-  const pieces = [...new Set([...chosen, ...products])].slice(0, PIECES);
-  if (pieces.length < 2) return null;
+  // A piece that left the shop is replaced by the next in the collection, shown with its product photo.
+  const spare = featuredProducts(collection)
+    .filter((product) => product.primaryImageUrl && !chosen.some((piece) => piece.product.id === product.id))
+    .map((product) => ({ product, image: product.primaryImageUrl! }));
+  const shown = [...chosen, ...spare].slice(0, pieces.length);
+  if (shown.length < 2) return null;
 
   return (
     <FramedWallArtView
-      collectionHref={`/collections/${COLLECTION}`}
-      pieces={pieces.map((product) => ({
-        id: product.id,
+      heading={heading}
+      collectionHref={`/collections/${collectionSlug}`}
+      collectionLabel={ctaLabel}
+      pieces={shown.map(({ product, image }, index) => ({
+        id: `${product.id}-${index}`,
         name: product.name,
         href: `/products/${product.slug}`,
-        image: ARTWORK.find(({ photo }) => product.primaryImageUrl?.includes(photo))?.art ?? product.primaryImageUrl ?? "",
+        image,
         price: formatRs(product.price.amount, product.price.currency),
       }))}
     />

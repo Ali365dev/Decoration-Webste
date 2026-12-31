@@ -1,20 +1,29 @@
-import { Banknote, MessageCircle, RotateCcw, Truck, type LucideIcon } from "lucide-react";
-import { FREE_DELIVERY_THRESHOLD, formatRs } from "@/lib/money";
-import { DELIVERY_TIME, RETURN_WINDOW_DAYS, WHATSAPP_NUMBER, whatsappLink } from "@/lib/store-facts";
+import type { SectionData } from "@dec-walls/validation/cms";
+import { Award, BadgeCheck, Banknote, MessageCircle, RotateCcw, ShieldCheck, Star, Truck, type LucideIcon } from "lucide-react";
+import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/store-facts";
 
-type Fact = { icon: LucideIcon; title: string; detail: string; href?: string };
+type Fact = { icon: LucideIcon; title: string; detail?: string; href?: string };
+type Item = SectionData<"trust_badges">["items"][number];
 
-/** What a shopper wants to know before browsing, from the same facts the product and checkout pages use. */
-export function TrustStrip({ cashOnDelivery }: { cashOnDelivery: boolean }) {
+const ICONS: Record<Item["icon"], LucideIcon> = {
+  truck: Truck,
+  "shield-check": ShieldCheck,
+  award: Award,
+  "badge-check": BadgeCheck,
+  star: Star,
+  banknote: Banknote,
+  "rotate-ccw": RotateCcw,
+  "message-circle": MessageCircle,
+};
+
+/** Short facts under the hero. The cash one shows only while cash on delivery is on, and the chat one opens WhatsApp. */
+export function TrustStrip({ items, cashOnDelivery }: { items: Item[]; cashOnDelivery: boolean }) {
   const chat = whatsappLink(WHATSAPP_NUMBER, "Hello Dec Walls, I have a question.");
-  const facts: Fact[] = [
-    { icon: Truck, title: "Free delivery", detail: `On orders over ${formatRs(FREE_DELIVERY_THRESHOLD)}` },
-    cashOnDelivery
-      ? { icon: Banknote, title: "Cash on delivery", detail: `Arrives in ${DELIVERY_TIME}` }
-      : { icon: Truck, title: "Across Pakistan", detail: `Arrives in ${DELIVERY_TIME}` },
-    { icon: RotateCcw, title: `${RETURN_WINDOW_DAYS}-day returns`, detail: "Easy returns and exchanges" },
-    ...(chat ? [{ icon: MessageCircle, title: "Help on WhatsApp", detail: "Ask about sizes or orders", href: chat }] : []),
-  ];
+  const facts = items.flatMap<Fact>(({ icon, label, detail }) => {
+    if (icon === "message-circle") return chat ? [{ icon: ICONS[icon], title: label, detail, href: chat }] : [];
+    if (icon === "banknote" && !cashOnDelivery) return [{ icon: Truck, title: "Across Pakistan", detail }];
+    return [{ icon: ICONS[icon], title: label, detail }];
+  });
 
   return (
     <section aria-label="Delivery, payment and returns" className="border-b border-line-soft bg-paper">
@@ -25,7 +34,7 @@ export function TrustStrip({ cashOnDelivery }: { cashOnDelivery: boolean }) {
               <Icon size={22} strokeWidth={1.5} className="mt-0.5 shrink-0 text-[#c2410c]" aria-hidden="true" />
               <span>
                 <span className="block text-[14px] font-semibold leading-snug text-ink">{title}</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-body">{detail}</span>
+                {detail ? <span className="mt-0.5 block text-[13px] leading-snug text-body">{detail}</span> : null}
               </span>
             </>
           );

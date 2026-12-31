@@ -37,6 +37,9 @@ const slug = z
   .trim()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Choose a collection.");
 
+/** Sections that only the new landing design shows. They hold fixed places, so they are hidden rather than removed. */
+export const LANDING_SECTION_TYPES = ["shop_by_room", "made_by_us", "framed_wall_art", "custom_piece", "customer_care"] as const;
+
 export const SECTION_TYPES = [
   "announcement",
   "hero",
@@ -49,10 +52,13 @@ export const SECTION_TYPES = [
   "customer_reviews",
   "newsletter",
   "promo_banner",
+  ...LANDING_SECTION_TYPES,
 ] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
 
-export const TRUST_BADGE_ICONS = ["truck", "shield-check", "award", "badge-check", "star"] as const;
+export const TRUST_BADGE_ICONS = ["truck", "shield-check", "award", "badge-check", "star", "banknote", "rotate-ccw", "message-circle"] as const;
+
+export const CARE_ICONS = ["package-search", "truck", "undo", "banknote", "help", "message-circle"] as const;
 
 /** Icons for the promo banner's short feature points (the "scene" layout). */
 export const PROMO_FEATURE_ICONS = ["gem", "home", "truck", "banknote", "shield-check", "rotate-ccw", "frame", "star"] as const;
@@ -69,6 +75,7 @@ export const sectionDataSchemas = {
           image: imageSrc,
           label: text(60),
           heading: text(60),
+          text: optionalText(160),
           ctaLabel: text(30),
           ctaHref: linkHref,
         }),
@@ -79,6 +86,7 @@ export const sectionDataSchemas = {
   banner: z.object({
     ...hidden,
     variant: z.literal("category_grid"),
+    heading: optionalText(80),
     tiles: z
       .array(
         z.object({
@@ -111,6 +119,7 @@ export const sectionDataSchemas = {
   }),
   collection_tabs: z.object({
     ...hidden,
+    heading: optionalText(80),
     tabs: z.array(z.object({ label: text(30), collectionSlug: slug })).min(1, "Add at least one tab.").max(6),
   }),
   video_showcase: z.object({
@@ -124,7 +133,7 @@ export const sectionDataSchemas = {
   }),
   trust_badges: z.object({
     ...hidden,
-    items: z.array(z.object({ icon: z.enum(TRUST_BADGE_ICONS), label: text(40) })).min(1, "Add at least one badge.").max(6),
+    items: z.array(z.object({ icon: z.enum(TRUST_BADGE_ICONS), label: text(40), detail: optionalText(60) })).min(1, "Add at least one badge.").max(6),
   }),
   customer_reviews: z.object({
     ...hidden,
@@ -170,6 +179,57 @@ export const sectionDataSchemas = {
       .array(z.object({ icon: z.enum(PROMO_FEATURE_ICONS), label: text(32) }))
       .max(3, "Use up to three points.")
       .optional(),
+  }),
+  shop_by_room: z.object({
+    ...hidden,
+    heading: text(80),
+    text: optionalText(200),
+    // One large photo and three small ones: the layout has exactly four places.
+    rooms: z.array(z.object({ label: text(40), href: linkHref, image: imageSrc })).length(4, "This section needs four rooms."),
+    ctaLabel: optionalText(30),
+    ctaHref: linkHref,
+  }),
+  made_by_us: z.object({
+    ...hidden,
+    heading: text(80),
+    /** A blank line starts a new paragraph. */
+    text: text(800),
+    image: imageSrc,
+    imageAlt: optionalText(160),
+    ctaLabel: optionalText(30),
+    ctaHref: linkHref,
+  }),
+  framed_wall_art: z.object({
+    ...hidden,
+    heading: text(80),
+    pieces: z
+      .array(
+        z.object({
+          productSlug: z.string({ error: "Choose a product." }).trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Choose a product."),
+          image: imageSrc,
+        }),
+      )
+      .min(2, "Add at least two pieces.")
+      .max(6),
+    collectionSlug: slug,
+    ctaLabel: text(40),
+  }),
+  custom_piece: z.object({
+    ...hidden,
+    heading: text(80),
+    text: text(400),
+    image: imageSrc,
+    imageAlt: optionalText(160),
+    ctaLabel: text(30),
+    /** Filled in for the customer when WhatsApp opens. */
+    message: text(200),
+  }),
+  customer_care: z.object({
+    ...hidden,
+    heading: text(80),
+    tasks: z
+      .array(z.object({ icon: z.enum(CARE_ICONS), title: text(40), text: text(160), href: linkHref, action: text(30) }))
+      .length(4, "This section needs four boxes."),
   }),
 } satisfies Record<SectionType, z.ZodType>;
 

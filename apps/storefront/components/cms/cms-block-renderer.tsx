@@ -15,6 +15,11 @@ import { CollectionTabs } from "@/components/cms/collection-tabs";
 import { NewsletterSignup } from "@/components/cms/newsletter-signup";
 import { CustomerVoices } from "@/components/cms/customer-voices";
 import { TrustStrip } from "@/components/cms/trust-strip";
+import { CustomerCare } from "@/components/cms/customer-care";
+import { FramedWallArt } from "@/components/cms/framed-wall-art";
+import { MadeByUs } from "@/components/cms/made-by-us";
+import { CustomCalligraphy, ShopBy } from "@/components/cms/shop-by";
+import type { SectionData } from "@dec-walls/validation/cms";
 import { loadPublicPaymentConfig } from "@/app/api/payments/_load-config";
 import { isNewDesign } from "@/lib/landing-design";
 import { badgePercent, bestDiscount, featuredProducts, MIN_ROW_PRODUCTS } from "@/lib/landing-content";
@@ -73,11 +78,11 @@ type Tile = { label: string; href: string; image: string; badge?: string; ctaLab
  * pans horizontally as the page scrolls (desktop/tablet) — see
  * CategoryScrollGallery for the ScrollTrigger mechanics.
  */
-function CategorySection({ tiles }: { tiles: Tile[] }) {
+function CategorySection({ heading, tiles }: { heading?: string; tiles: Tile[] }) {
   return (
     <section className="bg-paper">
       <CategoryScrollGallery
-        eyebrow="Explore Our Collections"
+        eyebrow={heading || "Explore Our Collections"}
         tiles={tiles}
       />
     </section>
@@ -257,7 +262,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
     }
     case "banner": {
       const tiles = (block.data.tiles as Tile[]) ?? [];
-      return <CategorySection tiles={isNewDesign ? await withHonestBadges(tiles) : tiles} />;
+      return <CategorySection heading={block.data.heading as string | undefined} tiles={isNewDesign ? await withHonestBadges(tiles) : tiles} />;
     }
     case "collection_tabs": {
       const savedTabs =
@@ -333,7 +338,7 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
         />
       );
     case "trust_badges":
-      if (isNewDesign) return <TrustStrip cashOnDelivery={(await loadPublicPaymentConfig()).cod.enabled === true} />;
+      if (isNewDesign) return <TrustStrip items={(block.data.items as SectionData<"trust_badges">["items"]) ?? []} cashOnDelivery={(await loadPublicPaymentConfig()).cod.enabled === true} />;
       return <TrustBadges items={(block.data.items as TrustBadgeItem[]) ?? []} />;
     case "video_showcase":
       return (
@@ -373,6 +378,17 @@ export async function CmsBlockRenderer({ block }: { block: CmsBlockDto }) {
         />
       );
     }
+    // The new design's own sections. Their data is checked when it is saved and again when it is read.
+    case "shop_by_room":
+      return <ShopBy {...(block.data as SectionData<"shop_by_room">)} />;
+    case "made_by_us":
+      return <MadeByUs {...(block.data as SectionData<"made_by_us">)} />;
+    case "framed_wall_art":
+      return <FramedWallArt {...(block.data as SectionData<"framed_wall_art">)} />;
+    case "custom_piece":
+      return <CustomCalligraphy {...(block.data as SectionData<"custom_piece">)} />;
+    case "customer_care":
+      return <CustomerCare {...(block.data as SectionData<"customer_care">)} />;
     default:
       return null;
   }

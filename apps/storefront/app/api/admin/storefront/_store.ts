@@ -5,8 +5,10 @@ import type { Database } from "@dec-walls/db/client";
 import { contentBlocks, navigationItems, navigationMenus, pageSections, pages } from "@dec-walls/db/schema";
 import type { MenuKey, NavItemInput, SiteContactInput } from "@dec-walls/validation/cms";
 import { defaultContact, defaultHomePage, defaultMenus } from "@dec-walls/domain/cms/defaults";
-import { CONTACT_KEY, HOME_SLUG } from "@dec-walls/domain/cms/load";
+import { CONTACT_KEY, HOME_SLUG, isArranged } from "@dec-walls/domain/cms/load";
 import { contentVersion, navTreeToRows, rowsToNavTree } from "@dec-walls/domain/cms/rows";
+import { arrangeLanding, type LandingBlock } from "../../../../lib/landing-content";
+import { isNewDesign } from "../../../../lib/landing-design";
 import { assertVersion, type HomeUpdate } from "./_input";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -22,6 +24,12 @@ const splitHidden = (data: Record<string, unknown>) => {
   return { hidden: hidden === true, data: rest };
 };
 
+/** Until a page is saved with the new design's sections, the dashboard edits what the shop shows for it. */
+export function forEditing(sections: AdminSection[]): AdminSection[] {
+  if (!isNewDesign || isArranged(sections)) return sections;
+  return arrangeLanding(sections as LandingBlock[]).map(({ id, type, data, hidden }, i) => ({ id, type, sortOrder: (i + 1) * 10, hidden: hidden === true, data }));
+}
+
 /** The home page as the dashboard edits it; today's defaults when nothing is stored yet. */
 export async function readHome(q: Q, lock = false): Promise<{ pageId: string | null; home: AdminHome }> {
   const base = q.select({ id: pages.id, seoTitle: pages.seoTitle, seoDescription: pages.seoDescription }).from(pages).where(eq(pages.slug, HOME_SLUG));
@@ -32,7 +40,7 @@ export async function readHome(q: Q, lock = false): Promise<{ pageId: string | n
       home: {
         seoTitle: defaultHomePage.seoTitle,
         seoDescription: defaultHomePage.seoDescription,
-        sections: defaultHomePage.blocks.map((b) => ({ id: b.id, type: b.type, sortOrder: b.sortOrder, ...splitHidden(b.data) })),
+        sections: forEditing(defaultHomePage.blocks.map((b) => ({ id: b.id, type: b.type, sortOrder: b.sortOrder, ...splitHidden(b.data) }))),
       },
     };
   }
@@ -43,7 +51,7 @@ export async function readHome(q: Q, lock = false): Promise<{ pageId: string | n
     .orderBy(asc(pageSections.sortOrder));
   return {
     pageId: page.id,
-    home: { seoTitle: page.seoTitle, seoDescription: page.seoDescription, sections: rows.map((r) => ({ ...r, ...splitHidden(r.data) })) },
+    home: { seoTitle: page.seoTitle, seoDescription: page.seoDescription, sections: forEditing(rows.map((r) => ({ ...r, ...splitHidden(r.data) }))) },
   };
 }
 

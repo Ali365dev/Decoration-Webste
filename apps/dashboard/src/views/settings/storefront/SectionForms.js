@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography'
 // ** Icon Imports
 import Icon from 'src/@core/components/icon'
 
-import { CollectionSelect, ImageField, LinkField, ListEditor, useAssetUrl } from './common'
+import { CollectionSelect, ImageField, LinkField, ListEditor, ProductSelect, useAssetUrl } from './common'
 import { applyUpdate, fieldSetter, promoDateFromEnd, promoEndFromDate } from './state'
 
 // ── Field helpers ──
@@ -224,7 +224,20 @@ const BADGE_ICONS = {
   'shield-check': { label: 'Shield with tick', icon: 'mdi:shield-check-outline' },
   award: { label: 'Award ribbon', icon: 'mdi:medal-outline' },
   'badge-check': { label: 'Badge with tick', icon: 'mdi:check-decagram-outline' },
-  star: { label: 'Star', icon: 'mdi:star-outline' }
+  star: { label: 'Star', icon: 'mdi:star-outline' },
+  banknote: { label: 'Cash on delivery', icon: 'mdi:cash' },
+  'rotate-ccw': { label: 'Return arrow', icon: 'mdi:undo-variant' },
+  'message-circle': { label: 'WhatsApp chat', icon: 'mdi:whatsapp' }
+}
+
+// Icons for the customer care boxes; keys match CARE_ICONS in @dec-walls/validation/cms.
+const CARE_ICONS = {
+  'package-search': { label: 'Parcel', icon: 'mdi:package-variant-closed' },
+  truck: { label: 'Delivery truck', icon: 'mdi:truck-outline' },
+  undo: { label: 'Return arrow', icon: 'mdi:undo-variant' },
+  banknote: { label: 'Cash on delivery', icon: 'mdi:cash' },
+  help: { label: 'Question mark', icon: 'mdi:help-circle-outline' },
+  'message-circle': { label: 'Speech bubble', icon: 'mdi:message-outline' }
 }
 
 // Icons for the promo banner's feature points; keys match PROMO_FEATURE_ICONS in @dec-walls/validation/cms.
@@ -254,6 +267,25 @@ const BadgesPreview = ({ data }) => (
 
 // ── Forms ──
 
+const IconSelect = ({ icons, value, onChange }) => (
+  <TextField select fullWidth size='small' label='Icon' value={value} onChange={e => onChange(e.target.value)}>
+    {Object.entries(icons).map(([key, { label, icon }]) => (
+      <MenuItem key={key} value={key}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Icon icon={icon} fontSize='1.125rem' />
+          {label}
+        </Box>
+      </MenuItem>
+    ))}
+  </TextField>
+)
+
+const Note = ({ children }) => (
+  <Typography variant='body2' sx={{ color: 'text.secondary', maxWidth: 640 }}>
+    {children}
+  </Typography>
+)
+
 const HeroForm = ({ data, onChange }) => (
   <Box sx={{ display: 'grid', gap: 5 }}>
     <HeroPreview data={data} />
@@ -263,7 +295,14 @@ const HeroForm = ({ data, onChange }) => (
       addLabel='Add slide'
       min={1}
       max={8}
-      newItem={() => ({ image: '', label: '', heading: '', ctaLabel: 'Shop Now', ctaHref: '/collections/new-in' })}
+      newItem={() => ({
+        image: '',
+        label: '',
+        heading: '',
+        text: '',
+        ctaLabel: 'Shop Now',
+        ctaHref: '/collections/new-in'
+      })}
       onChange={set(data, onChange, 'slides')}
       renderItem={(slide, update) => (
         <Grid container spacing={3}>
@@ -291,6 +330,14 @@ const HeroForm = ({ data, onChange }) => (
               max={60}
               value={slide.heading}
               onChange={v => update(prev => ({ ...prev, heading: v }))}
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <Text
+              label='Text under the heading (optional)'
+              max={160}
+              value={slide.text}
+              onChange={v => update(prev => ({ ...prev, text: v }))}
             />
           </Grid>
           <Grid item xs={12} sm={6}>
@@ -343,6 +390,13 @@ const AnnouncementForm = ({ data, onChange }) => (
 const TilesForm = ({ data, onChange }) => (
   <Box sx={{ display: 'grid', gap: 5 }}>
     <TilesPreview data={data} />
+    <Text
+      label='Heading (optional)'
+      max={80}
+      value={data.heading}
+      onChange={set(data, onChange, 'heading')}
+      helperText='Leave empty to show "Explore Our Collections"'
+    />
     <ListEditor
       items={data.tiles || []}
       itemLabel='Tile'
@@ -513,35 +567,44 @@ const ProductGridForm = ({ data, onChange }) => (
 )
 
 const TabsForm = ({ data, onChange }) => (
-  <ListEditor
-    items={data.tabs || []}
-    itemLabel='Tab'
-    addLabel='Add tab'
-    min={1}
-    max={6}
-    newItem={() => ({ label: '', collectionSlug: 'new-in' })}
-    onChange={set(data, onChange, 'tabs')}
-    renderItem={(tab, update) => (
-      <Grid container spacing={3}>
-        <Grid item xs={12} sm={5}>
-          <Text
-            label='Tab name'
-            required
-            max={30}
-            value={tab.label}
-            onChange={v => update(prev => ({ ...prev, label: v }))}
-          />
+  <Box sx={{ display: 'grid', gap: 5 }}>
+    <Text
+      label='Heading (optional)'
+      max={80}
+      value={data.heading}
+      onChange={set(data, onChange, 'heading')}
+      helperText='A tab with fewer than 4 products is left out on the shop'
+    />
+    <ListEditor
+      items={data.tabs || []}
+      itemLabel='Tab'
+      addLabel='Add tab'
+      min={1}
+      max={6}
+      newItem={() => ({ label: '', collectionSlug: 'new-in' })}
+      onChange={set(data, onChange, 'tabs')}
+      renderItem={(tab, update) => (
+        <Grid container spacing={3}>
+          <Grid item xs={12} sm={5}>
+            <Text
+              label='Tab name'
+              required
+              max={30}
+              value={tab.label}
+              onChange={v => update(prev => ({ ...prev, label: v }))}
+            />
+          </Grid>
+          <Grid item xs={12} sm={7}>
+            <CollectionSelect
+              label='Products from'
+              value={tab.collectionSlug}
+              onChange={v => update(prev => ({ ...prev, collectionSlug: v }))}
+            />
+          </Grid>
         </Grid>
-        <Grid item xs={12} sm={7}>
-          <CollectionSelect
-            label='Products from'
-            value={tab.collectionSlug}
-            onChange={v => update(prev => ({ ...prev, collectionSlug: v }))}
-          />
-        </Grid>
-      </Grid>
-    )}
-  />
+      )}
+    />
+  </Box>
 )
 
 const VideoForm = ({ data, onChange }) => {
@@ -609,42 +672,38 @@ const VideoForm = ({ data, onChange }) => {
 const BadgesForm = ({ data, onChange }) => (
   <Box sx={{ display: 'grid', gap: 5 }}>
     <BadgesPreview data={data} />
+    <Note>
+      The cash on delivery badge changes by itself when you switch cash on delivery off. The WhatsApp badge opens a chat
+      with the shop.
+    </Note>
     <ListEditor
       items={data.items || []}
       itemLabel='Badge'
       addLabel='Add badge'
       min={1}
       max={6}
-      newItem={() => ({ icon: 'star', label: '' })}
+      newItem={() => ({ icon: 'star', label: '', detail: '' })}
       onChange={set(data, onChange, 'items')}
       renderItem={(item, update) => (
         <Grid container spacing={3}>
-          <Grid item xs={12} sm={5}>
-            <TextField
-              select
-              fullWidth
-              size='small'
-              label='Icon'
-              value={item.icon}
-              onChange={e => update(prev => ({ ...prev, icon: e.target.value }))}
-            >
-              {Object.entries(BADGE_ICONS).map(([value, { label, icon }]) => (
-                <MenuItem key={value} value={value}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Icon icon={icon} fontSize='1.125rem' />
-                    {label}
-                  </Box>
-                </MenuItem>
-              ))}
-            </TextField>
+          <Grid item xs={12} sm={4}>
+            <IconSelect icons={BADGE_ICONS} value={item.icon} onChange={icon => update(prev => ({ ...prev, icon }))} />
           </Grid>
-          <Grid item xs={12} sm={7}>
+          <Grid item xs={12} sm={4}>
             <Text
               label='Text'
               required
               max={40}
               value={item.label}
               onChange={v => update(prev => ({ ...prev, label: v }))}
+            />
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <Text
+              label='Second line (optional)'
+              max={60}
+              value={item.detail}
+              onChange={v => update(prev => ({ ...prev, detail: v }))}
             />
           </Grid>
         </Grid>
@@ -686,9 +745,11 @@ const HeadingFields = ({ data, onChange, headingFallback }) => (
 
 const ReviewsForm = ({ data, onChange }) => (
   <Box sx={{ display: 'grid', gap: 5 }}>
-    <Grid container spacing={3}>
-      <HeadingFields data={data} onChange={onChange} />
-    </Grid>
+    <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+    <Note>
+      The shop shows the reviews you approve under Catalog, Reviews. The ones below show only while there are no
+      approved reviews.
+    </Note>
     <ListEditor
       items={data.reviews || []}
       itemLabel='Review'
@@ -810,7 +871,12 @@ const PromoBannerForm = ({ data, onChange }) => {
         />
       </Grid>
       <Grid item xs={12} sm={4}>
-        <Text label='Small line above (optional)' max={40} value={data.eyebrow} onChange={set(data, onChange, 'eyebrow')} />
+        <Text
+          label='Small line above (optional)'
+          max={40}
+          value={data.eyebrow}
+          onChange={set(data, onChange, 'eyebrow')}
+        />
       </Grid>
       <Grid item xs={12} sm={8}>
         <Text
@@ -819,7 +885,11 @@ const PromoBannerForm = ({ data, onChange }) => {
           max={80}
           value={data.headline}
           onChange={set(data, onChange, 'headline')}
-          helperText={scene ? 'For example Transform your walls,' : 'The offer in a few words, like Up to 30% off framed calligraphy'}
+          helperText={
+            scene
+              ? 'For example Transform your walls,'
+              : 'The offer in a few words, like Up to 30% off framed calligraphy'
+          }
         />
       </Grid>
       {scene ? (
@@ -834,7 +904,12 @@ const PromoBannerForm = ({ data, onChange }) => {
         </Grid>
       ) : null}
       <Grid item xs={12}>
-        <Text label='Text under the headline (optional)' max={200} value={data.body} onChange={set(data, onChange, 'body')} />
+        <Text
+          label='Text under the headline (optional)'
+          max={200}
+          value={data.body}
+          onChange={set(data, onChange, 'body')}
+        />
       </Grid>
       {scene ? (
         <Grid item xs={12}>
@@ -920,6 +995,252 @@ const PromoBannerForm = ({ data, onChange }) => {
   )
 }
 
+const RoomsForm = ({ data, onChange }) => (
+  <Box sx={{ display: 'grid', gap: 5 }}>
+    <Grid container spacing={3}>
+      <Grid item xs={12}>
+        <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+      </Grid>
+      <Grid item xs={12}>
+        <Text
+          label='Text beside the heading (optional)'
+          max={200}
+          value={data.text}
+          onChange={set(data, onChange, 'text')}
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <Text
+          label='Button text (optional)'
+          max={30}
+          value={data.ctaLabel}
+          onChange={set(data, onChange, 'ctaLabel')}
+          helperText='Leave empty to hide the button'
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <LinkField label='Button link' value={data.ctaHref} onChange={set(data, onChange, 'ctaHref')} />
+      </Grid>
+    </Grid>
+    <Note>Room 1 is the large photo. The layout always has four rooms, so change or reorder them here.</Note>
+    <ListEditor
+      items={data.rooms || []}
+      itemLabel='Room'
+      min={4}
+      max={4}
+      onChange={set(data, onChange, 'rooms')}
+      renderItem={(room, update) => (
+        <Grid container spacing={3}>
+          <Grid item xs={12}>
+            <ImageField
+              label='Photo'
+              value={room.image}
+              onChange={v => update(prev => ({ ...prev, image: v }))}
+              ratio='4 / 3'
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <Text
+              label='Name'
+              required
+              max={40}
+              value={room.label}
+              onChange={v => update(prev => ({ ...prev, label: v }))}
+            />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <LinkField label='Link' value={room.href} onChange={v => update(prev => ({ ...prev, href: v }))} />
+          </Grid>
+        </Grid>
+      )}
+    />
+  </Box>
+)
+
+const PhotoFields = ({ data, onChange }) => (
+  <>
+    <Grid item xs={12}>
+      <ImageField label='Photo' value={data.image} onChange={set(data, onChange, 'image')} ratio='5 / 4' />
+    </Grid>
+    <Grid item xs={12}>
+      <Text
+        label='What the photo shows (optional)'
+        max={160}
+        value={data.imageAlt}
+        onChange={set(data, onChange, 'imageAlt')}
+        helperText='Read aloud to customers who cannot see the photo. Update it when you change the photo'
+      />
+    </Grid>
+  </>
+)
+
+const MadeByUsForm = ({ data, onChange }) => (
+  <Grid container spacing={3}>
+    <PhotoFields data={data} onChange={onChange} />
+    <Grid item xs={12}>
+      <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+    </Grid>
+    <Grid item xs={12}>
+      <Text
+        label='Text'
+        required
+        multiline
+        max={800}
+        value={data.text}
+        onChange={set(data, onChange, 'text')}
+        helperText='Leave an empty line to start a new paragraph'
+      />
+    </Grid>
+    <Grid item xs={12} sm={6}>
+      <Text
+        label='Button text (optional)'
+        max={30}
+        value={data.ctaLabel}
+        onChange={set(data, onChange, 'ctaLabel')}
+        helperText='Leave empty to hide the button'
+      />
+    </Grid>
+    <Grid item xs={12} sm={6}>
+      <LinkField label='Button link' value={data.ctaHref} onChange={set(data, onChange, 'ctaHref')} />
+    </Grid>
+  </Grid>
+)
+
+const FramedForm = ({ data, onChange }) => (
+  <Box sx={{ display: 'grid', gap: 5 }}>
+    <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+    <Note>
+      The shop draws the frame, so use a tall picture of the artwork alone, with no frame and no wall around it.
+    </Note>
+    <ListEditor
+      items={data.pieces || []}
+      itemLabel='Piece'
+      addLabel='Add piece'
+      min={2}
+      max={6}
+      newItem={() => ({ productSlug: '', image: '' })}
+      onChange={set(data, onChange, 'pieces')}
+      renderItem={(piece, update) => (
+        <Grid container spacing={3}>
+          <Grid item xs={12}>
+            <ProductSelect
+              label='Product'
+              value={piece.productSlug}
+              onPick={({ slug, image }) => update({ productSlug: slug, image })}
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <ImageField
+              label='Artwork picture'
+              value={piece.image}
+              onChange={v => update(prev => ({ ...prev, image: v }))}
+              ratio='3 / 4'
+            />
+          </Grid>
+        </Grid>
+      )}
+    />
+    <Grid container spacing={3}>
+      <Grid item xs={12} sm={6}>
+        <Text
+          label='Link text under the pieces'
+          required
+          max={40}
+          value={data.ctaLabel}
+          onChange={set(data, onChange, 'ctaLabel')}
+        />
+      </Grid>
+      <Grid item xs={12} sm={6}>
+        <CollectionSelect
+          label='Collection it opens'
+          value={data.collectionSlug}
+          onChange={set(data, onChange, 'collectionSlug')}
+          helperText='Also fills in when a chosen product leaves the shop'
+        />
+      </Grid>
+    </Grid>
+  </Box>
+)
+
+const CustomPieceForm = ({ data, onChange }) => (
+  <Grid container spacing={3}>
+    <PhotoFields data={data} onChange={onChange} />
+    <Grid item xs={12}>
+      <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+    </Grid>
+    <Grid item xs={12}>
+      <Text label='Text' required multiline max={400} value={data.text} onChange={set(data, onChange, 'text')} />
+    </Grid>
+    <Grid item xs={12} sm={4}>
+      <Text label='Button text' required max={30} value={data.ctaLabel} onChange={set(data, onChange, 'ctaLabel')} />
+    </Grid>
+    <Grid item xs={12} sm={8}>
+      <Text
+        label='WhatsApp message'
+        required
+        max={200}
+        value={data.message}
+        onChange={set(data, onChange, 'message')}
+        helperText="Written for the customer when the button opens a chat with the shop's WhatsApp"
+      />
+    </Grid>
+  </Grid>
+)
+
+const CareForm = ({ data, onChange }) => (
+  <Box sx={{ display: 'grid', gap: 5 }}>
+    <Text label='Heading' required max={80} value={data.heading} onChange={set(data, onChange, 'heading')} />
+    <Note>
+      A box with the cash icon is replaced by Common questions while cash on delivery is switched off. The phone and
+      email boxes below these four use the details under Footer and contact.
+    </Note>
+    <ListEditor
+      items={data.tasks || []}
+      itemLabel='Box'
+      min={4}
+      max={4}
+      onChange={set(data, onChange, 'tasks')}
+      renderItem={(task, update) => (
+        <Grid container spacing={3}>
+          <Grid item xs={12} sm={5}>
+            <IconSelect icons={CARE_ICONS} value={task.icon} onChange={icon => update(prev => ({ ...prev, icon }))} />
+          </Grid>
+          <Grid item xs={12} sm={7}>
+            <Text
+              label='Title'
+              required
+              max={40}
+              value={task.title}
+              onChange={v => update(prev => ({ ...prev, title: v }))}
+            />
+          </Grid>
+          <Grid item xs={12}>
+            <Text
+              label='Text'
+              required
+              max={160}
+              value={task.text}
+              onChange={v => update(prev => ({ ...prev, text: v }))}
+            />
+          </Grid>
+          <Grid item xs={12} sm={5}>
+            <Text
+              label='Link text'
+              required
+              max={30}
+              value={task.action}
+              onChange={v => update(prev => ({ ...prev, action: v }))}
+            />
+          </Grid>
+          <Grid item xs={12} sm={7}>
+            <LinkField label='Link' value={task.href} onChange={v => update(prev => ({ ...prev, href: v }))} />
+          </Grid>
+        </Grid>
+      )}
+    />
+  </Box>
+)
+
 // ── Section catalogue ──
 
 export const SECTIONS = {
@@ -955,7 +1276,7 @@ export const SECTIONS = {
   },
   collection_tabs: {
     name: 'Product tabs',
-    summary: d => (d.tabs || []).map(t => t.label).join(', '),
+    summary: d => [d.heading, (d.tabs || []).map(t => t.label).join(', ')].filter(Boolean).join(' · '),
     icon: 'mdi:tab',
     Form: TabsForm
   },
@@ -980,8 +1301,31 @@ export const SECTIONS = {
   },
   promo_banner: {
     name: 'Promo banner',
-    summary: d => [d.headline || 'No headline yet', d.endsAt ? `until ${promoDateFromEnd(d.endsAt)}` : ''].filter(Boolean).join(' · '),
+    summary: d =>
+      [d.headline || 'No headline yet', d.endsAt ? `until ${promoDateFromEnd(d.endsAt)}` : '']
+        .filter(Boolean)
+        .join(' · '),
     icon: 'mdi:sale-outline',
     Form: PromoBannerForm
+  },
+  shop_by_room: {
+    name: 'Shop by room',
+    summary: d => (d.rooms || []).map(r => r.label).join(', '),
+    icon: 'mdi:sofa-outline',
+    Form: RoomsForm
+  },
+  made_by_us: { name: 'Made by us', summary: d => d.heading, icon: 'mdi:hammer-screwdriver', Form: MadeByUsForm },
+  framed_wall_art: {
+    name: 'Framed wall art',
+    summary: d => `${d.heading} · ${(d.pieces || []).length} pieces`,
+    icon: 'mdi:image-frame',
+    Form: FramedForm
+  },
+  custom_piece: { name: 'Custom calligraphy', summary: d => d.heading, icon: 'mdi:whatsapp', Form: CustomPieceForm },
+  customer_care: {
+    name: 'Customer care',
+    summary: d => (d.tasks || []).map(t => t.title).join(', '),
+    icon: 'mdi:headset',
+    Form: CareForm
   }
 }

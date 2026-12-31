@@ -16,7 +16,9 @@ const SWIPE = 40;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-export function FramedWallArtView({ pieces, collectionHref }: { pieces: Piece[]; collectionHref: string }) {
+type Props = { heading: string; pieces: Piece[]; collectionHref: string; collectionLabel: string };
+
+export function FramedWallArtView({ heading, pieces, collectionHref, collectionLabel }: Props) {
   const [active, setActive] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export function FramedWallArtView({ pieces, collectionHref }: { pieces: Piece[];
       style={{ "--steps": last } as CSSProperties}
     >
       <div className={styles.wall}>
-        <h2 id="framed-wall-art" className={`${styles.heading} ${SECTION_HEADING}`}>Wall art, up close</h2>
+        <h2 id="framed-wall-art" className={`${styles.heading} ${SECTION_HEADING}`}>{heading}</h2>
 
         <div
           ref={artRef}
@@ -141,7 +143,7 @@ export function FramedWallArtView({ pieces, collectionHref }: { pieces: Piece[];
               </button>
             ))}
           </div>
-          <Link href={collectionHref} className={styles.all}>View all wall art</Link>
+          <Link href={collectionHref} className={styles.all}>{collectionLabel}</Link>
         </div>
       </div>
     </section>

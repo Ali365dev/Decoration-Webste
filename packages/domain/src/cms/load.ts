@@ -3,7 +3,7 @@ import { REVIEW_APPROVED, reviewerName } from "../catalog/reviews";
 import type { CmsBlockDto, CmsBlockType, CmsPageDto, NavItemDto } from "@dec-walls/types";
 import { getDb } from "@dec-walls/db/client";
 import { contentBlocks, navigationItems, navigationMenus, pageSections, pages, reviews as reviewsTable, customers as customersTable } from "@dec-walls/db/schema";
-import { contactSchema, menuSchema, parseSection, type MenuKey } from "@dec-walls/validation/cms";
+import { contactSchema, LANDING_SECTION_TYPES, menuSchema, parseSection, type MenuKey } from "@dec-walls/validation/cms";
 import { defaultContact, defaultHomePage, defaultMenus, type SiteContact } from "./defaults";
 import { rowsToNavTree } from "./rows";
 
@@ -91,6 +91,9 @@ export const CONTACT_KEY = "site.contact";
 type PageRow = { id: string; slug: string; title: string; seoTitle: string | null; seoDescription: string | null };
 type SectionRow = { id: string; type: string; sortOrder: number; data: Record<string, unknown> };
 
+/** Whether these stored sections, hidden ones included, were saved with the new design's sections. */
+export const isArranged = (sections: { type: string }[]) => sections.some((s) => (LANDING_SECTION_TYPES as readonly string[]).includes(s.type));
+
 /** The home page from its stored rows: hidden sections and sections with bad data are left out. */
 export function buildHomePage(page: PageRow, sections: SectionRow[]): CmsPageDto {
   const blocks: CmsBlockDto[] = [];
@@ -111,6 +114,7 @@ export function buildHomePage(page: PageRow, sections: SectionRow[]): CmsPageDto
     seoTitle: page.seoTitle,
     seoDescription: page.seoDescription,
     blocks,
+    arranged: isArranged(sections),
   };
 }
 

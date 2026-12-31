@@ -25,10 +25,10 @@ describe("newLandingBlocks", () => {
     block("banner", 30, { tiles: [{ label: "Bedding", href: "/b", image: "/b.jpg" }, { label: "Canvas & Wall Art", href: "/w", image: "/w.jpg" }] }),
     block("announcement", 60, { messages: ["NEW ARRIVAL", "dfsfsdf"] }),
   ];
-  const result = newLandingBlocks(saved);
+  const result = newLandingBlocks({ blocks: saved });
 
   it("puts trust facts under the hero and wall art after the categories", () => {
-    expect(result.map((b) => b.type)).toEqual(["hero", "announcement", "trust_badges", "banner", "collection_tabs"]);
+    expect(result.map((b) => b.type)).toEqual(["hero", "announcement", "trust_badges", "banner", "collection_tabs", "shop_by_room", "custom_piece", "customer_care"]);
   });
 
   it("links slides to what they show, but keeps a link chosen in the dashboard", () => {
@@ -44,8 +44,8 @@ describe("newLandingBlocks", () => {
 
   it("drops sample reviews and keeps real ones", () => {
     const sample = defaultHomePage.blocks.find((b) => b.type === "customer_reviews")!;
-    const reviewsOf = (saved: Parameters<typeof newLandingBlocks>[0][number]) =>
-      newLandingBlocks([saved]).find((b) => b.type === "customer_reviews")!.data;
+    const reviewsOf = (saved: CmsBlockDto) =>
+      newLandingBlocks({ blocks: [saved] }).find((b) => b.type === "customer_reviews")!.data;
     expect(reviewsOf(sample)).toMatchObject({ heading: "Let customers speak for us", reviews: [] });
     const real = block("customer_reviews", 1, { heading: "Kind words", reviews: [{ quote: "Lovely frame." }] });
     expect(reviewsOf(real)).toMatchObject({ heading: "Kind words", reviews: [{ quote: "Lovely frame." }] });

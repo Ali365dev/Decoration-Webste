@@ -1,10 +1,12 @@
 import { defaultHomePage } from "@dec-walls/domain/cms/defaults";
 import type { CmsBlockDto, ProductDto } from "@dec-walls/types";
+import { calligraphySection, careSection, framedSection, madeByUsSection, roomsSection, trustFacts } from "./landing-sections";
 import { hasSuitablePhoto } from "./product-photo";
 
 /**
- * Corrections the new landing design makes to the saved home page while it renders. Nothing is written back.
- * Each one matches a specific saved value, so once that value is changed in the dashboard the dashboard wins.
+ * The new landing design's version of a home page saved before it: corrected content, its own sections, its order.
+ * The shop shows it and the dashboard edits it. The first save in the dashboard stores all of it, and from then on
+ * the saved page is shown exactly as it is (see `arranged`).
  */
 
 type Slide = { image: string; label?: string; heading: string; text?: string; ctaHref: string; ctaLabel?: string };
@@ -15,9 +17,6 @@ const CLOUD = "https://res.cloudinary.com/wleggyxw/image/upload";
 const CANDLES_PHOTO = `${CLOUD}/v1795780504/dec-walls/storefront/dkbl2ef8hb3wpgrceei7.png`;
 /** The Bedding section was saved with a second upload of the candles photo. */
 const CANDLES_PHOTO_COPY = "dec-walls/storefront/qsdr6dls13dypomjd9ot";
-
-/** The wall art row the new design adds. */
-export const NEW_WALL_ART_ID = "new-wall-art";
 
 /** Below this many products a sale or tab row looks empty, so it is left out. */
 export const MIN_ROW_PRODUCTS = 4;
@@ -99,13 +98,16 @@ function fixTiles(tiles: Tile[]): Tile[] {
   return [...fixed.filter((tile) => tile === WALL_ART_TILE), ...fixed.filter((tile) => tile !== WALL_ART_TILE)];
 }
 
-function fixBlock(block: CmsBlockDto): CmsBlockDto | null {
+/** A section, with whether the owner or a correction hides it. */
+export type LandingBlock = CmsBlockDto & { hidden?: boolean };
+
+function fixBlock(block: LandingBlock): LandingBlock {
   const { data } = block;
   switch (block.type) {
     case "hero":
       return { ...block, data: { ...data, slides: ((data.slides as Slide[] | undefined) ?? []).map(fixSlide) } };
     case "announcement":
-      return ((data.messages as string[] | undefined) ?? []).some((message) => TEST_MESSAGE.test(message.trim())) ? null : block;
+      return ((data.messages as string[] | undefined) ?? []).some((message) => TEST_MESSAGE.test(message.trim())) ? { ...block, hidden: true } : block;
     case "banner":
       return { ...block, data: { ...data, tiles: fixTiles((data.tiles as Tile[] | undefined) ?? []) } };
     case "category_showcase":
@@ -131,15 +133,21 @@ function fixBlock(block: CmsBlockDto): CmsBlockDto | null {
     }
     // The footer directly below already has a signup form.
     case "newsletter":
-      return null;
+      return { ...block, hidden: true };
+    // The strip always showed the shop's delivery and payment facts instead of the saved badges.
+    case "trust_badges":
+      return { ...block, data: { ...data, items: trustFacts() } };
     default:
       return block;
   }
 }
 
-/** The saved home page sections, corrected and in the new design's order. */
-export function newLandingBlocks(blocks: CmsBlockDto[]): CmsBlockDto[] {
-  const fixed = [...blocks].sort((a, b) => a.sortOrder - b.sortOrder).flatMap((block) => fixBlock(block) ?? []);
+/** Not stored yet: the id tells the save to insert it (see NEW_ID in the admin API). */
+const added = (name: string, type: CmsBlockDto["type"], data: Record<string, unknown>): LandingBlock => ({ id: `new-${name}`, type, sortOrder: 0, data });
+
+/** The saved sections, corrected, with the new design's own sections and in its order. Hidden ones are kept and marked. */
+export function arrangeLanding(blocks: LandingBlock[]): LandingBlock[] {
+  const fixed = [...blocks].sort((a, b) => a.sortOrder - b.sortOrder).map(fixBlock);
   const trust = fixed.filter((block) => block.type === "trust_badges");
   const rest = fixed.filter((block) => block.type !== "trust_badges");
 
@@ -150,13 +158,31 @@ export function newLandingBlocks(blocks: CmsBlockDto[]): CmsBlockDto[] {
 
   // Wall art is the first product row, straight after the categories.
   const categories = rest.findIndex((block) => block.type === "banner");
-  rest.splice(categories >= 0 ? categories + 1 : afterHero + trust.length, 0, {
-    id: NEW_WALL_ART_ID,
-    type: "collection_tabs",
-    sortOrder: 0,
-    data: { heading: "Wall art for every room", tabs: [{ label: "Wall art", collectionSlug: "canvas-and-wall-art" }] },
-  });
-  return rest;
+  rest.splice(
+    categories >= 0 ? categories + 1 : afterHero + trust.length,
+    0,
+    added("wall-art", "collection_tabs", { heading: "Wall art for every room", tabs: [{ label: "Wall art", collectionSlug: "canvas-and-wall-art" }] }),
+    added("shop-by-room", "shop_by_room", roomsSection()),
+  );
+
+  // Mid page, below the last showcase (bedding), so it is not next to another wall art section.
+  const lastShowcase = rest.findLastIndex((block) => block.type === "category_showcase");
+  if (lastShowcase >= 0) rest.splice(lastShowcase + 1, 0, added("framed-wall-art", "framed_wall_art", framedSection()));
+  // Below the first showcase, which holds the tables.
+  const firstShowcase = rest.findIndex((block) => block.type === "category_showcase");
+  if (firstShowcase >= 0) rest.splice(firstShowcase + 1, 0, added("made-by-us", "made_by_us", madeByUsSection()));
+
+  // After the product rows and before the closing video or reviews.
+  const closing = rest.findIndex((block) => block.type === "video_showcase" || block.type === "customer_reviews");
+  rest.splice(closing >= 0 ? closing : rest.length, 0, added("custom-piece", "custom_piece", calligraphySection()));
+
+  return [...rest, added("customer-care", "customer_care", careSection())];
+}
+
+/** What the new design shows for this page. */
+export function newLandingBlocks(page: { blocks: CmsBlockDto[]; arranged?: boolean }): CmsBlockDto[] {
+  if (page.arranged) return [...page.blocks].sort((a, b) => a.sortOrder - b.sortOrder);
+  return arrangeLanding(page.blocks).filter((block) => !block.hidden);
 }
 
 /** Products fit to feature on the landing page; the others return once they get a new photo. */
