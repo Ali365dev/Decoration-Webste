@@ -7,11 +7,10 @@ import Link from 'next/link'
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
-import Menu from '@mui/material/Menu'
 import Grid from '@mui/material/Grid'
 import Divider from '@mui/material/Divider'
 import { styled } from '@mui/material/styles'
-import MenuItem from '@mui/material/MenuItem'
+import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import CardHeader from '@mui/material/CardHeader'
@@ -32,14 +31,13 @@ import { getInitials } from 'src/@core/utils/get-initials'
 import { formatPKR, formatKarachiDate } from 'src/@core/utils/format'
 
 // ** Services Imports
-import { getCustomers, deleteCustomer } from 'src/services/customers'
+import { getCustomers } from 'src/services/customers'
 
 // ** Export Util
 import exportToCSV from 'src/@core/utils/exportCsv'
 
 // ** Custom Table Components Imports
 import TableHeader from 'src/views/apps/user/list/TableHeader'
-import AddUserDrawer from 'src/views/apps/user/list/AddUserDrawer'
 
 const avatarColors = ['primary', 'success', 'error', 'warning', 'info', 'secondary']
 
@@ -65,72 +63,10 @@ const renderClient = row => {
   )
 }
 
-const RowOptions = ({ id, onDeleted }) => {
-  // ** State
-  const [anchorEl, setAnchorEl] = useState(null)
-  const rowOptionsOpen = Boolean(anchorEl)
-
-  const handleRowOptionsClick = event => {
-    setAnchorEl(event.currentTarget)
-  }
-
-  const handleRowOptionsClose = () => {
-    setAnchorEl(null)
-  }
-
-  const handleDelete = () => {
-    deleteCustomer(id)
-      .then(() => {
-        toast.success('Customer deleted')
-        onDeleted()
-      })
-      .catch(() => toast.error('Unable to delete customer'))
-    handleRowOptionsClose()
-  }
-
-  return (
-    <>
-      <IconButton size='small' onClick={handleRowOptionsClick}>
-        <Icon icon='mdi:dots-vertical' />
-      </IconButton>
-      <Menu
-        keepMounted
-        anchorEl={anchorEl}
-        open={rowOptionsOpen}
-        onClose={handleRowOptionsClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right'
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right'
-        }}
-        PaperProps={{ style: { minWidth: '8rem' } }}
-      >
-        <MenuItem
-          component={Link}
-          sx={{ '& svg': { mr: 2 } }}
-          onClick={handleRowOptionsClose}
-          href={`/customers/view/overview?id=${id}`}
-        >
-          <Icon icon='mdi:eye-outline' fontSize={20} />
-          View
-        </MenuItem>
-        <MenuItem onClick={handleDelete} sx={{ '& svg': { mr: 2 } }}>
-          <Icon icon='mdi:delete-outline' fontSize={20} />
-          Delete
-        </MenuItem>
-      </Menu>
-    </>
-  )
-}
-
 const CustomerList = () => {
   // ** State
   const [rows, setRows] = useState([])
   const [value, setValue] = useState('')
-  const [addCustomerOpen, setAddCustomerOpen] = useState(false)
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
 
   const fetchCustomers = useCallback(() => {
@@ -146,8 +82,6 @@ const CustomerList = () => {
   const handleFilter = useCallback(val => {
     setValue(val)
   }, [])
-
-  const toggleAddCustomerDrawer = () => setAddCustomerOpen(!addCustomerOpen)
 
   const handleExport = () => {
     const date = new Date().toISOString().slice(0, 10)
@@ -244,7 +178,18 @@ const CustomerList = () => {
       sortable: false,
       field: 'actions',
       headerName: 'Actions',
-      renderCell: ({ row }) => <RowOptions id={row.id} onDeleted={fetchCustomers} />
+      renderCell: ({ row }) => (
+        <Tooltip title='View customer'>
+          <IconButton
+            size='small'
+            component={Link}
+            aria-label={`View ${row.name}`}
+            href={`/customers/view/overview?id=${row.id}`}
+          >
+            <Icon icon='mdi:eye-outline' fontSize={20} />
+          </IconButton>
+        </Tooltip>
+      )
     }
   ]
 
@@ -263,7 +208,7 @@ const CustomerList = () => {
         <Card>
           <CardHeader title='Customers' sx={{ pb: 4, '& .MuiCardHeader-title': { letterSpacing: '.15px' } }} />
           <Divider />
-          <TableHeader value={value} handleFilter={handleFilter} toggle={toggleAddCustomerDrawer} onExport={handleExport} />
+          <TableHeader value={value} handleFilter={handleFilter} onExport={handleExport} />
           <DataGrid
             autoHeight
             rows={rows}
@@ -276,8 +221,6 @@ const CustomerList = () => {
           />
         </Card>
       </Grid>
-
-      <AddUserDrawer open={addCustomerOpen} toggle={toggleAddCustomerDrawer} onAdded={fetchCustomers} />
     </Grid>
   )
 }

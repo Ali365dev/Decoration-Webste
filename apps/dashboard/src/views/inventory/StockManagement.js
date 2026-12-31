@@ -5,7 +5,6 @@ import { useEffect, useState, useCallback } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardHeader from '@mui/material/CardHeader'
-import Typography from '@mui/material/Typography'
 import { DataGrid } from '@mui/x-data-grid'
 
 // ** Third Party Imports
@@ -15,7 +14,7 @@ import toast from 'react-hot-toast'
 import CustomChip from 'src/@core/components/mui/chip'
 
 // ** Services Import
-import { getStock, adjustStock } from 'src/services/inventory'
+import { getStock, setStock } from 'src/services/inventory'
 
 const stockColor = stock => {
   if (stock === 0) return 'error'
@@ -24,12 +23,7 @@ const stockColor = stock => {
   return 'success'
 }
 
-/**
- * Stock Management screen: an inline-editable DataGrid (same mechanic as
- * views/table/data-grid/TableEditable.js) where editing the "Stock" cell
- * writes straight through to the shared Product.stock value and appends a
- * Stock History entry via the inventory service.
- */
+/** One row per size. Editing the Stock cell saves the new total for that size. */
 const StockManagement = () => {
   // ** State
   const [rows, setRows] = useState([])
@@ -43,16 +37,19 @@ const StockManagement = () => {
     fetchStock()
   }, [fetchStock])
 
-  const processRowUpdate = async newRow => {
-    const oldRow = rows.find(r => r.productId === newRow.productId)
-    const delta = Number(newRow.stock) - oldRow.stock
-    if (delta !== 0) {
-      await adjustStock(newRow.productId, delta, 'adjustment', 'Manual stock update from Stock Management')
-      toast.success(`${newRow.productName} stock updated to ${newRow.stock}`)
-    }
-    fetchStock()
+  const processRowUpdate = async (newRow, oldRow) => {
+    const stock = newRow.stock
+    if (stock === oldRow.stock) return oldRow
+    if (!Number.isInteger(stock) || stock < 0) {
+      toast.error('Stock must be a whole number, 0 or more')
 
-    return newRow
+      return oldRow
+    }
+    const saved = { ...newRow, stock: await setStock(newRow.id, stock) }
+    setRows(current => current.map(row => (row.id === saved.id ? saved : row)))
+    toast.success(`${saved.productName}: stock is now ${saved.stock}`)
+
+    return saved
   }
 
   const columns = [
@@ -68,26 +65,18 @@ const StockManagement = () => {
       renderCell: ({ row }) => (
         <CustomChip size='small' skin='light' color={stockColor(row.stock)} label={`${row.stock} units`} />
       )
-    },
-    {
-      flex: 0.1,
-      field: 'reorderLevel',
-      minWidth: 120,
-      headerName: 'Reorder Level',
-      renderCell: ({ row }) => <Typography variant='body2'>{row.reorderLevel}</Typography>
     }
   ]
 
   return (
     <Card>
-      <CardHeader title='Stock Management' subheader='Double-click the Stock cell to adjust quantity inline' />
+      <CardHeader title='Stock Management' subheader='Double-click a stock number to change it, then press Enter to save' />
       <Box sx={{ height: 560 }}>
         <DataGrid
-          getRowId={row => row.productId}
           rows={rows}
           columns={columns}
           processRowUpdate={processRowUpdate}
-          onProcessRowUpdateError={() => toast.error('Failed to update stock')}
+          onProcessRowUpdateError={() => toast.error('Stock was not saved. Please try again.')}
         />
       </Box>
     </Card>

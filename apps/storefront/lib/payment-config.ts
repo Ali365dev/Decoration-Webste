@@ -36,15 +36,35 @@ function hasRealAccount(method: PaymentMethod, cfg: PaymentMethodCfg): boolean {
   return numbers.length > 0 && !numbers.some((n) => SAMPLE_NUMBERS.has(n));
 }
 
-/** The saved settings as shoppers may see them: a method without a real account is switched off and its details dropped. */
-export function publicPaymentConfig(data: unknown): PaymentConfig {
+// Dummy accounts for trying out checkout. Only the development server offers them (see _load-config.ts).
+const TEST_NOTE = "Test account for trying out checkout. Do not send money.";
+const TEST_ACCOUNTS: Partial<PaymentConfig> = {
+  bank: { bankName: "Test Bank", accountTitle: "Dec Walls (test)", accountNumber: "02601-0101010-7", instructions: TEST_NOTE },
+  jazzcash: { accountTitle: "Dec Walls (test)", mobileNumber: "0300-1234567", instructions: TEST_NOTE },
+  easypaisa: { accountTitle: "Dec Walls (test)", mobileNumber: "0345-7654321", instructions: TEST_NOTE },
+};
+
+/**
+ * The saved settings as shoppers may see them: a method without a real account is switched off and its details dropped.
+ * With `testAccounts`, such a method shows a dummy account instead, unless the owner switched it off.
+ */
+export function publicPaymentConfig(data: unknown, { testAccounts = false } = {}): PaymentConfig {
   const saved = (data && typeof data === "object" ? data : {}) as Partial<PaymentConfig>;
   const out = {} as PaymentConfig;
   for (const method of PAYMENT_METHODS) {
     const cfg = saved[method] ?? (method === "cod" ? { enabled: true } : {});
-    out[method] = cfg.enabled !== false && hasRealAccount(method, cfg) ? { ...cfg, enabled: true } : { enabled: false };
+    const test = testAccounts ? TEST_ACCOUNTS[method] : undefined;
+    if (cfg.enabled === false) out[method] = { enabled: false };
+    else if (hasRealAccount(method, cfg)) out[method] = { ...cfg, enabled: true };
+    else out[method] = test ? { ...test, enabled: true } : { enabled: false };
   }
   return out;
+}
+
+/** Which methods shoppers are offered with these saved settings, for the dashboard's labels. */
+export function shownMethods(data: unknown): Record<PaymentMethod, boolean> {
+  const config = publicPaymentConfig(data);
+  return Object.fromEntries(PAYMENT_METHODS.map((method) => [method, isMethodAvailable(config, method)])) as Record<PaymentMethod, boolean>;
 }
 
 export function isMethodAvailable(config: PaymentConfig, method: PaymentMethod): boolean {

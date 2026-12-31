@@ -3,7 +3,7 @@
  * through the dashboard proxy at /api/admin/[...path].
  *
  * Maps the API shape to what ReviewList.js expects:
- *   productName, customerName, customerCity, rating, comment, status,
+ *   productName, customerName, rating, title, comment, status,
  *   createdAt, adminReply
  */
 import axios from 'axios'
@@ -15,12 +15,12 @@ function mapReview(r) {
     productName: r.productName,
     customerId: r.customerId,
     customerName: r.customerName,
-    customerCity: '',          // not stored in schema yet
     rating: r.rating,
-    comment: r.body ?? r.title ?? '',
+    title: r.title ?? '',
+    comment: r.body ?? '',
     status: r.status,
     createdAt: r.createdAt,
-    adminReply: null,          // admin reply not stored in schema yet
+    adminReply: r.reply ?? null
   }
 }
 
@@ -39,9 +39,11 @@ export const updateReviewStatus = async (id, status) => {
   return response.data.data
 }
 
-export const replyToReview = async (id, adminReply) => {
-  // Admin replies are not stored in the schema yet; resolve silently
-  return { id, adminReply }
+/** Saves the shop's public answer; an empty one removes it. */
+export const replyToReview = async (id, reply) => {
+  const response = await axios.patch('/api/admin/reviews/', { id, reply })
+
+  return response.data.data
 }
 
 export const deleteReview = async id => {

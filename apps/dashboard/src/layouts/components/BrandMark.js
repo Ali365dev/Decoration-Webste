@@ -5,28 +5,33 @@ import Typography from '@mui/material/Typography'
 // ** Config
 import themeConfig from 'src/configs/themeConfig'
 
+/** The "DW" square. */
+export const Monogram = ({ size = 28 }) => (
+  <Box
+    aria-hidden
+    sx={{
+      width: size,
+      height: size,
+      flexShrink: 0,
+      display: 'grid',
+      placeItems: 'center',
+      borderRadius: '8px',
+      border: theme => `1px solid ${theme.palette.divider}`,
+      color: 'text.primary',
+      fontSize: `${(size * 0.75) / 28}rem`,
+      fontWeight: 600,
+      letterSpacing: 0,
+      backgroundColor: 'background.paper'
+    }}
+  >
+    DW
+  </Box>
+)
+
 /** "DW" monogram, then "Dec Walls" and a muted "Admin". `hideText` keeps only the monogram (collapsed menu). */
 const BrandMark = ({ hideText = false }) => (
   <Box sx={{ display: 'flex', alignItems: 'center' }}>
-    <Box
-      aria-hidden
-      sx={{
-        width: 28,
-        height: 28,
-        flexShrink: 0,
-        display: 'grid',
-        placeItems: 'center',
-        borderRadius: '8px',
-        border: theme => `1px solid ${theme.palette.divider}`,
-        color: 'text.primary',
-        fontSize: '0.75rem',
-        fontWeight: 600,
-        letterSpacing: 0,
-        backgroundColor: 'background.paper'
-      }}
-    >
-      DW
-    </Box>
+    <Monogram />
     <Box
       sx={{
         ml: 2.5,

@@ -129,6 +129,9 @@
 .itemMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0 !important; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .author { color: var(--ink); font-weight: 500; }
 .verified { display: inline-flex; align-items: center; gap: 4px; color: #24502c; }
+.reply { margin-top: 12px; padding-left: 16px; border-left: 2px solid var(--line); }
+.replyFrom { margin: 0 !important; color: var(--ink); font-size: 13px; font-weight: 600; }
+.reply .itemBody { margin-top: 4px !important; }
 
 .moreButton {
   margin-top: 8px;

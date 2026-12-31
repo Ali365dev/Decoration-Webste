@@ -28,6 +28,15 @@ describe("payment methods shown to shoppers", () => {
     expect(isMethodAvailable(publicPaymentConfig(null), "cod")).toBe(true);
     expect(isMethodAvailable(publicPaymentConfig(null), "bank")).toBe(false);
   });
+  it("offers dummy accounts only when asked, and says not to pay them", () => {
+    const saved = { bank: { enabled: true, accountNumber: "02601-0101010-7" }, jazzcash: { enabled: false }, easypaisa: { enabled: true, mobileNumber: "0311 9998877" } };
+    const config = publicPaymentConfig(saved, { testAccounts: true });
+    expect(config.bank.enabled).toBe(true);
+    expect(config.bank.instructions).toMatch(/do not send money/i);
+    expect(config.jazzcash).toEqual({ enabled: false });
+    expect(config.easypaisa.mobileNumber).toBe("0311 9998877");
+    expect(publicPaymentConfig(saved).bank).toEqual({ enabled: false });
+  });
   it("respects cash on delivery being switched off", () =>
     expect(isMethodAvailable(publicPaymentConfig({ cod: { enabled: false } }), "cod")).toBe(false));
 });

@@ -12,7 +12,7 @@ import TableBody from '@mui/material/TableBody'
 import Typography from '@mui/material/Typography'
 import Box from '@mui/material/Box'
 import CardContent from '@mui/material/CardContent'
-import { styled, useTheme } from '@mui/material/styles'
+import { styled } from '@mui/material/styles'
 import TableContainer from '@mui/material/TableContainer'
 import TableCell from '@mui/material/TableCell'
 
@@ -21,6 +21,9 @@ import CustomChip from 'src/@core/components/mui/chip'
 
 // ** Configs
 import themeConfig from 'src/configs/themeConfig'
+
+// ** Brand
+import { Monogram } from 'src/layouts/components/BrandMark'
 
 // ** Utils Import
 import { formatPKR, formatKarachiDate } from 'src/@core/utils/format'
@@ -56,7 +59,6 @@ const CalcWrapper = styled(Box)(({ theme }) => ({
 }))
 
 const PreviewCard = ({ order }) => {
-  const theme = useTheme()
   if (!order) return null
 
   const customerName = order.customer?.name ?? order.customerName ?? 'Guest'
@@ -73,22 +75,7 @@ const PreviewCard = ({ order }) => {
           <Grid item sm={6} xs={12} sx={{ mb: { sm: 0, xs: 4 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column' }}>
               <Box sx={{ mb: 6, display: 'flex', alignItems: 'center' }}>
-                <svg width={40} fill='none' height={22} viewBox='0 0 268 150' xmlns='http://www.w3.org/2000/svg'>
-                  <rect rx='25.1443' width='50.2886' height='143.953' fill={theme.palette.primary.main} transform='matrix(-0.865206 0.501417 0.498585 0.866841 195.571 0)' />
-                  <rect rx='25.1443' width='50.2886' height='143.953' fillOpacity='0.4' fill='url(#paint0_linear_7821_79167)' transform='matrix(-0.865206 0.501417 0.498585 0.866841 196.084 0)' />
-                  <rect rx='25.1443' width='50.2886' height='143.953' fill={theme.palette.primary.main} transform='matrix(0.865206 0.501417 -0.498585 0.866841 173.147 0)' />
-                  <rect rx='25.1443' width='50.2886' height='143.953' fill={theme.palette.primary.main} transform='matrix(-0.865206 0.501417 0.498585 0.866841 94.1973 0)' />
-                  <rect rx='25.1443' width='50.2886' height='143.953' fillOpacity='0.4' fill='url(#paint1_linear_7821_79167)' transform='matrix(-0.865206 0.501417 0.498585 0.866841 94.1973 0)' />
-                  <rect rx='25.1443' width='50.2886' height='143.953' fill={theme.palette.primary.main} transform='matrix(0.865206 0.501417 -0.498585 0.866841 71.7728 0)' />
-                  <defs>
-                    <linearGradient y1='0' x1='25.1443' x2='25.1443' y2='143.953' id='paint0_linear_7821_79167' gradientUnits='userSpaceOnUse'>
-                      <stop /><stop offset='1' stopOpacity='0' />
-                    </linearGradient>
-                    <linearGradient y1='0' x1='25.1443' x2='25.1443' y2='143.953' id='paint1_linear_7821_79167' gradientUnits='userSpaceOnUse'>
-                      <stop /><stop offset='1' stopOpacity='0' />
-                    </linearGradient>
-                  </defs>
-                </svg>
+                <Monogram size={32} />
                 <Typography variant='h6' sx={{ ml: 2, fontWeight: 700, lineHeight: 1.2 }}>
                   {themeConfig.templateName}
                 </Typography>

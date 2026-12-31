@@ -1,10 +1,18 @@
-// ** Thin service layer over the Customer mock endpoints.
+// ** Customers service. Reading comes from the shop; adding, editing and deleting are still sample-only.
 // ** The UI must always go through these functions instead of calling axios or
 // ** src/@fake-db directly - this is what lets a real backend swap in later
 // ** without touching any page/view code (see BACKEND_READINESS.md).
 
 // ** Axios Import
 import axios from 'axios'
+
+/** The shop's customer, with the names the dashboard screens read. */
+const toCustomer = row => ({
+  ...row,
+  name: row.fullName || row.email,
+  totalOrders: row.orderCount,
+  joinedAt: row.createdAt
+})
 
 /**
  * @param {Object} [params]
@@ -16,19 +24,19 @@ import axios from 'axios'
  */
 export const getCustomers = async (params = {}) => {
   const response = await axios.get('/api/admin/customers', { params })
-  const rows = response.data?.data ?? []
+  const rows = (response.data?.data ?? []).map(toCustomer)
 
   return { customers: rows, allData: rows, total: response.data?.total ?? rows.length }
 }
 
 /**
- * @param {number|string} id
+ * @param {string} id
  * @returns {Promise<import('./types').Customer>}
  */
 export const getCustomerById = async id => {
-  const response = await axios.get('/apps/customers/single-customer', { params: { id } })
+  const response = await axios.get(`/api/admin/customers/${id}`)
 
-  return response.data.customer
+  return toCustomer(response.data.data)
 }
 
 /**

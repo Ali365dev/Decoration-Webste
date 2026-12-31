@@ -1,5 +1,5 @@
 // ** React Imports
-import { createContext, useEffect, useState } from 'react'
+import { createContext, useEffect, useRef, useState } from 'react'
 
 // ** Next Import
 import { useRouter } from 'next/router'
@@ -9,6 +9,9 @@ import axios from 'axios'
 
 // ** Config
 import authConfig from 'src/configs/auth'
+
+// ** Session
+import { setSessionToken, startSession } from 'src/lib/admin-session'
 
 // ** Defaults
 const defaultProvider = {
@@ -29,6 +32,22 @@ const AuthProvider = ({ children }) => {
 
   // ** Hooks
   const router = useRouter()
+  const routerRef = useRef(router)
+  routerRef.current = router
+
+  // Child effects run before this component's, so the first data requests need this set up during render.
+  const stopSession = useRef(null)
+  if (typeof window !== 'undefined' && !stopSession.current) {
+    stopSession.current = startSession(() => {
+      const { pathname, asPath, replace } = routerRef.current
+      setSessionToken(null)
+      window.localStorage.removeItem('userData')
+      window.localStorage.removeItem(authConfig.storageTokenKeyName)
+      setUser(null)
+      if (!pathname.includes('login')) replace({ pathname: '/login', query: { returnUrl: asPath } })
+    })
+  }
+
   useEffect(() => {
     const initAuth = async () => {
       const storedToken = window.localStorage.getItem(authConfig.storageTokenKeyName)
@@ -66,6 +85,7 @@ const AuthProvider = ({ children }) => {
     axios
       .post(authConfig.loginEndpoint, params)
       .then(async response => {
+        setSessionToken(response.data.accessToken)
         params.rememberMe
           ? window.localStorage.setItem(authConfig.storageTokenKeyName, response.data.accessToken)
           : null
@@ -84,6 +104,7 @@ const AuthProvider = ({ children }) => {
     axios
       .post(authConfig.registerEndpoint, params)
       .then(async response => {
+        setSessionToken(response.data.accessToken)
         window.localStorage.setItem(authConfig.storageTokenKeyName, response.data.accessToken)
         window.localStorage.setItem('userData', JSON.stringify(response.data.userData))
         setUser({ ...response.data.userData })
@@ -95,6 +116,7 @@ const AuthProvider = ({ children }) => {
   }
 
   const handleLogout = () => {
+    setSessionToken(null)
     setUser(null)
     window.localStorage.removeItem('userData')
     window.localStorage.removeItem(authConfig.storageTokenKeyName)

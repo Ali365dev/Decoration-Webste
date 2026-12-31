@@ -1,6 +1,9 @@
+import { verifyAdminToken } from '../../../lib/admin-auth'
+
 /**
  * Proxy route: forwards /api/admin/* requests from the dashboard to the
- * storefront with the ADMIN_API_KEY header added.
+ * storefront with the ADMIN_API_KEY header added. Only for signed-in admins: the key opens
+ * every order and customer, so nothing is forwarded without a valid token from /api/auth/login.
  *
  * Set in Render environment (and apps/dashboard/.env.local for dev):
  *   ADMIN_API_KEY=<same value as in storefront env>
@@ -14,6 +17,15 @@ export default async function handler(req, res) {
   const adminKey = process.env.ADMIN_API_KEY
   if (!adminKey) {
     return res.status(503).json({ error: 'ADMIN_API_KEY not set in dashboard env' })
+  }
+
+  const secret = process.env.NEXT_PUBLIC_JWT_SECRET
+  if (!secret) return res.status(503).json({ error: 'Auth not configured' })
+
+  const token = (req.headers.authorization ?? '').replace(/^Bearer /, '')
+  if (!verifyAdminToken(token, secret)) {
+    // The code tells the dashboard to show the login page; a 401 from the storefront has none.
+    return res.status(401).json({ error: 'Sign in to continue', code: 'signin_required' })
   }
 
   const storefrontUrl = process.env.STOREFRONT_URL || 'http://127.0.0.1:3000'

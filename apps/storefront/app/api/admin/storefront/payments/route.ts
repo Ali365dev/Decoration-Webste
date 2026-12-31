@@ -4,6 +4,7 @@ import { getDb } from "@dec-walls/db/client";
 import { contentBlocks } from "@dec-walls/db/schema";
 import { guardAdmin } from "../../_guard";
 import { errorResponse } from "../../_respond";
+import { shownMethods } from "../../../../../lib/payment-config";
 
 export const PAYMENT_CONFIG_KEY = "site.payment_config";
 
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest) {
   if (!db) return NextResponse.json({ error: "Database not configured" }, { status: 503 });
   try {
     const config = await readConfig(db);
-    return NextResponse.json({ data: config });
+    return NextResponse.json({ data: config, shown: shownMethods(config) });
   } catch (err) {
     return errorResponse(err);
   }
@@ -84,7 +85,7 @@ export async function PUT(req: NextRequest) {
       .values({ key: PAYMENT_CONFIG_KEY, type: "payment_config", status: "published", data: body })
       .onConflictDoUpdate({ target: contentBlocks.key, set: { data: body, status: "published" } });
     const saved = await readConfig(db);
-    return NextResponse.json({ data: saved });
+    return NextResponse.json({ data: saved, shown: shownMethods(saved) });
   } catch (err) {
     return errorResponse(err);
   }

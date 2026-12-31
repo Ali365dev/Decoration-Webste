@@ -51,16 +51,36 @@ const DEFAULT_CONFIG = {
   easypaisa: { enabled: true, accountTitle: '', mobileNumber: '', instructions: '' },
 }
 
+/** One line under the method: whether customers are offered it with the settings saved now. */
+const shopStatus = (key, cfg, savedCfg, shown) => {
+  if (!shown) return null
+  if (Boolean(cfg.enabled) !== Boolean(savedCfg?.enabled)) return { text: 'Not saved yet. Press Save to apply.', color: 'text.secondary' }
+  if (shown[key]) return { text: 'Customers see this at checkout', color: 'text.primary' }
+  if (!cfg.enabled) return { text: 'Hidden from customers', color: 'text.secondary' }
+
+  return {
+    text:
+      key === 'bank'
+        ? 'Not shown to customers: add your own account number and IBAN in Details, then save'
+        : 'Not shown to customers: add your own mobile number in Details, then save',
+    color: 'error.main'
+  }
+}
+
 const PaymentMethods = () => {
   const [config, setConfig] = useState(DEFAULT_CONFIG)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+
+  // What the shop has now: the saved settings, and which methods it offers with them
+  const [saved, setSaved] = useState({ config: null, shown: null })
   const [expanded, setExpanded] = useState({})
 
   useEffect(() => {
     axios.get('/api/admin/storefront/payments')
       .then(res => {
         if (res.data?.data) setConfig(prev => ({ ...prev, ...res.data.data }))
+        setSaved({ config: res.data?.data ?? null, shown: res.data?.shown ?? null })
       })
       .catch(() => toast.error('Could not load payment settings'))
       .finally(() => setLoading(false))
@@ -79,7 +99,8 @@ const PaymentMethods = () => {
   const handleSave = useCallback(async () => {
     setSaving(true)
     try {
-      await axios.put('/api/admin/storefront/payments', config)
+      const res = await axios.put('/api/admin/storefront/payments', config)
+      setSaved({ config: res.data?.data ?? null, shown: res.data?.shown ?? null })
       toast.success('Payment settings saved')
     } catch {
       toast.error('Failed to save payment settings')
@@ -104,7 +125,7 @@ const PaymentMethods = () => {
             title='Payment Methods'
             subheader='Enable or disable methods and configure their account details shown to customers at checkout'
             action={
-              <Button variant='contained' onClick={handleSave} disabled={saving} startIcon={saving ? <CircularProgress size={16} color='inherit' /> : <Icon icon='mdi:content-save-outline' />}>
+              <Button variant='contained' onClick={handleSave} disabled={saving || !saved.config} startIcon={saving ? <CircularProgress size={16} color='inherit' /> : <Icon icon='mdi:content-save-outline' />}>
                 Save
               </Button>
             }
@@ -115,6 +136,7 @@ const PaymentMethods = () => {
                 const cfg = config[key] ?? {}
                 const isExpanded = !!expanded[key]
                 const hasFields = meta.fields.length > 0
+                const status = shopStatus(key, cfg, saved.config?.[key], saved.shown)
 
                 return (
                   <Grid item xs={12} key={key}>
@@ -126,11 +148,16 @@ const PaymentMethods = () => {
                             <CustomAvatar skin='light' color={meta.color} variant='rounded'>
                               <Icon icon={meta.icon} />
                             </CustomAvatar>
-                            <Typography variant='body1' sx={{ fontWeight: 600 }}>{meta.label}</Typography>
+                            <Box>
+                              <Typography variant='body1' sx={{ fontWeight: 600 }}>{meta.label}</Typography>
+                              {status && (
+                                <Typography variant='body2' sx={{ color: status.color }}>{status.text}</Typography>
+                              )}
+                            </Box>
                           </Box>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <FormControlLabel
-                              label={cfg.enabled ? 'Enabled' : 'Disabled'}
+                              label={cfg.enabled ? 'On' : 'Off'}
                               labelPlacement='start'
                               sx={{ mr: 0 }}
                               control={

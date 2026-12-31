@@ -1,5 +1,5 @@
 // ** React Imports
-import { useEffect, useCallback, useRef, useState } from 'react'
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react'
 
 // ** Next Imports
 import Link from 'next/link'
@@ -20,94 +20,51 @@ import ListItemButton from '@mui/material/ListItemButton'
 import InputAdornment from '@mui/material/InputAdornment'
 import MuiAutocomplete from '@mui/material/Autocomplete'
 
-// ** Third Party Imports
-import axios from 'axios'
-
 // ** Icon Imports
 import Icon from 'src/@core/components/icon'
 
 // ** Configs Imports
 import themeConfig from 'src/configs/themeConfig'
 
+// ** Navigation
+import navigation from 'src/navigation/vertical'
+
 const defaultSuggestionsData = [
   {
-    category: 'Popular Searches',
+    category: 'Sales',
     suggestions: [
-      {
-        icon: 'mdi:chart-bubble',
-        suggestion: 'Dashboard',
-        link: '/dashboards/ecommerce'
-      },
-      {
-        icon: 'mdi:cart-outline',
-        suggestion: 'Orders',
-        link: '/sales/orders'
-      },
-      {
-        icon: 'mdi:account-group',
-        suggestion: 'Customers',
-        link: '/customers'
-      },
-      {
-        icon: 'mdi:shape-outline',
-        suggestion: 'Products',
-        link: '/catalog/products'
-      }
+      { icon: 'mdi:cart-outline', suggestion: 'Orders', link: '/sales/orders' },
+      { icon: 'mdi:cash-check', suggestion: 'Verify payments', link: '/payments/verification' },
+      { icon: 'mdi:account-outline', suggestion: 'Customers', link: '/customers' }
     ]
   },
   {
-    category: 'Store Management',
+    category: 'Catalog',
     suggestions: [
-      {
-        icon: 'mdi:warehouse',
-        suggestion: 'Inventory',
-        link: '/inventory/overview'
-      },
-      {
-        icon: 'mdi:cash-multiple',
-        suggestion: 'Payments',
-        link: '/payments/overview'
-      },
-      {
-        icon: 'mdi:truck-outline',
-        suggestion: 'Shipping',
-        link: '/shipping/overview'
-      },
-      {
-        icon: 'mdi:bullhorn-outline',
-        suggestion: 'Marketing',
-        link: '/marketing/coupons'
-      }
-    ]
-  },
-  {
-    category: 'Settings',
-    suggestions: [
-      {
-        icon: 'mdi:cog-outline',
-        suggestion: 'General Settings',
-        link: '/settings/general'
-      },
-      {
-        icon: 'mdi:storefront-outline',
-        suggestion: 'Storefront',
-        link: '/settings/storefront/home'
-      },
-      {
-        icon: 'mdi:account-group-outline',
-        suggestion: 'Team',
-        link: '/team/staff'
-      }
+      { icon: 'mdi:shape-outline', suggestion: 'Products', link: '/catalog/products' },
+      { icon: 'mdi:warehouse', suggestion: 'Stock', link: '/inventory/stock' },
+      { icon: 'mdi:star-outline', suggestion: 'Reviews', link: '/catalog/reviews' }
     ]
   }
 ]
 
-const categoryTitle = {
-  dashboards: 'Dashboards',
-  appsPages: 'Apps & Pages',
-  userInterface: 'User Interface',
-  formsTables: 'Forms & Tables',
-  chartsMisc: 'Charts & Misc'
+// Search looks through the sidebar menu, so it only ever finds pages the menu shows.
+const searchPages = value => {
+  const words = value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+
+  const found = []
+  let section = 'Dashboard'
+  navigation().forEach(item => {
+    if (item.sectionTitle) section = item.sectionTitle
+    else if (item.children) {
+      item.children.forEach(child =>
+        found.push({ url: child.path, icon: item.icon, title: `${item.title}: ${child.title}`, category: section })
+      )
+    } else found.push({ url: item.path, icon: item.icon, title: item.title, category: section })
+  })
+
+  return found.filter(page => words.every(word => `${page.category} ${page.title}`.toLowerCase().includes(word)))
 }
 
 // ** Styled Autocomplete component
@@ -309,7 +266,6 @@ const AutocompleteComponent = ({ hidden, settings }) => {
   const [isMounted, setIsMounted] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [openDialog, setOpenDialog] = useState(false)
-  const [options, setOptions] = useState([])
 
   // ** Hooks & Vars
   const theme = useTheme()
@@ -318,23 +274,7 @@ const AutocompleteComponent = ({ hidden, settings }) => {
   const wrapper = useRef(null)
   const fullScreenDialog = useMediaQuery(theme.breakpoints.down('sm'))
 
-  // Get all data using API
-  useEffect(() => {
-    axios
-      .get('/app-bar/search', {
-        params: { q: searchValue }
-      })
-      .then(response => {
-        if (response.data && response.data.length) {
-          setOptions(response.data)
-        } else {
-          setOptions([])
-        }
-      })
-
-      // The search endpoint may be missing; show no results instead of an unhandled error.
-      .catch(() => setOptions([]))
-  }, [searchValue])
+  const options = useMemo(() => searchPages(searchValue), [searchValue])
   useEffect(() => {
     if (!openDialog) {
       setSearchValue('')
@@ -413,7 +353,8 @@ const AutocompleteComponent = ({ hidden, settings }) => {
                 onChange={(event, obj) => handleOptionClick(obj)}
                 noOptionsText={<NoResult value={searchValue} setOpenDialog={setOpenDialog} />}
                 getOptionLabel={option => option.title || ''}
-                groupBy={option => (searchValue.length ? categoryTitle[option.category] : '')}
+                groupBy={option => (searchValue.length ? option.category : '')}
+                filterOptions={pages => pages}
                 sx={{
                   '& + .MuiAutocomplete-popper': {
                     ...(searchValue.length
@@ -472,7 +413,7 @@ const AutocompleteComponent = ({ hidden, settings }) => {
                   return searchValue.length ? (
                     <ListItem
                       {...props}
-                      key={option.title}
+                      key={option.url}
                       className={`suggestion ${props.className}`}
                       onClick={() => handleOptionClick(option)}
                       secondaryAction={<Icon icon='mdi:subdirectory-arrow-left' fontSize={20} />}

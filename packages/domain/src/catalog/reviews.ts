@@ -29,6 +29,26 @@ export const reviewInput = z.object({
 
 export type ReviewInput = z.infer<typeof reviewInput>;
 
+export const REVIEW_REPLY_MAX = 1000;
+
+/** What the dashboard may change on a review: its state, the shop's reply, or both. An empty reply removes it. */
+export const reviewPatch = z
+  .object({
+    id: z.uuid("Unknown review"),
+    status: z.enum(["approved", "pending", "rejected"]).optional(),
+    reply: z.string().trim().max(REVIEW_REPLY_MAX, `Keep the reply under ${REVIEW_REPLY_MAX} characters`).optional(),
+  })
+  .refine((patch) => patch.status !== undefined || patch.reply !== undefined, "Send a status or a reply");
+
+/** The shop's reply to a review is a `settings` row of its own, holding { text }. */
+export const REVIEW_REPLY_PREFIX = "review.reply.";
+export const replyKey = (reviewId: string) => `${REVIEW_REPLY_PREFIX}${reviewId}`;
+
+export function replyText(value: unknown): string | null {
+  const text = (value as { text?: unknown } | null | undefined)?.text;
+  return typeof text === "string" && text ? text : null;
+}
+
 /** The name shown on a public review: first name and last initial ("Ayesha K."), never the full name. */
 export function reviewerName(fullName: string | null | undefined): string {
   const parts = (fullName ?? "").trim().split(/\s+/).filter(Boolean);

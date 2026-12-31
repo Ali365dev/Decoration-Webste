@@ -15,6 +15,7 @@ import { CacheProvider } from '@emotion/react'
 // ** Config Imports
 import 'src/configs/i18n'
 import { defaultACLObj } from 'src/configs/acl'
+import { isReadyPage } from 'src/navigation/readyPages'
 import themeConfig from 'src/configs/themeConfig'
 
 // ** Fake-DB Import
@@ -25,6 +26,7 @@ import { Toaster } from 'react-hot-toast'
 
 // ** Component Imports
 import UserLayout from 'src/layouts/UserLayout'
+import PageNotAvailable from 'src/views/PageNotAvailable'
 import AclGuard from 'src/@core/components/auth/AclGuard'
 import ThemeComponent from 'src/@core/theme/ThemeComponent'
 import AuthGuard from 'src/@core/components/auth/AuthGuard'
@@ -83,7 +85,8 @@ const Guard = ({ children, authGuard, guestGuard }) => {
 
 // ** Configure JSS & ClassName
 const App = props => {
-  const { Component, emotionCache = clientSideEmotionCache, pageProps } = props
+  const { emotionCache = clientSideEmotionCache, pageProps, router } = props
+  const Component = isReadyPage(router.pathname) ? props.Component : PageNotAvailable
 
   // Variables
   const contentHeightFixed = Component.contentHeightFixed ?? false
@@ -104,7 +107,6 @@ const App = props => {
             name='description'
             content={`${themeConfig.templateName} store admin`}
           />
-          <meta name='keywords' content='Material Design, MUI, Admin Template, React Admin Template' />
           <meta name='viewport' content='initial-scale=1, width=device-width' />
         </Head>
 

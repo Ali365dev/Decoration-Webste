@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@dec-walls/db/client";
 import { productVariants, products } from "@dec-walls/db/schema";
 import { asc, eq, ilike, lte, sql } from "drizzle-orm";
+import { z } from "zod";
 import { guardAdmin } from "../_guard";
 import { mapVariantRow } from "../_mappers";
 
@@ -54,6 +55,14 @@ export async function GET(req: NextRequest) {
   });
 }
 
+const count = z.number().int().max(1_000_000);
+
+/** `quantity` sets the stock of one size; `add` puts units on top of whatever it is now. */
+const stockInput = z.union([
+  z.object({ variantId: z.string().uuid(), quantity: count.min(0) }).strict(),
+  z.object({ variantId: z.string().uuid(), add: count.min(1) }).strict(),
+]);
+
 export async function PUT(req: NextRequest) {
   const denied = guardAdmin(req);
   if (denied) return denied;
@@ -61,17 +70,16 @@ export async function PUT(req: NextRequest) {
   const db = getDb();
   if (!db) return NextResponse.json({ error: "Database not configured" }, { status: 503 });
 
-  const body = await req.json();
-  const { variantId, quantity } = body;
-
-  if (!variantId || typeof quantity !== "number") {
-    return NextResponse.json({ error: "variantId and quantity are required" }, { status: 400 });
+  const parsed = stockInput.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Stock must be a whole number, 0 or more" }, { status: 400 });
   }
+  const input = parsed.data;
 
   const [updated] = await db
     .update(productVariants)
-    .set({ inventoryQuantity: quantity })
-    .where(eq(productVariants.id, variantId))
+    .set({ inventoryQuantity: "add" in input ? sql`${productVariants.inventoryQuantity} + ${input.add}` : input.quantity })
+    .where(eq(productVariants.id, input.variantId))
     .returning({ id: productVariants.id, inventoryQuantity: productVariants.inventoryQuantity });
 
   if (!updated) return NextResponse.json({ error: "Variant not found" }, { status: 404 });

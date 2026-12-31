@@ -26,17 +26,20 @@ export const getStockHistory = async (params = {}) => {
   return response.data
 }
 
-/**
- * @param {number|string} productId
- * @param {number} quantity - Positive to add stock, negative to remove
- * @param {'restock'|'sale'|'adjustment'|'return'} [type]
- * @param {string} [reason]
- */
-// variantId is the UUID from product_variants; quantity is the NEW absolute value
-export const adjustStock = async (variantId, quantity, type = 'adjustment', reason = 'Manual adjustment') => {
-  const response = await axios.put('/api/admin/inventory', { variantId, quantity })
+// Stock is kept per size, so both calls take the row's `id` (the size), never its `productId`.
 
-  return response.data
+/** Sets how many units of a size there are. */
+export const setStock = async (id, quantity) => {
+  const response = await axios.put('/api/admin/inventory', { variantId: id, quantity })
+
+  return response.data.data.inventoryQuantity
+}
+
+/** Adds units to whatever the stock is now, and returns the new total. */
+export const addStock = async (id, add) => {
+  const response = await axios.put('/api/admin/inventory', { variantId: id, add })
+
+  return response.data.data.inventoryQuantity
 }
 
 export const setLowStockThreshold = async (productId, threshold) => {

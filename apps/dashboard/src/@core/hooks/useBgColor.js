@@ -1,5 +1,5 @@
 // ** MUI Imports
-import { useTheme } from '@mui/material/styles'
+import { lighten, useTheme } from '@mui/material/styles'
 
 // ** Util Import
 import { hexToRGBA } from 'src/@core/utils/hex-to-rgba'
@@ -8,13 +8,16 @@ const UseBgColor = () => {
   // ** Hooks
   const theme = useTheme()
 
+  // On dark cards the main colours are too dim to read on their own tint, so the text is lifted.
+  const onTint = color => (theme.palette.mode === 'dark' ? lighten(color, 0.4) : color)
+
   return {
     primaryFilled: {
       color: theme.palette.primary.contrastText,
       backgroundColor: theme.palette.primary.main
     },
     primaryLight: {
-      color: theme.palette.primary.main,
+      color: onTint(theme.palette.primary.main),
       backgroundColor: hexToRGBA(theme.palette.primary.main, 0.12)
     },
     secondaryFilled: {
@@ -22,7 +25,7 @@ const UseBgColor = () => {
       backgroundColor: theme.palette.secondary.main
     },
     secondaryLight: {
-      color: theme.palette.secondary.main,
+      color: onTint(theme.palette.secondary.main),
       backgroundColor: hexToRGBA(theme.palette.secondary.main, 0.12)
     },
     successFilled: {
@@ -30,7 +33,7 @@ const UseBgColor = () => {
       backgroundColor: theme.palette.success.main
     },
     successLight: {
-      color: theme.palette.success.main,
+      color: onTint(theme.palette.success.main),
       backgroundColor: hexToRGBA(theme.palette.success.main, 0.12)
     },
     errorFilled: {
@@ -38,7 +41,7 @@ const UseBgColor = () => {
       backgroundColor: theme.palette.error.main
     },
     errorLight: {
-      color: theme.palette.error.main,
+      color: onTint(theme.palette.error.main),
       backgroundColor: hexToRGBA(theme.palette.error.main, 0.12)
     },
     warningFilled: {
@@ -46,7 +49,7 @@ const UseBgColor = () => {
       backgroundColor: theme.palette.warning.main
     },
     warningLight: {
-      color: theme.palette.warning.main,
+      color: onTint(theme.palette.warning.main),
       backgroundColor: hexToRGBA(theme.palette.warning.main, 0.12)
     },
     infoFilled: {
@@ -54,7 +57,7 @@ const UseBgColor = () => {
       backgroundColor: theme.palette.info.main
     },
     infoLight: {
-      color: theme.palette.info.main,
+      color: onTint(theme.palette.info.main),
       backgroundColor: hexToRGBA(theme.palette.info.main, 0.12)
     }
   }

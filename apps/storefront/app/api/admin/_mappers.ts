@@ -8,6 +8,7 @@ export interface OrderRow {
   createdAt: Date;
   customerEmail: string | null;
   customerName: string | null;
+  customerId?: string | null;
   paymentStatus?: string | null;
   paymentMethod?: string | null;
   receiptPath?: string | null;
@@ -44,6 +45,7 @@ export function mapOrderRow(row: OrderRow) {
     total: Number(row.total),
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     customerName: row.customerName ?? "Guest",
+    customerId: row.customerId ?? null,
     customerEmail: row.customerEmail ?? "",
     paymentStatus: toDashboardPaymentStatus(row.paymentStatus),
     paymentMethod: row.paymentMethod ?? "cod",

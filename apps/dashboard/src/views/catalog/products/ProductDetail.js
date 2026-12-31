@@ -116,15 +116,6 @@ const ProductDetail = ({ product, category }) => {
             <Button
               fullWidth
               variant='outlined'
-              component={Link}
-              href={`/inventory/history?productId=${product.id}`}
-              startIcon={<Icon icon='mdi:history' />}
-            >
-              View Stock History
-            </Button>
-            <Button
-              fullWidth
-              variant='outlined'
               color='secondary'
               component={Link}
               href='/catalog/products'

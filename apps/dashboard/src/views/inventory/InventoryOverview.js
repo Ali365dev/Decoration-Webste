@@ -32,7 +32,7 @@ const InventoryOverview = () => {
 
   const stats = [
     {
-      stats: overview.totalSkus,
+      stats: overview.total,
       title: 'Total SKUs',
       icon: 'mdi:package-variant-closed',
       color: 'primary',
@@ -46,14 +46,14 @@ const InventoryOverview = () => {
       color: 'info'
     },
     {
-      stats: overview.lowStockCount,
-      title: 'Low Stock Products',
+      stats: overview.lowStock,
+      title: 'Low Stock',
       icon: 'mdi:alert-outline',
       color: 'warning'
     },
     {
-      stats: overview.outOfStockCount,
-      title: 'Out of Stock Products',
+      stats: overview.outOfStock,
+      title: 'Out of Stock',
       icon: 'mdi:close-octagon-outline',
       color: 'error'
     }

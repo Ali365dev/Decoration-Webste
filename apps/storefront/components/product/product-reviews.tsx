@@ -181,6 +181,12 @@ function ReviewItem({ review }: { review: ReviewDto }) {
           {new Date(review.createdAt).toLocaleDateString("en-PK", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Karachi" })}
         </time>
       </p>
+      {review.reply ? (
+        <div className={styles.reply}>
+          <p className={styles.replyFrom}>Reply from Dec Walls</p>
+          <p className={styles.itemBody}>{review.reply}</p>
+        </div>
+      ) : null}
     </li>
   );
 }

@@ -1,6 +1,3 @@
-// ** Next Import
-import Link from 'next/link'
-
 // ** MUI Imports
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -72,9 +69,6 @@ const TableHeader = props => {
           sx={{ mr: 4, mb: 2, maxWidth: '180px' }}
           onChange={e => handleFilter(e.target.value)}
         />
-        <Button sx={{ mb: 2 }} component={Link} variant='contained' href='/sales/orders/add'>
-          Create Order
-        </Button>
       </Box>
     </Box>
   )

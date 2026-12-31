@@ -52,6 +52,7 @@ export async function GET(req: NextRequest) {
       createdAt: orders.createdAt,
       customerEmail: orders.email,
       customerName: customers.fullName,
+      customerId: orders.customerId,
       contactName: orders.contactName,
       paymentStatus: latestPayment.paymentStatus,
       paymentMethod: latestPayment.paymentMethod,

@@ -412,16 +412,15 @@ const OrderList = () => {
             iconButtonProps={{ size: 'small' }}
             menuProps={{ sx: { '& .MuiMenuItem-root svg': { mr: 2 } } }}
             options={[
-              {
-                text: 'View Customer',
-                href: `/customers/view/overview?id=${row.customerId}`,
-                icon: <Icon icon='mdi:account-outline' fontSize={18} />,
-              },
-              {
-                text: 'Edit Order',
-                href: `/sales/orders/edit/${row.id}`,
-                icon: <Icon icon='mdi:pencil-outline' fontSize={18} />,
-              },
+              ...(row.customerId
+                ? [
+                    {
+                      text: 'View Customer',
+                      href: `/customers/view/overview?id=${row.customerId}`,
+                      icon: <Icon icon='mdi:account-outline' fontSize={18} />,
+                    },
+                  ]
+                : []),
             ]}
           />
         </Box>

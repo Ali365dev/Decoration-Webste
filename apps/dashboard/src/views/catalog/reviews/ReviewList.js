@@ -31,6 +31,8 @@ import Icon from 'src/@core/components/icon'
 // ** Custom Components Imports
 import CustomChip from 'src/@core/components/mui/chip'
 
+import ConfirmDialog from 'src/views/apps/invoice/ConfirmDialog'
+
 // ** Services Import
 import { getReviews, updateReviewStatus, replyToReview, deleteReview } from 'src/services/reviews'
 
@@ -55,6 +57,10 @@ const ReviewList = () => {
   const [replyOpen, setReplyOpen] = useState(false)
   const [replyLoading, setReplyLoading] = useState(false)
 
+  // Delete dialog state
+  const [reviewToDelete, setReviewToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
   const fetchReviews = useCallback(async () => {
     const data = await getReviews({ status: statusValue })
     setReviews(data.reviews)
@@ -65,15 +71,27 @@ const ReviewList = () => {
   }, [fetchReviews])
 
   const handleStatusChange = async (row, status) => {
-    await updateReviewStatus(row.id, status)
-    toast.success(`Review ${status}`)
-    fetchReviews()
+    try {
+      await updateReviewStatus(row.id, status)
+      toast.success(`Review ${status}`)
+      fetchReviews()
+    } catch {
+      toast.error('Could not change this review. Try again.')
+    }
   }
 
-  const handleDelete = async row => {
-    await deleteReview(row.id)
-    toast.success('Review deleted')
-    fetchReviews()
+  const handleDelete = async () => {
+    setDeleting(true)
+    try {
+      await deleteReview(reviewToDelete.id)
+      toast.success('Review deleted')
+      setReviewToDelete(null)
+      fetchReviews()
+    } catch {
+      toast.error('Could not delete this review. Try again.')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const handleOpenReply = row => {
@@ -82,19 +100,21 @@ const ReviewList = () => {
     setReplyOpen(true)
   }
 
-  const handleSaveReply = async () => {
-    if (!replyRow || !replyText.trim()) {
-      toast.error('Reply cannot be empty')
+  const reply = replyText.trim()
+  const removingReply = Boolean(replyRow?.adminReply) && !reply
 
-      return
-    }
+  const handleSaveReply = async () => {
     setReplyLoading(true)
-    await replyToReview(replyRow.id, replyText.trim())
-    setReplyLoading(false)
-    toast.success('Reply saved')
-    setReplyOpen(false)
-    setReplyRow(null)
-    fetchReviews()
+    try {
+      await replyToReview(replyRow.id, reply)
+      toast.success(removingReply ? 'Reply removed' : 'Reply saved')
+      setReplyOpen(false)
+      fetchReviews()
+    } catch {
+      toast.error('Could not save your reply. Try again.')
+    } finally {
+      setReplyLoading(false)
+    }
   }
 
   const columns = [
@@ -109,12 +129,7 @@ const ReviewList = () => {
       field: 'customerName',
       minWidth: 160,
       headerName: 'Customer',
-      renderCell: ({ row }) => (
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <Typography variant='body2'>{row.customerName}</Typography>
-          <Typography variant='caption'>{row.customerCity}</Typography>
-        </Box>
-      )
+      renderCell: ({ row }) => <Typography variant='body2'>{row.customerName}</Typography>
     },
     {
       flex: 0.1,
@@ -130,6 +145,11 @@ const ReviewList = () => {
       headerName: 'Comment',
       renderCell: ({ row }) => (
         <Box sx={{ py: 1 }}>
+          {row.title && (
+            <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.primary' }}>
+              {row.title}
+            </Typography>
+          )}
           <Typography variant='body2'>{row.comment}</Typography>
           {row.adminReply && (
             <Box sx={{ mt: 0.5, pl: 1, borderLeft: '2px solid', borderColor: 'primary.main' }}>
@@ -190,7 +210,7 @@ const ReviewList = () => {
             </IconButton>
           </Tooltip>
           <Tooltip title='Delete'>
-            <IconButton size='small' onClick={() => handleDelete(row)}>
+            <IconButton size='small' aria-label='Delete review' onClick={() => setReviewToDelete(row)}>
               <Icon icon='mdi:delete-outline' fontSize={20} />
             </IconButton>
           </Tooltip>
@@ -237,6 +257,18 @@ const ReviewList = () => {
         </Card>
       </Grid>
 
+      <ConfirmDialog
+        open={Boolean(reviewToDelete)}
+        title='Delete this review?'
+        confirmLabel='Delete review'
+        busy={deleting}
+        onClose={() => setReviewToDelete(null)}
+        onConfirm={handleDelete}
+      >
+        The review by {reviewToDelete?.customerName} for {reviewToDelete?.productName} will be deleted for good, with your
+        reply. To only hide it from the shop, use Reject instead.
+      </ConfirmDialog>
+
       {/* Reply Dialog */}
       <Dialog open={replyOpen} onClose={() => setReplyOpen(false)} maxWidth='sm' fullWidth>
         <DialogTitle>
@@ -261,6 +293,8 @@ const ReviewList = () => {
             multiline
             minRows={3}
             label='Your Reply'
+            inputProps={{ maxLength: 1000 }}
+            helperText='Customers see this under the review once the review is approved.'
             placeholder='e.g. Thank you for your review! We appreciate your feedback. 🙏'
             value={replyText}
             onChange={e => setReplyText(e.target.value)}
@@ -270,11 +304,11 @@ const ReviewList = () => {
           <Button color='secondary' onClick={() => setReplyOpen(false)}>Cancel</Button>
           <Button
             variant='contained'
-            disabled={replyLoading || !replyText.trim()}
+            disabled={replyLoading || (!reply && !removingReply)}
             onClick={handleSaveReply}
             startIcon={<Icon icon='mdi:send' />}
           >
-            {replyLoading ? 'Saving…' : 'Post Reply'}
+            {replyLoading ? 'Saving…' : removingReply ? 'Remove Reply' : 'Post Reply'}
           </Button>
         </DialogActions>
       </Dialog>

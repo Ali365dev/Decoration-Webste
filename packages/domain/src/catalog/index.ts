@@ -10,7 +10,7 @@ import type { PaginationInput } from "@dec-walls/validation";
 import { mainNav } from "../cms/navigation";
 import { defaultTypeForSlugs, getProductType } from "./product-types";
 import { parseAddonGroups } from "./addons";
-import { REVIEW_APPROVED, reviewerName } from "./reviews";
+import { REVIEW_APPROVED, REVIEW_REPLY_PREFIX, replyText, reviewerName } from "./reviews";
 import { getDb } from "@dec-walls/db/client";
 import { eq, inArray, and, desc, sql } from "drizzle-orm";
 import {
@@ -23,6 +23,7 @@ import {
   categories as categoriesTable,
   reviews as reviewsTable,
   customers as customersTable,
+  settings as settingsTable,
 } from "@dec-walls/db/schema";
 
 // ── seed fallbacks ────────────────────────────────────────────────────────────
@@ -463,7 +464,12 @@ export interface ReviewDto {
   /** The reviewer has a paid or delivered order for this product. */
   verifiedPurchase: boolean;
   createdAt: string;
+  /** The shop's public answer, when there is one. */
+  reply: string | null;
 }
+
+/** Joins a review to the shop's reply. */
+export const reviewReplyJoin = sql`${settingsTable.key} = ${REVIEW_REPLY_PREFIX}::text || ${reviewsTable.id}::text`;
 
 /** True when the reviewer has a paid or delivered order for the reviewed product. */
 const verifiedPurchase = sql<boolean>`exists (
@@ -473,7 +479,7 @@ const verifiedPurchase = sql<boolean>`exists (
     and o.status in ('paid', 'fulfilled')
 )`;
 
-export interface StoreReviewDto extends ReviewDto {
+export interface StoreReviewDto extends Omit<ReviewDto, "reply"> {
   product: { name: string; slug: string; imageUrl: string | null };
 }
 
@@ -537,9 +543,12 @@ export async function getProductReviews(productId: string): Promise<ReviewDto[]>
       body: reviewsTable.body,
       customerName: customersTable.fullName,
       createdAt: reviewsTable.createdAt,
-      verifiedPurchase,    })
+      verifiedPurchase,
+      reply: settingsTable.value,
+    })
     .from(reviewsTable)
     .leftJoin(customersTable, eq(reviewsTable.customerId, customersTable.id))
+    .leftJoin(settingsTable, reviewReplyJoin)
     .where(and(eq(reviewsTable.productId, productId), eq(reviewsTable.isApproved, REVIEW_APPROVED)))
     .orderBy(desc(reviewsTable.createdAt));
   return rows.map((r) => ({
@@ -550,5 +559,6 @@ export async function getProductReviews(productId: string): Promise<ReviewDto[]>
     customerName: reviewerName(r.customerName),
     createdAt: r.createdAt.toISOString(),
     verifiedPurchase: Boolean(r.verifiedPurchase),
+    reply: replyText(r.reply),
   }));
 }

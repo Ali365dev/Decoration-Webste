@@ -1,29 +1,15 @@
 // ** Demo Components Imports
 import UserViewPage from 'src/views/apps/user/view/UserViewPage'
 
-const CustomerView = ({ tab }) => {
-  return <UserViewPage tab={tab} />
-}
+const CustomerView = () => <UserViewPage />
 
 export const getStaticPaths = () => {
   return {
-    paths: [
-      { params: { tab: 'overview' } },
-      { params: { tab: 'security' } },
-      { params: { tab: 'billing-plan' } },
-      { params: { tab: 'notification' } },
-      { params: { tab: 'connection' } }
-    ],
+    paths: [{ params: { tab: 'overview' } }],
     fallback: false
   }
 }
 
-export const getStaticProps = ({ params }) => {
-  return {
-    props: {
-      tab: params?.tab
-    }
-  }
-}
+export const getStaticProps = () => ({ props: {} })
 
 export default CustomerView
