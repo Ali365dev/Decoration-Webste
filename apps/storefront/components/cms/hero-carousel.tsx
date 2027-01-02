@@ -190,119 +190,121 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <section
-      ref={sectionRef}
-      aria-roledescription="carousel"
-      aria-label="Featured collections"
-      className="hero-fp"
-      data-dir={direction}
-      data-moved={hasMoved || undefined}
-    >
-      {slides.map((slide, index) => {
-        const isActive = index === active;
-        const state = isActive ? "is-active" : index === leaving ? "is-leaving" : "";
+    <div className="hero-fp-frame">
+      <section
+        ref={sectionRef}
+        aria-roledescription="carousel"
+        aria-label="Featured collections"
+        className="hero-fp"
+        data-dir={direction}
+        data-moved={hasMoved || undefined}
+      >
+        {slides.map((slide, index) => {
+          const isActive = index === active;
+          const state = isActive ? "is-active" : index === leaving ? "is-leaving" : "";
 
-        return (
-          <article
-            key={`${slide.image}-${index}`}
-            aria-roledescription="slide"
-            aria-label={`Slide ${index + 1} of ${slideCount}`}
-            aria-hidden={!isActive}
-            inert={!isActive}
-            className={`hero-fp-slide ${state}`}
-          >
-            <div className="hero-fp-media" aria-hidden="true">
-              {index === 0 || loadRest ? (
-                <CmsImage
-                  src={slide.image}
-                  alt=""
-                  fill
-                  preload={index === 0}
-                  loading={index === 0 ? undefined : "eager"}
-                  fetchPriority={index === 0 ? "high" : "low"}
-                  // Tall screens crop the sides, so the photo is drawn wider than the screen.
-                  sizes="(max-aspect-ratio: 1/1) 120vh, 100vw"
-                  className="hero-fp-image"
-                />
-              ) : null}
-            </div>
-            <div className="hero-fp-shade" aria-hidden="true" />
-
-            <div className="hero-fp-copy">
-              {slide.label && (
-                <p className="hero-fp-mask hero-fp-support">
-                  <span className="hero-fp-roll">{slide.label}</span>
-                </p>
-              )}
-              {index === 0 ? (
-                <h1 className="hero-fp-mask hero-fp-heading">
-                  <span className="hero-fp-roll">{slide.heading}</span>
-                </h1>
-              ) : (
-                <h2 className="hero-fp-mask hero-fp-heading">
-                  <span className="hero-fp-roll">{slide.heading}</span>
-                </h2>
-              )}
-              {slide.text ? (
-                <p className="hero-fp-mask hero-fp-text">
-                  <span className="hero-fp-roll">{slide.text}</span>
-                </p>
-              ) : null}
-              <div className="hero-fp-mask hero-fp-cta-mask">
-                <Link href={slide.ctaHref} className="hero-fp-roll hero-fp-cta">
-                  {slide.ctaLabel ?? "Shop Now"}
-                </Link>
-              </div>
-            </div>
-          </article>
-        );
-      })}
-
-      {/* Fixed chrome — stays put while panels wipe underneath, like the reference */}
-      <div className="hero-fp-counter" aria-hidden="true">
-        <span className="hero-fp-mask hero-fp-counter-current">
-          {slides.map((_, i) => (
-            <span
-              key={i}
-              className={`hero-fp-roll hero-fp-digit ${
-                i === active ? "is-active" : i === leaving ? "is-leaving" : ""
-              }`}
+          return (
+            <article
+              key={`${slide.image}-${index}`}
+              aria-roledescription="slide"
+              aria-label={`Slide ${index + 1} of ${slideCount}`}
+              aria-hidden={!isActive}
+              inert={!isActive}
+              className={`hero-fp-slide ${state}`}
             >
-              {pad(i + 1)}
-            </span>
-          ))}
-        </span>
-        <span className="hero-fp-counter-sep" />
-        <span>{pad(slideCount)}</span>
-      </div>
+              <div className="hero-fp-media" aria-hidden="true">
+                {index === 0 || loadRest ? (
+                  <CmsImage
+                    src={slide.image}
+                    alt=""
+                    fill
+                    preload={index === 0}
+                    loading={index === 0 ? undefined : "eager"}
+                    fetchPriority={index === 0 ? "high" : "low"}
+                    // Tall screens crop the sides, so the photo is drawn wider than the screen.
+                    sizes="(max-aspect-ratio: 1/1) 120vh, 100vw"
+                    className="hero-fp-image"
+                  />
+                ) : null}
+              </div>
+              <div className="hero-fp-shade" aria-hidden="true" />
 
-      {slideCount > 1 && (
-        <>
-          <div className="hero-fp-pagination" role="group" aria-label="Slides">
+              <div className="hero-fp-copy">
+                {slide.label && (
+                  <p className="hero-fp-mask hero-fp-support">
+                    <span className="hero-fp-roll">{slide.label}</span>
+                  </p>
+                )}
+                {index === 0 ? (
+                  <h1 className="hero-fp-mask hero-fp-heading">
+                    <span className="hero-fp-roll">{slide.heading}</span>
+                  </h1>
+                ) : (
+                  <h2 className="hero-fp-mask hero-fp-heading">
+                    <span className="hero-fp-roll">{slide.heading}</span>
+                  </h2>
+                )}
+                {slide.text ? (
+                  <p className="hero-fp-mask hero-fp-text">
+                    <span className="hero-fp-roll">{slide.text}</span>
+                  </p>
+                ) : null}
+                <div className="hero-fp-mask hero-fp-cta-mask">
+                  <Link href={slide.ctaHref} className="hero-fp-roll hero-fp-cta">
+                    {slide.ctaLabel ?? "Shop Now"}
+                  </Link>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+
+        {/* Fixed chrome — stays put while panels wipe underneath, like the reference */}
+        <div className="hero-fp-counter" aria-hidden="true">
+          <span className="hero-fp-mask hero-fp-counter-current">
             {slides.map((_, i) => (
-              <button
+              <span
                 key={i}
-                type="button"
-                aria-label={`Go to slide ${i + 1}`}
-                aria-current={i === active}
-                onClick={() => goToRef.current(i)}
-                className={`hero-fp-dot ${i === active ? "is-current" : ""}`}
-              />
+                className={`hero-fp-roll hero-fp-digit ${
+                  i === active ? "is-active" : i === leaving ? "is-leaving" : ""
+                }`}
+              >
+                {pad(i + 1)}
+              </span>
             ))}
-          </div>
+          </span>
+          <span className="hero-fp-counter-sep" />
+          <span>{pad(slideCount)}</span>
+        </div>
 
-          <div className="hero-fp-progress" aria-hidden="true">
-            <span
-              className="hero-fp-progress-bar"
-              style={{ transform: `scaleX(${(active + 1) / slideCount})` }}
-            />
-          </div>
+        {slideCount > 1 && (
+          <>
+            <div className="hero-fp-pagination" role="group" aria-label="Slides">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Go to slide ${i + 1}`}
+                  aria-current={i === active}
+                  onClick={() => goToRef.current(i)}
+                  className={`hero-fp-dot ${i === active ? "is-current" : ""}`}
+                />
+              ))}
+            </div>
 
-          <p className="hero-fp-hint" aria-hidden="true">
-            Scroll down
-          </p>
-        </>
-      )}
-    </section>
+            <div className="hero-fp-progress" aria-hidden="true">
+              <span
+                className="hero-fp-progress-bar"
+                style={{ transform: `scaleX(${(active + 1) / slideCount})` }}
+              />
+            </div>
+
+            <p className="hero-fp-hint" aria-hidden="true">
+              Scroll down
+            </p>
+          </>
+        )}
+      </section>
+    </div>
   );
 }

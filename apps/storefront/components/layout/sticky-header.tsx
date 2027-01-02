@@ -17,7 +17,8 @@ export function StickyHeader({
     const el = wrapRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      if (entry) {
+      // A header that was just removed (on the way to checkout) reports 0: keep the last real height.
+      if (entry && entry.contentRect.height > 0) {
         document.documentElement.style.setProperty(
           "--header-h",
           `${Math.round(entry.contentRect.height)}px`,

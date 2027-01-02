@@ -25,9 +25,11 @@ body { background: #fff; }
   height: 100svh;
   overflow: hidden;
   background: #111;
-  /* Pull the hero up behind the transparent sticky header */
-  margin-top: calc(-1 * var(--header-h, 0px));
 }
+
+/* Pulls the hero up behind the transparent sticky header. On a wrapper, because pinning copies the hero's own
+   margin as a fixed number, which goes stale when the header changes height. */
+.hero-fp-frame { margin-top: calc(-1 * var(--header-h, 0px)); }
 
 .hero-fp-slide {
   position: absolute;
